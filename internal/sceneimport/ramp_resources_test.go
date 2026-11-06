@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 )
 
-func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
+func TestRampMaterialUniverseSourcesAndCompleteResources(t *testing.T) {
 	p, i, b, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
 		files[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"ldrt", "grounddir", "ground", "0", "1", "1", "3"}, []string{"Ldro", "grounddir", "ground", "1", "1", "1", "1"}, []string{"GILB", "grounddir", "ground", "1", "1", "1", "4"})
 	})
@@ -47,29 +47,15 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 	}
 	before := p.Cliffs.State
 	objects, textures := len(b.objects), len(i.textures)
-	budget := *b.budget
-	budget.remaining = 0
-	limited := *b
-	limited.budget = &budget
-	started := 0
-	budget.started = func(string) { started++ }
-	_, err := i.rampTerrainTable(&limited)
-	var capacity *CliffBudgetError
-	if !errors.As(err, &capacity) || capacity.Stage != "ramp-terrain-table-parse" || started != 0 {
-		t.Fatal("Parse先于预扣", err)
-	}
-	if _, _, err = limited.rampPreviewGround([4]byte{'L', 'd', 'r', 't'}, "grounddir", "ground"); !errors.As(err, &capacity) || capacity.Stage != "ramp-ground-decode-and-upload" || started != 0 {
-		t.Fatal("原表首次地表解码没有先扣临时峰值", err)
-	}
-	table, err := i.table(`TerrainArt\Terrain.slk`)
+	table, err := i.rampTerrainTable(b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = i.prepareRampMaterials(p, table, &limited); !errors.As(err, &capacity) || capacity.Stage != "ramp-material-directory" || started != 0 {
-		t.Fatal("Master map/slice先于预扣", err)
+	if err = i.prepareRampMaterials(p, table, b); err != nil {
+		t.Fatal("合法完整目录被拒绝", err)
 	}
 	if p.Cliffs.State != before || len(b.objects) != objects || len(i.textures) != textures {
-		t.Fatal("拒绝污染原包")
+		t.Fatal("重复准备改变原资源目录")
 	}
 	bad, _, _, _ := r11ColdFixture(t, func(fs resourceMap, _ *Prepared) {
 		fs[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Ldro", "missing", "image", "1", "1", "1", "1"})
@@ -83,7 +69,7 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 			fs[`future\one.tga`] = r5WaterTGA(4, 4, []byte{37, 38, 39, 255})
 		})
 		discarded, fallback := 0, 0
-		builder.budget.started = func(stage string) {
+		builder.preparation.started = func(stage string) {
 			if stage == "logical-cold-discarded" {
 				discarded++
 			}
@@ -104,22 +90,19 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 			t.Fatal("失败完整包的未来资源或追加表混入旧preview")
 		}
 	})
-	t.Run("完整包预算拒绝仍只回退一次", func(t *testing.T) {
+	t.Run("合法完整包无需信用也不回退", func(t *testing.T) {
 		preview, loader, builder, table, _ := r11LogicalInput(t, nil)
-		used := builder.budget.limit - builder.budget.remaining
-		builder.budget.limit, builder.budget.remaining = used+(1<<20), 1<<20
 		fallback := 0
-		builder.budget.started = func(stage string) {
+		builder.preparation.started = func(stage string) {
 			if stage == "legacy-preview-fallback" {
 				fallback++
 			}
 		}
 		if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
-			t.Fatal("旧预览自身在该有界预算内不应失败", err)
+			t.Fatal(err)
 		}
-		fact := preview.Cliffs.TopologyPreparation
-		if fallback != 1 || preview.RampReady() || preview.TopologyReady() || preview.Ramp != nil || preview.Scene.TerrainMaterials != nil || preview.Cliffs.State.LogicalCold() || fact.State != "unavailable" || !strings.Contains(fact.Reason, "预算") || !strings.HasPrefix(fact.Stage, "topology-") {
-			t.Fatal("预算失败丢失具体阶段或反复完整包尝试", fallback, fact)
+		if fallback != 0 || !preview.RampReady() || !preview.TopologyReady() {
+			t.Fatal("合法完整资源被降为预览", preview.Cliffs.TopologyPreparation)
 		}
 	})
 	t.Run("选中地图坏读不换客户端同名源", func(t *testing.T) {
@@ -143,7 +126,7 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 		broken := errors.New("受控荒芜必需源坏读")
 		loader.doc.(*r6CliffMap).bad = map[string]error{`ui\worldeditdata.txt`: broken}
 		fallback := 0
-		builder.budget.started = func(stage string) {
+		builder.preparation.started = func(stage string) {
 			if stage == "legacy-preview-fallback" {
 				fallback++
 			}
@@ -166,30 +149,26 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 	// 该资源事实不是ordinary许可；typed入口及发现已单独拒绝该ground模式。
 }
 
-// 完整材质只按冷目录真实持有计：TGA留一份RGBA，JPEG地表只留编码源；上传副本归渲染器，不再按每材质两份RGBA常驻预留。
-func TestBigmapRampUniverseKeepsOnlyRealTextureBytes(t *testing.T) {
+// 原生地表持有实际像素或编码源，不为上传复制完整RGBA。
+func TestRampUniverseRetainsTextureRepresentation(t *testing.T) {
 	const side = 256
-	base := uint64(side * side * 4)
-	catalog := func(extra []byte, name string) uint64 {
-		p, _, _, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
+	for _, jpeg := range []bool{false, true} {
+		p, i, _, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
 			files[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Xtra", "extra", "one", "1", "1", "1", "1"})
-			files[`extra\one.tga`] = r5WaterTGA(1, 1, []byte{5, 6, 7, 255})
-			if extra != nil {
-				delete(files, `extra\one.tga`)
-				files[name] = extra
+			if jpeg {
+				files[`extra\one.blp`] = r86vGroundJPEG(t, side, 200)
+			} else {
+				files[`extra\one.tga`] = r5WaterTGA(side, side, []byte{9, 8, 7, 255})
 			}
 		})
 		if !p.RampReady() {
-			t.Fatal("完整材质未完成", p.Cliffs.TopologyPreparation)
+			t.Fatal(p.Cliffs.TopologyPreparation)
 		}
-		return p.Cliffs.CatalogBytes
-	}
-	plain := catalog(nil, "")
-	if tga := catalog(r5WaterTGA(side, side, []byte{9, 8, 7, 255}), `extra\one.tga`) - plain; tga < base-4 || tga >= 2*base {
-		t.Fatal("TGA材质应只多留一份RGBA", tga, base)
-	}
-	if jpeg := catalog(r86vGroundJPEG(t, side, 200), `extra\one.blp`) - plain; jpeg >= base {
-		t.Fatal("JPEG地表材质不应按RGBA常驻", jpeg, base)
+		asset := i.textures[p.Ramp.Bindings[1].Ground.Texture]
+		encoded, _ := asset.ModelBLP1Allocation()
+		if len(asset.Levels) != 1 || (encoded != nil) != jpeg || jpeg && asset.Levels[0].Pixels != nil || !jpeg && len(asset.Levels[0].Pixels) != side*side*4 {
+			t.Fatal("地表保留形式错误", jpeg)
+		}
 	}
 }
 
@@ -212,7 +191,7 @@ func TestRampMapShadowNullRowLeavesUniverse(t *testing.T) {
 	if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
 		t.Fatal(err)
 	}
-	if preview.RampReady() || !strings.Contains(preview.Cliffs.TopologyPreparation.Reason, "缺原可构造纹理") {
+	if preview.RampReady() || !strings.Contains(preview.Cliffs.TopologyPreparation.Reason, "ground-constructor-null") {
 		t.Fatal("客户端坏正文被当作地图遮蔽放过", preview.Cliffs.TopologyPreparation)
 	}
 }

@@ -43,7 +43,7 @@ func TestPaletteEdgeAliasAndUnusedGround(t *testing.T) {
 }
 
 // 崖型所需GroundTile/UpperTile不在完整材质目录（被地图同名成员遮蔽成NULL）：候选不可选并带原因，
-// add/replace报价直接拒绝且不动原目录；其它崖型照常可选可报价。
+// add/replace资格直接拒绝且不动原目录；其它崖型照常可选可资格。
 func TestPaletteEdgeCliffTileOutsideMaterials(t *testing.T) {
 	cvdi, new1 := [4]byte{'C', 'V', 'd', 'i'}, [4]byte{'N', 'E', 'W', '1'}
 	vdrt := [4]byte{'V', 'd', 'r', 't'}
@@ -71,17 +71,17 @@ func TestPaletteEdgeCliffTileOutsideMaterials(t *testing.T) {
 	if !got[new1].Selectable {
 		t.Fatal("其它崖型被误标不可选", got[new1])
 	}
-	if _, err = p.QuoteCliffPrefix(before, ids, cvdi); !errors.Is(err, editdoc.ErrUnsupported) {
-		t.Fatal("add报价未拒", err)
+	if err = p.validateCliffPrefix(before, ids, cvdi); !errors.Is(err, editdoc.ErrUnsupported) {
+		t.Fatal("add资格未拒", err)
 	}
 	if _, err = p.CliffPrefix(before, ids, cvdi); !errors.Is(err, editdoc.ErrUnsupported) {
 		t.Fatal("add过渡未拒", err)
 	}
-	if _, err = p.QuoteCliffRewrite(before, [][4]byte{cvdi}); !errors.Is(err, editdoc.ErrUnsupported) {
-		t.Fatal("replace报价未拒", err)
+	if err = p.validateCliffRewrite(before, [][4]byte{cvdi}); !errors.Is(err, editdoc.ErrUnsupported) {
+		t.Fatal("replace资格未拒", err)
 	}
-	if _, err = p.QuoteCliffPrefix(before, ids, new1); err != nil {
-		t.Fatal("其它崖型报价被拒", err)
+	if err = p.validateCliffPrefix(before, ids, new1); err != nil {
+		t.Fatal("其它崖型资格被拒", err)
 	}
 	if before.Info().Key != key || !slices.Equal(p.Terrain.CliffIDs, ids) {
 		t.Fatal("拒绝改了原目录或表头")

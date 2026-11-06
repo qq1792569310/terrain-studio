@@ -96,7 +96,7 @@ C;X5;K"C"
 		game := i.game.(*r6CliffGame)
 		game.files[`ui\worldeditdata.txt`] = []byte("[DoodadCategories]\nC=登记\n")
 	}
-	if err := i.prepareNativePoints(p, b.budget); err != nil {
+	if err := i.prepareNativePoints(p); err != nil {
 		t.Fatal(err)
 	}
 	if err := i.prepareSpecial(p, r9Seed(p), table, nil, b, nil); err != nil {
@@ -126,8 +126,8 @@ func r86aiFixedCold(t *testing.T, model []byte) (*cliffBuilder, *r6CliffMap, res
 	t.Helper()
 	files := resourceMap{`models\one.mdx`: bytes.Clone(model), `models\two.mdx`: bytes.Clone(model), "a.tga": r5WaterTGA(4, 4, []byte{1, 2, 3, 255}), "b.tga": r5WaterTGA(2, 2, []byte{4, 5, 6, 255})}
 	b, original, _ := r6CliffBuilder(t, files)
-	b.budget = newCliffBudget(8 << 20)
-	b.budget.fixedInputs = true
+	b.preparation = &terrainPreparation{}
+	b.preparation.fixedInputs = true
 	b.prepared.SpecialUniverse = &PreparedSpecialUniverse{pool: &PreparedCliffUniverse{Models: map[cliffUniverseModelKey]cliffUniverseModel{}}}
 	return b, original, files
 }
@@ -206,7 +206,7 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 		i, p := b.importer, b.prepared
 		id := [4]byte{'C', 'L', 'I', 'F'}
 		compiled, registered := 0, 0
-		b.budget.started = func(stage string) {
+		b.preparation.started = func(stage string) {
 			if stage == "source-compile" {
 				compiled++
 			}
@@ -244,7 +244,7 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 		for _, name := range original.reads {
 			reads[name]++
 		}
-		if reads[`models\one.mdx`] != 1 || reads[`models\two.mdx`] != 1 || reads["a.tga"] != 2 || reads["b.tga"] != 2 || b.prewarmBase != nil || b.budget.sourceBase != nil {
+		if reads[`models\one.mdx`] != 1 || reads[`models\two.mdx`] != 1 || reads["a.tga"] != 2 || reads["b.tga"] != 2 || b.prewarmBase != nil || b.preparation.sourceBase != nil {
 			t.Fatal("冷命中跳过真实读取或接纳后仍持父事务", reads)
 		}
 	})
@@ -257,13 +257,10 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 			t.Fatal("真实Client到cold cliff未复用首个allocation", cap(b.readScratch), err)
 		}
 		base := &b.readScratch[0]
-		left := b.budget.remaining
-		_, _, fb, _, err := forkFixedModel(i, p, b)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = fb.texture("a.blp", 14, false); err != nil || &fb.readScratch[0] != base || fb.scratchAdded != 0 || !bytes.Equal(b.readScratch, clientFiles["a.tga"]) || b.budget.remaining != left {
-			t.Fatal("真实cache命中没有实际重读到原scratch或误改父信用", err)
+		_, _, fb := forkFixedModel(i, p, b)
+		var err error
+		if _, err = fb.texture("a.blp", 14, false); err != nil || &fb.readScratch[0] != base || !bytes.Equal(b.readScratch, clientFiles["a.tga"]) {
+			t.Fatal("真实cache命中没有实际重读到原scratch或误改父目录", err)
 		}
 		control, _, controlFiles := r86aiFixedCold(t, r6TerrainModel())
 		delete(controlFiles, "a.tga")
@@ -288,8 +285,8 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 				t.Fatal("原独占读取对照未到同一资源", err)
 			}
 		}
-		if cap(b.readScratch) != len(clientFiles["d.tga"]) || &b.readScratch[0] == base || b.scratchAdded != 0 || b.budget.remaining+uint64(cap(b.readScratch)) != control.budget.remaining || control.readScratch != nil || !reflect.DeepEqual(i.textures, control.importer.textures) || !reflect.DeepEqual(i.sources, control.importer.sources) {
-			t.Fatal("C0/X/N增长信用或原Key/来源/像素发生变化", cap(b.readScratch), b.budget.remaining, control.budget.remaining)
+		if cap(b.readScratch) != len(clientFiles["d.tga"]) || &b.readScratch[0] == base || control.readScratch != nil || !reflect.DeepEqual(i.textures, control.importer.textures) || !reflect.DeepEqual(i.sources, control.importer.sources) {
+			t.Fatal("读取缓冲增长或原Key/来源/像素发生变化", cap(b.readScratch))
 		}
 		for n, want := range [][4]byte{{1, 2, 3, 255}, {4, 5, 6, 255}, {7, 8, 9, 255}, {10, 11, 12, 255}} {
 			asset := i.textures[b.manifest.Objects[n].Texture]
@@ -304,7 +301,7 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 			delete(files, `terrainart\123.tga`)
 			delete(files, "b.tga")
 		}, client)
-		if !full.TopologyReady() || builder.readScratch != nil || builder.scratchAdded != 0 {
+		if !full.TopologyReady() || builder.readScratch != nil {
 			t.Fatal("冷包成功后scratch仍进入稳定目录")
 		}
 	})
@@ -314,10 +311,8 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 		if err := i.prewarmFixedModel(p, b, [4]byte{'C', 'L', 'I', 'F'}, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil {
 			t.Fatal(err)
 		}
-		_, _, fb, _, err := forkFixedModel(i, p, b)
-		if err != nil {
-			t.Fatal(err)
-		}
+		_, _, fb := forkFixedModel(i, p, b)
+		var err error
 		ptr, before := &fb.readScratch[0], bytes.Clone(fb.readScratch)
 		files["map.tga"] = r5WaterTGA(4, 4, []byte{51, 52, 53, 255})
 		if _, err = fb.texture("map.blp", 14, false); err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
@@ -342,7 +337,7 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 	})
 }
 
-func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
+func TestSpecialReadyFailuresPreserveResources(t *testing.T) {
 	p, _, _, _ := r15ClassifiedCold(t, func(f resourceMap, _ *Prepared) { f[`models\floor2.mdx`] = []byte("坏但未消费的C模型") })
 	_, choices, err := p.SpecialUniverse.Choices(0, 256)
 	if err != nil {
@@ -357,50 +352,27 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 		t.Fatal("unused失败破坏旧active")
 	}
 	i, original, _ := r6CliffImporter(resourceMap{"x.tga": r5WaterTGA(4, 4, []byte{1, 2, 3, 255})})
-	for _, limit := range []uint64{0, 20, 100} {
-		b := newCliffBudget(limit)
-		b.fixedInputs = true
-		before := len(original.reads)
-		body, held, e := i.cliffBudgetRead("x.tga", b)
-		var cap *CliffBudgetError
-		if !errors.As(e, &cap) || body != nil || held != 0 || len(original.reads) != before || b.remaining != limit {
-			t.Fatal("尺寸预扣拒绝晚于Read", limit, e)
-		}
+	body, err := i.terrainRead("x.tga", &terrainPreparation{fixedInputs: true})
+	if err != nil || len(body) != len(original.files["x.tga"]) {
+		t.Fatal("合法固定来源读取被拒", err)
 	}
-	t.Run("纹理与sidecar均在读取前拒绝", func(t *testing.T) {
+	t.Run("合法纹理与sidecar完整读取", func(t *testing.T) {
 		b, original, _ := r6CliffBuilder(t, resourceMap{"x.tga": r5WaterTGA(8, 8, []byte{1, 2, 3, 255}), "x_mip1.tga": r5WaterTGA(4, 4, []byte{1, 2, 3, 255})})
-		b.budget = newCliffBudget(512)
-		b.budget.fixedInputs = true
-		start := len(original.reads)
-		_, e := b.texture("x.blp", 14, false)
-		var cap *CliffBudgetError
-		if !errors.As(e, &cap) || len(original.reads) != start || len(i.textures) != 0 {
-			t.Fatal("纹理输入未在读取前拒绝", e, original.reads)
-		}
-		b.budget = newCliffBudget(336)
-		b.budget.fixedInputs = true
-		raw := r5WaterTGA(8, 8, []byte{1, 2, 3, 255})
-		start = len(original.reads)
-		_, _, e = b.importer.cliffTextureLevels("x.tga", raw, b.budget, false)
-		if !errors.As(e, &cap) || len(original.reads) != start {
-			t.Fatal("mip读取没有前扣", e)
+		b.preparation.fixedInputs = true
+		loaded, err := b.texture("x.blp", 14, false)
+		if err != nil || len(b.importer.textures[loaded.texture].Levels) != 4 || len(original.reads) != 2 {
+			t.Fatal("合法固定纹理未完整解码", err, original.reads)
 		}
 	})
 	t.Run("固定源漂移拒绝", func(t *testing.T) {
-		b := newCliffBudget(1 << 20)
 		i.record("x.tga", "map", []byte("不同旧正文"))
-		if _, _, e := i.cliffBudgetRead("x.tga", &cliffBudget{limit: 1 << 20, remaining: 1 << 20, fixedInputs: true}); !errors.Is(e, errSpecialSourceIdentity) {
-			t.Fatal(e)
+		if _, err := i.terrainRead("x.tga", &terrainPreparation{fixedInputs: true}); !errors.Is(err, errSpecialSourceIdentity) {
+			t.Fatal(err)
 		}
-		_ = b
 	})
-	for _, kind := range []string{"fork预算先拒", "模型坏正文", "后纹理I/O失败", "模型同名正文漂移", "纹理同名正文漂移", "纹理实际来源漂移", "capture预算失败"} {
+	for _, kind := range []string{"模型坏正文", "后纹理I/O失败", "模型同名正文漂移", "纹理同名正文漂移", "纹理实际来源漂移"} {
 		t.Run(kind, func(t *testing.T) {
 			model := r6TerrainModel()
-			if kind == "capture预算失败" {
-				// 真实16B VERS-only源无纹理；首轮已编译，后轮48B输入峰值可在128B内完成。
-				model = append([]byte("MDLX"), r6Chunk("VERS", r6Word(800))...)
-			}
 			b, original, files := r86aiFixedCold(t, model)
 			i, p := b.importer, b.prepared
 			id := [4]byte{'C', 'L', 'I', 'F'}
@@ -411,17 +383,6 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 			wantStage := ""
 			var wantCause error
 			switch kind {
-			case "fork预算先拒", "capture预算失败":
-				fork, err := topologyForkBytes(i, p, b)
-				if err != nil {
-					t.Fatal(err)
-				}
-				b.budget.remaining, wantStage = fork-1, "topology-private-fork"
-				if kind == "capture预算失败" {
-					// 原model-directory为256+路径，余128B只够复用定义后的输入，不够capture最少608B。
-					b.budget.remaining = fork + uint64(256+len(request.RequestedPath)) + 128
-					wantStage = "cliff-universe-capture-workspace"
-				}
 			case "模型坏正文":
 				files[request.RequestedPath] = []byte("MDLX坏正文")
 				wantStage = "source-compile"
@@ -432,11 +393,10 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 				original.bad = map[string]error{"b.tga": wantCause}
 				wantStage = "source-texture"
 			case "模型同名正文漂移":
-				_, held, err := i.cliffBudgetRead(request.RequestedPath, b.budget)
+				_, err := i.terrainRead(request.RequestedPath, b.preparation)
 				if err != nil {
 					t.Fatal(err)
 				}
-				b.budget.refund(held)
 				files[request.RequestedPath][15] ^= 1
 				wantCause = errSpecialSourceIdentity
 			case "纹理同名正文漂移":
@@ -447,37 +407,29 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 				delete(files, "a.tga")
 				wantCause = errSpecialSourceIdentity
 			}
-			// 冻结的是进入本次生产事务前的私有目录及信用；不从失败got反填期望。
+			// 冻结的是进入本次生产事务前的私有目录；不从失败got反填期望。
 			sources, textures := maps.Clone(i.sources), maps.Clone(i.textures)
 			objects, cache := maps.Clone(b.objects), maps.Clone(b.textureCache)
 			images, definitions := maps.Clone(b.images), maps.Clone(b.definitions)
-			models, owned := maps.Clone(p.SpecialUniverse.pool.Models), p.SpecialUniverse.pool.OwnedBytes
+			models := maps.Clone(p.SpecialUniverse.pool.Models)
 			manifest, bindings := b.manifest, append([]render.CliffTextureBinding(nil), b.bindings...)
-			budget, remaining, reads := b.budget, b.budget.remaining, len(original.reads)
+			preparation := b.preparation
 			err := i.prewarmFixedModel(p, b, id, request, &cliffCatalog{})
 			if err == nil || wantCause != nil && !errors.Is(err, wantCause) {
 				t.Fatal("真实冷失败未保原分类", err)
 			}
 			if wantStage != "" {
-				var capacity *CliffBudgetError
 				var cold *CliffColdError
-				if errors.As(err, &capacity) {
-					if capacity.Stage != wantStage {
-						t.Fatal("预算失败阶段变化", err)
-					}
-				} else if !errors.As(err, &cold) || cold.Stage != wantStage {
+				if !errors.As(err, &cold) || cold.Stage != wantStage {
 					t.Fatal("坏源/I/O阶段变化", err)
 				}
 			}
-			if kind == "fork预算先拒" && len(original.reads) != reads || kind == "capture预算失败" && len(original.reads) != reads+1 {
-				t.Fatal("预算拒绝没有发生在声明位置", original.reads[reads:])
-			}
-			if !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(b.objects, objects) || !reflect.DeepEqual(b.textureCache, cache) || !reflect.DeepEqual(b.images, images) || !reflect.DeepEqual(b.definitions, definitions) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || p.SpecialUniverse.pool.OwnedBytes != owned || !reflect.DeepEqual(b.manifest, manifest) || !reflect.DeepEqual(b.bindings, bindings) || b.budget != budget || b.budget.remaining != remaining {
-				t.Fatal("失败发布了部分目录、pool或信用", kind)
+			if !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(b.objects, objects) || !reflect.DeepEqual(b.textureCache, cache) || !reflect.DeepEqual(b.images, images) || !reflect.DeepEqual(b.definitions, definitions) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || !reflect.DeepEqual(b.manifest, manifest) || !reflect.DeepEqual(b.bindings, bindings) || b.preparation != preparation {
+				t.Fatal("失败发布了部分目录或资源池", kind)
 			}
 		})
 	}
-	for _, kind := range []string{"真实客户端先读预算", "真实客户端SHA漂移", "增长后坏像素"} {
+	for _, kind := range []string{"真实客户端SHA漂移", "增长后坏像素"} {
 		t.Run(kind, func(t *testing.T) {
 			b, files, clientFiles, client := r86amFixedClient(t)
 			i, p := b.importer, b.prepared
@@ -489,23 +441,11 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 				// prior冻结自独立不同正文，模拟同源同尺寸漂移；本次实际MPQ仍读原a.tga。
 				i.record("a.tga", client.Paths()[0], r5WaterTGA(4, 4, []byte{21, 22, 23, 255}))
 			}
-			ptr, capacity, remaining, budget := &b.readScratch[0], cap(b.readScratch), b.budget.remaining, b.budget
+			ptr, capacity, preparation := &b.readScratch[0], cap(b.readScratch), b.preparation
 			sources, textures, models := maps.Clone(i.sources), maps.Clone(i.textures), maps.Clone(p.SpecialUniverse.pool.Models)
-			manifest, poolBytes := b.manifest, p.SpecialUniverse.pool.OwnedBytes
+			manifest := b.manifest
 			var err error
-			if kind == "真实客户端先读预算" {
-				_, _, fb, _, e := forkFixedModel(i, p, b)
-				if e != nil {
-					t.Fatal(e)
-				}
-				before := bytes.Clone(b.readScratch)
-				fb.budget.remaining = uint64(384+3*len("a.blp")+len(clientFiles["a.tga"])) - 1
-				_, err = fb.texture("a.blp", 14, false)
-				var limit *CliffBudgetError
-				if !errors.As(err, &limit) || limit.Stage != "special-source-input-peak" || !bytes.Equal(b.readScratch, before) {
-					t.Fatal("真实ReadBuffer在H前检查前覆盖父scratch", err)
-				}
-			} else {
+			{
 				path := `models\two.mdx`
 				if kind == "增长后坏像素" {
 					files[path] = bytes.ReplaceAll(bytes.ReplaceAll(r6TerrainModel(), []byte("a.blp"), []byte("c.blp")), []byte("b.blp"), []byte("e.blp"))
@@ -515,8 +455,8 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 					t.Fatal("复用读取绕过prior完整SHA", err)
 				}
 			}
-			if err == nil || &b.readScratch[0] != ptr || cap(b.readScratch) != capacity || b.budget != budget || b.budget.remaining != remaining || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || p.SpecialUniverse.pool.OwnedBytes != poolBytes || !reflect.DeepEqual(b.manifest, manifest) {
-				t.Fatal("失败保留了新cap或污染父资源／账", kind, err)
+			if err == nil || &b.readScratch[0] != ptr || cap(b.readScratch) != capacity || b.preparation != preparation || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || !reflect.DeepEqual(b.manifest, manifest) {
+				t.Fatal("失败保留了新cap或污染父资源目录", kind, err)
 			}
 		})
 	}

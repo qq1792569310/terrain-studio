@@ -89,7 +89,7 @@ func writeSpecialField(w cliffHashWriter, f SpecialFieldSource) {
 }
 
 // 冻结字符串和来源身份；合法S数字仍是S，不套INI整数转换器。
-func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table) (SpecialFieldSource, error) {
+func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table) SpecialFieldSource {
 	f.RawToken, f.StringValue = strings.Clone(f.RawToken), strings.Clone(f.StringValue)
 	w := cliffHashWriter{sha256.New()}
 	w.text("v3/special-field/v1")
@@ -99,7 +99,7 @@ func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table) (Sp
 		w.source(i.source("war3map.w3d"))
 	}
 	copy(f.Key[:], w.h.Sum(nil))
-	return f, nil
+	return f
 }
 
 func specialFieldFailure(f SpecialFieldSource, reason string) error {
@@ -222,7 +222,7 @@ func (i *importer) specialField(table *slk.Table, mods *obj.Table, typeID [4]byt
 	if column != "numvar" && (strings.ContainsRune(f.StringValue, 0) || len(f.StringValue) > 259 || strings.HasPrefix(strings.ToUpper(f.StringValue), "WESTRING_")) {
 		return f, specialFieldFailure(f, "路径含NUL、超安全表述域或未挂载本地化")
 	}
-	return i.finishSpecialField(f, mods)
+	return i.finishSpecialField(f, mods), nil
 }
 
 // 保有效字段自身的来源；地图同值覆盖仍产生独立身份。

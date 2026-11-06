@@ -83,7 +83,7 @@ func r6CliffPrepared() *Prepared {
 func r6CliffBuilder(t *testing.T, files resourceMap) (*cliffBuilder, *r6CliffMap, *r6CliffGame) {
 	t.Helper()
 	i, m, g := r6CliffImporter(files)
-	b, e := newCliffBuilder(i, r6CliffPrepared(), 1<<20)
+	b, e := newCliffBuilder(i, r6CliffPrepared())
 	if e != nil {
 		t.Fatal(e)
 	}

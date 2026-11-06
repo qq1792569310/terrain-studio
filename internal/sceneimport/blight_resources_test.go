@@ -49,7 +49,7 @@ func TestR7BlightTileSetFieldOneAndEmptyPath(t *testing.T) {
 		t.Fatal("未按原byte缓冲有界", f, e)
 	}
 	i, m, _ := r6CliffImporter(nil)
-	got, _, e := i.loadBlight("", r7BlightProfile(), newCliffBudget(1<<20))
+	got, _, e := i.loadBlight("", r7BlightProfile(), &terrainPreparation{})
 	if e != nil || len(got.Attempts) != 2 || got.Attempts[0].Candidate != ".tga" || got.Attempts[1].Candidate != ".blp" || len(m.probes) != 2 {
 		t.Fatal("空字段没有实际suffix候选", got, e)
 	}
@@ -59,12 +59,12 @@ func TestR7BlightSuffixFailureDiagnosticsAndNativeNull(t *testing.T) {
 	i, m, g := r6CliffImporter(resourceMap{"x.tga": []byte("占位"), "x.blp": r5WaterBLP(2, 2)})
 	i.doc = &r7BlightReadMap{r6CliffMap: m, fail: map[string]error{"x.tga": bad}}
 	g.files = resourceMap{"x.tga": r5WaterTGA(2, 2, []byte{0, 255, 0, 255})}
-	got, _, e := i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20))
+	got, _, e := i.loadBlight("x", r7BlightProfile(), &terrainPreparation{})
 	if e != nil || got.Selected != "x.blp" || got.Attempts[0].Stage != BlightBadRead || got.Attempts[0].Source.Source != "map" || got.Attempts[0].Source.SHA256 != "" || g.reads != 0 {
 		t.Fatal("坏最高源换同suffix低源或丢诊断", got, e)
 	}
 	i, _, _ = r6CliffImporter(resourceMap{"x.tga": []byte("坏容器")})
-	got, levels, e := i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20))
+	got, levels, e := i.loadBlight("x", r7BlightProfile(), &terrainPreparation{})
 	if e != nil || got.Outcome != render.BlightNativeNullFallback || got.NativeObjectPresent || got.Extended || got.Binding.NativeSamplerFlags != 0x80ff0001 || got.Attempts[0].Stage != BlightBadDecode || got.Attempts[0].Source.SHA256 == "" || len(levels) != 1 || levels[0].Width != 8 {
 		t.Fatal("全NULL分型/原stock错误", got, e)
 	}
@@ -77,7 +77,7 @@ func TestR7BlightSuffixFailureDiagnosticsAndNativeNull(t *testing.T) {
 }
 func TestR7BlightSelectedObjectDoesNotRechooseSource(t *testing.T) {
 	i, m, _ := r6CliffImporter(resourceMap{"x.tga": r5WaterTGA(4, 4, []byte{2, 3, 4, 255}), "x_mip1.tga": r5WaterTGA(1, 1, []byte{1, 2, 3, 4}), "x.blp": r5WaterBLP(4, 4)})
-	_, _, e := i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20))
+	_, _, e := i.loadBlight("x", r7BlightProfile(), &terrainPreparation{})
 	var cold *BlightColdError
 	if !errors.As(e, &cold) || cold.Selected != "x.tga" || cold.Stage != "external-decode" || cold.Source.Path != "x_mip1.tga" || cold.Source.SHA256 == "" || len(cold.Attempts) != 1 || cold.Attempts[0].Stage != BlightConstructorSelected {
 		t.Fatal("锁源后失败改选", e)
@@ -89,26 +89,26 @@ func TestR7BlightSelectedObjectDoesNotRechooseSource(t *testing.T) {
 	}
 	i, _, g := r6CliffImporter(nil)
 	g.presenceError = errors.New("目录查询坏")
-	if _, _, e = i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20)); !errors.Is(e, errBlightSourceIdentity) {
+	if _, _, e = i.loadBlight("x", r7BlightProfile(), &terrainPreparation{}); !errors.Is(e, errBlightSourceIdentity) {
 		t.Fatal("查询坏被NULL掩盖", e)
 	}
 	i, _, _ = r6CliffImporter(nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	i.ctx = ctx
-	if _, _, e = i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20)); !errors.Is(e, context.Canceled) {
+	if _, _, e = i.loadBlight("x", r7BlightProfile(), &terrainPreparation{}); !errors.Is(e, context.Canceled) {
 		t.Fatal("取消被NULL掩盖", e)
 	}
 	i, _, g = r6CliffImporter(nil)
 	g.files = resourceMap{"x.tga": r5WaterTGA(1, 1, []byte{1, 2, 3, 4})}
 	i.game = &r7BlightDriftGame{g}
-	if _, _, e = i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20)); !errors.Is(e, errBlightSourceIdentity) {
+	if _, _, e = i.loadBlight("x", r7BlightProfile(), &terrainPreparation{}); !errors.Is(e, errBlightSourceIdentity) {
 		t.Fatal("来源漂移被下一suffix/stock掩盖", e)
 	}
 	i, _, _ = r6CliffImporter(resourceMap{"x.tga": r5WaterTGA(1, 1, []byte{9, 8, 7, 6})})
 	i.record("x.tga", "map", r5WaterTGA(1, 1, []byte{1, 2, 3, 4}))
 	old := i.source("x.tga")
-	if _, _, e = i.loadBlight("x", r7BlightProfile(), newCliffBudget(1<<20)); !errors.Is(e, errBlightSourceIdentity) || i.source("x.tga") != old {
+	if _, _, e = i.loadBlight("x", r7BlightProfile(), &terrainPreparation{}); !errors.Is(e, errBlightSourceIdentity) || i.source("x.tga") != old {
 		t.Fatal("同冷目录源字节漂移被覆盖或改选", e)
 	}
 }

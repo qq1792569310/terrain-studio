@@ -15,7 +15,7 @@ func TestR86eGroundAtlasColumnsFollowAspectRatio(t *testing.T) {
 	}{{256, 256, 4}, {512, 256, 8}, {510, 255, 8}, {2, 2, 4}, {235, 256, 4}, {4, 3, 8}, {96, 64, 8}} {
 		t.Run(fmt.Sprintf("%d×%d", tc.w, tc.h), func(t *testing.T) {
 			i, _, _ := r6CliffImporter(resourceMap{"war3map.w3e": []byte("原source"), `grounddir\ground.tga`: r5WaterTGA(tc.w, tc.h, []byte{1, 2, 3, 255})})
-			b, e := newCliffBuilder(i, r6CliffPrepared(), 4<<20)
+			b, e := newCliffBuilder(i, r6CliffPrepared())
 			if e != nil {
 				t.Fatal(e)
 			}

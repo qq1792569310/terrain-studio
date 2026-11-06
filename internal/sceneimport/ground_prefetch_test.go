@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
-	"math"
 	"reflect"
 	"testing"
 
@@ -20,22 +19,21 @@ func (f groundPrefetchFiles) ReadSource(name string) ([]byte, string, error) {
 	return nil, "", errors.New("缺成员")
 }
 
-// 预解码与完整解码同Key、同原像素身份；经预解码replay的登记、预算与清单和完整解码相同。
+// 预解码与完整解码同Key、同原像素身份；经预解码replay的登记与清单和完整解码相同。
 // 正文不符、尾级坏、读不到或已取消都不命中，主线程照常完整解码。
 func TestGroundPrefetchMatchesDecode(t *testing.T) {
 	raw := fixtureR86pModelJPEG(t)
-	run := func(memo *rebuildMemo) (cliffLoadedTexture, uint64, *cliffBuilder) {
+	run := func(memo *rebuildMemo) (cliffLoadedTexture, *cliffBuilder) {
 		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
-		b.importer.modelBank().memo = memo
-		before := b.budget.remaining
+		b.importer.memo = memo
 		loaded, err := b.texture("ground", 0, true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return loaded, before - b.budget.remaining, b
+		return loaded, b
 	}
 	coldMemo := (*rebuildMemo)(nil).clone()
-	cold, coldUsed, coldB := run(coldMemo)
+	cold, coldB := run(coldMemo)
 	profile := coldB.prepared.Scene.GroundProfile
 	key := rebuildGroundKey{sha256.Sum256(raw), profile}
 	want, ok := coldMemo.ground[key]
@@ -52,11 +50,11 @@ func TestGroundPrefetchMatchesDecode(t *testing.T) {
 
 	memo := (*rebuildMemo)(nil).clone()
 	memo.prefetch = startGroundPrefetch(context.Background(), groundPrefetchFiles{"ground.blp": raw}, []string{"ground.blp"}, profile)
-	warm, warmUsed, warmB := run(memo)
+	warm, warmB := run(memo)
 	memo.stopPrefetch()
 	a, b := coldB.importer.textures[cold.texture], warmB.importer.textures[warm.texture]
-	if warm != cold || warmUsed != coldUsed || !reflect.DeepEqual(a, b) || !reflect.DeepEqual(coldB.manifest.Objects, warmB.manifest.Objects) || !reflect.DeepEqual(coldB.manifest.TextureRequests, warmB.manifest.TextureRequests) {
-		t.Fatal("预解码replay与完整解码不同", warmUsed, coldUsed)
+	if warm != cold || !reflect.DeepEqual(a, b) || !reflect.DeepEqual(coldB.manifest.Objects, warmB.manifest.Objects) || !reflect.DeepEqual(coldB.manifest.TextureRequests, warmB.manifest.TextureRequests) {
+		t.Fatal("预解码replay与完整解码不同")
 	}
 
 	bad := append([]byte(nil), raw...)
@@ -65,7 +63,7 @@ func TestGroundPrefetchMatchesDecode(t *testing.T) {
 	if _, e := blp.DecodeNativeMip(bad, 0); e != nil {
 		t.Fatal("夹具应只坏尾级", e)
 	}
-	if _, _, e := (&importer{ctx: context.Background()}).cliffBLPMips("ground.blp", bad, newCliffBudget(math.MaxUint64), false); e == nil {
+	if _, _, e := (&importer{ctx: context.Background()}).cliffBLPMips("ground.blp", bad, &terrainPreparation{}, false); e == nil {
 		t.Fatal("夹具尾级未坏")
 	}
 	other := fixtureJPEGRepeatedOnePixelMips(t)
