@@ -81,7 +81,7 @@ func TestR6SceneImportCliffSelectedBodyKeepsFormatAndBadRead(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	_, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 1 << 20}})
+	_, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e == nil || path != "model.mdx" || len(m.reads) != 1 {
 		t.Fatal("解析坏触发第二资源", e)
 	}
@@ -113,7 +113,7 @@ func TestR6SceneImportCliffMDLDispatchUsesInitialMagicWithoutParseFallback(t *te
 			if e != nil || path != tc.name || format != tc.format || !bytes.Equal(data, tc.body) {
 				t.Fatal(path, format, e)
 			}
-			_, parseErr := mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 1 << 20}})
+			_, parseErr := mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 			if (strings.HasPrefix(tc.name, "broken") || tc.name == "binary.mdx") && parseErr == nil {
 				t.Fatal("坏MDX被换parser")
 			}

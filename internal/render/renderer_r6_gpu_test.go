@@ -239,7 +239,7 @@ func r6GPUInput(t *testing.T, o r6GPUOptions) v3.InitialScene {
 		t.Fatal("真实冷selection未闭合")
 	}
 	raw := r6GPUMDX(o)
-	definition, err := mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	definition, err := mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if err != nil {
 		t.Fatal(err)
 	}

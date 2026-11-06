@@ -81,7 +81,7 @@ PivotPoints 1 { {5,7,11}, }
 		if err != nil {
 			t.Fatal("R102完整LIGHT源预扫失败", control.name, err)
 		}
-		compiled, err := mdx.CompileGameModelNativeKRTX8([]byte(source), options, mdx.RibbonCompileBudget{MaxRetainedBytes: quote.RetainedUpper, MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxWorkSteps: quote.WorkStepsUpper})
+		compiled, err := mdx.CompileGameModelNativeKRTX8([]byte(source), options, mdx.RibbonCompileBudget{MaxWorkSteps: quote.WorkStepsUpper})
 		if err != nil {
 			t.Fatal("R102完整LIGHT源编译失败", control.name, err)
 		}

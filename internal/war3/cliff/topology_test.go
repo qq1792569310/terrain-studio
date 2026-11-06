@@ -70,7 +70,7 @@ func r10TopologyFixture(t *testing.T, w, h uint32, maxLayer int32, extra bool, c
 			t.Fatal(e)
 		}
 	}
-	src, e := mdx.CompileTerrainSource([]byte(r10WallSource), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	src, e := mdx.CompileTerrainSource([]byte(r10WallSource), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

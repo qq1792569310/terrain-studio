@@ -7,7 +7,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -74,7 +73,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 					}
 				}
 				_, _, oldErr := pre2QuadGeometry(d, e, matrixIdentity48())
-				err := validatePRE2QuadInput(d, e, matrixIdentity48(), 0, 0)
+				err := validatePRE2QuadInput(d, e, matrixIdentity48())
 				if (oldErr == nil) != (err == nil) || oldErr != nil && oldErr.Error() != err.Error() {
 					t.Fatal("原真实quad错误次序变化", oldErr, err)
 				}
@@ -162,13 +161,6 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		}
 		if len(f.pre2.storage.vertices) != len(v) || len(f.pre2.storage.indices) != len(i) {
 			t.Fatal("仍为拒绘预留V/I", len(f.pre2.storage.vertices), len(v))
-		}
-		liveBytes := uint64(0)
-		for _, d := range f.pre2.draws {
-			liveBytes += uint64(len(d.emitter.Live)) * uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))
-		}
-		if f.pre2.stats.OwnedBytes != f.pre2.directory+liveBytes+f.pre2.storage.bytes() {
-			t.Fatal("不是实际cap完整计账")
 		}
 		if f.lights == nil || len(f.lights.lights) != 1 {
 			t.Fatal("剔receiver误撤producer")

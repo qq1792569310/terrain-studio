@@ -150,8 +150,7 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 			t.Fatal("合法前驱模型不可达：", err)
 		}
 		i.registerModel(seed)
-		bank := i.modelBank()
-		cost, billed, directories := bank.cost, maps.Clone(bank.billed), maps.Clone(bank.directories)
+
 		models, modelOrder, modelCache := maps.Clone(i.models), slices.Clone(i.modelOrder), maps.Clone(i.modelCache)
 		textures, textureCache := maps.Clone(i.textures), maps.Clone(i.textureCache)
 		sources, consumers := maps.Clone(i.sources), maps.Clone(i.modelConsumer)
@@ -170,7 +169,7 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 		if profile != beforeProfile || client.reads != clientReads || !reflect.DeepEqual(tracked.sizes, []string{`models\bad0.mdx`}) || !reflect.DeepEqual(tracked.reads, []string{`models\bad0.mdx`}) {
 			t.Fatal("失败改变profile或继续尝试地图／客户端其他候选：", profile, tracked.sizes, tracked.reads, client.reads)
 		}
-		if bank.cost != cost || !reflect.DeepEqual(bank.billed, billed) || !reflect.DeepEqual(bank.directories, directories) || !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, modelOrder) || !reflect.DeepEqual(i.modelCache, modelCache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
+		if !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, modelOrder) || !reflect.DeepEqual(i.modelCache, modelCache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
 			t.Fatal("坏SNDS候选污染原目录或预算")
 		}
 		goodProfile := Profile{Path: `models\good.mdx`}

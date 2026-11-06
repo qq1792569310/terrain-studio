@@ -42,7 +42,7 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 		t.Fatal("R036未进普通标量目录")
 	}
 	d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: asset}, scalarObjects: map[render.ObjectID]scalarObjectState{object.ID: state}}
-	coldBytes, coldWork, err := d.scalarFrameQuote()
+	coldWork, err := d.scalarFrameWork()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.scalarObjects[object.ID] = state
-	warmBytes, warmWork, err := d.scalarFrameQuote()
+	warmWork, err := d.scalarFrameWork()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,13 +64,11 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 	if warmWork != sq.WorkStepsUpper+nq.WorkStepsUpper+lightWork {
 		t.Fatal("热帧工作量不是一份Prepare上界", warmWork, sq.WorkStepsUpper, nq.WorkStepsUpper, lightWork)
 	}
-	if coldWork != warmWork+sq.StateBytes+nq.StateBytes {
-		t.Fatal("冷构造仍按第二份Prepare上界计步", coldWork, warmWork, sq.StateBytes, nq.StateBytes)
+	initial := uint64(2 + scalar.Info().GeosetCount + scalar.Info().LayerCount + node.Info().Type0Count + node.Info().Type3Count)
+	if coldWork != warmWork+initial {
+		t.Fatal("冷初始化未按实际目录条目计工作量", coldWork, warmWork, initial)
 	}
-	// 热根多一个标量根目录项（1024B），冷帧仍多计一份冷状态字节。
-	if coldBytes+1024 != warmBytes+sq.StateBytes+nq.StateBytes {
-		t.Fatal("冷值与next并存的字节峰值被改", coldBytes, warmBytes, sq.StateBytes, nq.StateBytes)
-	}
+
 }
 
 // R86f：效果发布预算类失败让等帧作业失败；身份类失败仍保pending，都不伪造完成回执。

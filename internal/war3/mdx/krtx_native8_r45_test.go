@@ -103,7 +103,7 @@ func r45Options(c r45WireCase) ClassicCompileOptions {
 }
 
 func r45Budget(q RibbonCompileQuote) RibbonCompileBudget {
-	return RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper}
+	return RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper}
 }
 
 func r45Quote(t testing.TB, c r45WireCase, native bool) (RibbonCompileQuote, error) {
@@ -133,7 +133,7 @@ func r45AssertQuote(t testing.TB, c r45WireCase, native bool) {
 	w := want.Quote
 	// 冻结表的Typed／Retained／Peak／WorkSteps上界随后续计费调整失效，不再逐值比对；报价充足由各编译与预算门用例守护。
 	if q.SourceBytes != uint64(c.SourceBytes) || !q.GameVersionAdmissible || q.NativeKRTX8Layout != want.NativeKRTX8Layout ||
-		q.ParseWorkspaceUpper != w.ParseWorkspaceUpper ||
+
 		q.TrackKeyUpper != w.TrackKeyUpper || q.SourceNodeUpper != w.SourceNodeUpper || q.EmitterUpper != w.EmitterUpper || q.LayerUpper != w.LayerUpper {
 		t.Fatal("报价与独立表不符", c.ID, native, q, w)
 	}
@@ -161,7 +161,7 @@ func r45Compile(t testing.TB, c r45WireCase, native bool) (*RibbonDefinition, Ri
 		want = c.ExpectedIdentity.TypedDefinitionKeyHex
 	}
 	info := d.Info()
-	if want == nil || hex.EncodeToString(info.Key[:]) != *want || info.RetainedBytes > q.RetainedUpper {
+	if want == nil || hex.EncodeToString(info.Key[:]) != *want {
 		t.Fatal("定义键或实际持有越界", c.ID, native, info, want)
 	}
 	return d, q
@@ -361,26 +361,20 @@ func TestR45GameRIBBNativeKRTX8WireAndIdentity(t *testing.T) {
 	t.Run("work_quote_budget_and_layout", func(t *testing.T) {
 		for _, id := range []string{"dual_mode2", "dual_mode3"} {
 			c := r45WireFind(t, cases, id)
-			d, q := r45Compile(t, c, true)
+			_, q := r45Compile(t, c, true)
 			old, err := r45Quote(t, c, false)
 			// 原生双解释须比typed多付，具体差值随计费调整，不钉死。
-			if err != nil || q.ParseWorkspaceUpper <= old.ParseWorkspaceUpper || q.RetainedUpper <= old.RetainedUpper || q.WorkspacePeakUpper <= old.WorkspacePeakUpper || q.WorkStepsUpper <= old.WorkStepsUpper {
+			if err != nil || q.WorkStepsUpper <= old.WorkStepsUpper {
 				t.Fatal("双解释预算差", id, q, old, err)
 			}
-			if d.Info().RetainedBytes > q.RetainedUpper {
-				t.Fatal("实际持有超过报价", id)
-			}
+
 			if _, err := QuoteGameNativeKRTX8Compile(c.SourceBase64, r45Options(c), q.WorkStepsUpper-1); !errors.Is(err, ErrRibbonBudget) {
 				t.Fatal("缺少57逻辑工作或上界门", err)
 			}
 			if exact, err := QuoteGameNativeKRTX8Compile(c.SourceBase64, r45Options(c), q.WorkStepsUpper); err != nil || exact != q {
 				t.Fatal("精确工作预算", exact, err)
 			}
-			b := r45Budget(q)
-			b.MaxWorkspaceBytes--
-			if _, err := CompileRibbonGameNativeKRTX8(c.SourceBase64, r45Options(c), b); !errors.Is(err, ErrRibbonBudget) {
-				t.Fatal("峰值预算门", err)
-			}
+
 		}
 		if _, ok := ribAdd(math.MaxUint64-56, 57); ok {
 			t.Fatal("57字节逻辑工作溢出未拒绝")

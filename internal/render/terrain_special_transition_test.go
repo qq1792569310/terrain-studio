@@ -438,7 +438,7 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 		if e != nil || fmt.Sprintf("%x", sha256.Sum256(body)) != m.MDXSHA256 {
 			t.Fatal("R15模型输入身份不符", m.Name, e)
 		}
-		source, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+		source, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -447,7 +447,7 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 		provider.maxPathBytes = max(provider.maxPathBytes, uint64(len(m.RequestedPath)))
 		provider.maxBindings = max(provider.maxBindings, uint64(len(source.TextureRequirements())))
 	}
-	ordinary, e := mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	ordinary, e := mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

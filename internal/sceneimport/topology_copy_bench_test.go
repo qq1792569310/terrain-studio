@@ -23,7 +23,7 @@ func BenchmarkR86aiTopologyModelFork(b *testing.B) {
 		b.Fatal(err)
 	}
 	raw := r6TerrainModel()
-	definition, err := mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(raw)), MaxRetainedBytes: 1 << 20}})
+	definition, err := mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(raw))}})
 	if err != nil {
 		b.Fatal(err)
 	}

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
-	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -30,7 +30,11 @@ PivotPoints 1 { {0,0,0}, }`
 // CPU夹具由公开MDL编码、Game编译、owner安装和真实发布准备；不代替冷导入或GPU验收。
 func r86asOrdinaryRuntime(t testing.TB, count int, kind string) (*ProcessRuntime, *effectDocument, *playbackClock, render.ViewState, render.ModelFrameInput) {
 	t.Helper()
-	encoded, err := mdx.CompileMDL([]byte(r86asOrdinarySource))
+	source := r86asOrdinarySource
+	if kind == "static" {
+		source = strings.Replace(source, "Translation 2 { Linear, 0:{0,0,0}, 2000:{128,0,0}, }", "", 1)
+	}
+	encoded, err := mdx.CompileMDL([]byte(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,6 +87,52 @@ func r86asOrdinaryRuntime(t testing.TB, count int, kind string) (*ProcessRuntime
 		t.Fatal("合法普通实例未到真实发布", err, deferred)
 	}
 	return owner, doc, clock, view, input
+}
+
+// 复用公开编译和完整owner发布夹具；私有状态指针仅观察正文是否重建，作者变更走原对象桥。
+func TestStaticOrdinaryFrameReuse(t *testing.T) {
+	for _, kind := range []string{"static", "both"} {
+		t.Run(kind, func(t *testing.T) {
+			owner, doc, clock, view, first := r86asOrdinaryRuntime(t, 1, kind)
+			id := render.ObjectID{Slot: 0, Generation: 3}
+			before := doc.scalarObjects[id]
+			oldNode, oldScalar := before.nodeResult.Info(), before.result.Info()
+			clock.timelineUS = 100000
+			next, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(100*time.Millisecond))
+			if err != nil {
+				t.Fatal(err)
+			}
+			after := doc.scalarObjects[id]
+			reused := after.state == before.state && after.nodeState == before.nodeState
+			if reused != (kind == "static") || after.nodeResult.Info().SampleSerial != next.SampleSerial || after.result.Info().Time != after.nodeResult.Info().Time || next.PosePublishSerial <= first.PosePublishSerial {
+				t.Fatal("静态复用或动态准备未保持当前帧身份", kind, reused)
+			}
+			if before.nodeResult.Info() != oldNode || before.result.Info() != oldScalar {
+				t.Fatal("新帧改写旧冻结结果")
+			}
+			if kind != "static" {
+				return
+			}
+			if after.nodeResult.Info().BodyKey != oldNode.BodyKey || after.result.Info().BodyKey != oldScalar.BodyKey {
+				t.Fatal("静态正文发生变化")
+			}
+			asset := doc.assets[after.asset]
+			object := render.Object{ID: id, Asset: after.asset.key, ModelSourceKey: after.asset.source, World: war3ModelWorld(after.world), Appearance: render.ModelAppearance{Opacity: 127}}
+			object.World[12] += 64
+			changed, ok := scalarObjectFor(asset, object, after)
+			if !ok {
+				t.Fatal("作者对象桥丢失静态实例")
+			}
+			doc.scalarObjects[id] = changed
+			if _, _, err = owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(200*time.Millisecond)); err != nil {
+				t.Fatal(err)
+			}
+			changed = doc.scalarObjects[id]
+			if changed.state == after.state || changed.nodeState == after.nodeState || changed.result.Info().Opacity != 127 || changed.nodeResult.Info().InstanceWorld[12] != object.World[12] {
+				t.Fatal("作者世界矩阵或透明度变化未重新准备")
+			}
+		})
+	}
 }
 
 // 只按反射形状观察持有关系，不依赖新目录具体类型，旧三源overlay仍可编译同一夹具。
@@ -161,37 +211,6 @@ func r86asDirectoryShape(value any) (index uintptr, assets, nodes, scalars int) 
 	return
 }
 
-func r86asExpectedOwned(t *testing.T, doc *effectDocument, input render.ModelFrameInput) uint64 {
-	t.Helper()
-	var scalars []mdx.ClassicScalarBudgetRoot
-	var nodes []mdx.NodePoseBudgetRoot
-	for id, state := range doc.scalarObjects {
-		scalar, scalarErr := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
-		node, nodeErr := input.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
-		if scalarErr != nil || nodeErr != nil {
-			t.Fatal(scalarErr, nodeErr)
-		}
-		scalars = append(scalars, mdx.ClassicScalarBudgetRoot{State: state.state, Result: state.result}, mdx.ClassicScalarBudgetRoot{Result: scalar})
-		nodes = append(nodes, mdx.NodePoseBudgetRoot{State: state.nodeState, Result: state.nodeResult}, mdx.NodePoseBudgetRoot{Result: node})
-	}
-	seen := map[any]bool{}
-	var total uint64
-	visit := func(id any, n uint64) error {
-		if !seen[id] {
-			seen[id] = true
-			total += n
-		}
-		return nil
-	}
-	if err := mdx.VisitClassicScalarAllocations(scalars, visit); err != nil {
-		t.Fatal(err)
-	}
-	if err := mdx.VisitNodePoseAllocations(nodes, visit); err != nil {
-		t.Fatal(err)
-	}
-	return total
-}
-
 func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 	t.Run("both_single_kind_and_full_identity", func(t *testing.T) {
 		for _, kind := range []string{"both", "node", "scalar"} {
@@ -228,13 +247,7 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 				if nodeIndex != 0 && (nodeIndex != scalarIndex || nodeAssets != 2 || scalarAssets != 2 || nodeCap != 2 || scalarCap != 2) {
 					t.Fatal("只读索引未共享或结果列容量不完整")
 				}
-				// 共享索引计一次，两列各计cap；这只是既有metadata／quote内的逻辑payload上界核对。
-				logical := uint64(2*16 + nodeAssets*64 + (nodeCap+scalarCap)*8)
-				metadata, me := doc.metadataBytes()
-				quote, _, qe := doc.scalarFrameQuote()
-				if me != nil || qe != nil || metadata < doc.scalarBytes+logical || quote < logical {
-					t.Fatal("目录列超出原保守报价", metadata, quote, logical, me, qe)
-				}
+
 			})
 		}
 	})
@@ -260,12 +273,6 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if !r86asHoldsResult(old.NodePoses, oldNode) || r86asHoldsResult(retry.ScalarResults, oldNode) || r86asHoldsResult(retry.NodePoses, oldNode) {
 			t.Fatal("Scalar暗持旧Node列或旧frame丢根")
 		}
-		count, ce := doc.scalarRootCount()
-		work, we := doc.scalarRootWorkspace()
-		owned, oe := doc.scalarOwnedBytes()
-		if ce != nil || we != nil || oe != nil || count != 6 || len(doc.nodeBudgetRoots(int(count))) != 4 || work != 4096+count*1024 || owned != r86asExpectedOwned(t, doc, retry) || owned != doc.scalarBytes {
-			t.Fatal("新旧混合目录或共享正文根计量不符", count, work, owned, ce, we, oe)
-		}
 		if err = owner.modelFrameResult(context.Background(), doc, retry, nil); err != nil {
 			t.Fatal(err)
 		}
@@ -273,102 +280,6 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		fresh, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0))
 		if err != nil || fresh.PosePublishSerial <= retry.PosePublishSerial || oldNode.Info() != oldInfo || !r86asHoldsResult(old.NodePoses, oldNode) {
 			t.Fatal("新pose覆盖了旧帧保活结果", err)
-		}
-	})
-	t.Run("r110_domain_sum_reference_and_overflow", func(t *testing.T) {
-		for _, kind := range []string{"both", "node", "scalar"} {
-			t.Run(kind, func(t *testing.T) {
-				owner, doc, clock, view, input := r86asOrdinaryRuntime(t, 2, kind)
-				// 首次真实发布的bundle与实例保同一结果；独立保留旧式跨域身份并集。
-				var scalars []mdx.ClassicScalarBudgetRoot
-				var nodes []mdx.NodePoseBudgetRoot
-				for id, state := range doc.scalarObjects {
-					if state.result != nil {
-						result, err := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
-						if err != nil || result != state.result {
-							t.Fatal("独立计量前的Scalar冻结根不同", err)
-						}
-					}
-					if state.nodeResult != nil {
-						result, err := input.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
-						if err != nil || result != state.nodeResult {
-							t.Fatal("独立计量前的Node冻结根不同", err)
-						}
-					}
-					scalars = append(scalars, mdx.ClassicScalarBudgetRoot{State: state.state, Result: state.result}, mdx.ClassicScalarBudgetRoot{Result: state.result})
-					nodes = append(nodes, mdx.NodePoseBudgetRoot{State: state.nodeState, Result: state.nodeResult}, mdx.NodePoseBudgetRoot{Result: state.nodeResult})
-				}
-				seen := map[any]bool{}
-				var want uint64
-				visit := func(id any, bytes uint64) error {
-					if !seen[id] {
-						seen[id] = true
-						want += bytes
-					}
-					return nil
-				}
-				// 两个原访问者按actual cap报正文，重复State／Result只计同一身份一次。
-				if err := mdx.VisitClassicScalarAllocations(scalars, visit); err != nil {
-					t.Fatal(err)
-				}
-				if err := mdx.VisitNodePoseAllocations(nodes, visit); err != nil {
-					t.Fatal(err)
-				}
-				owned, err := owner.measureScalarBytes(doc)
-				// 每帧发布只记不低估的上界；精确去重值由measureScalarBytes在检查点给出。
-				if err != nil || want == 0 || owned != want || doc.scalarBytes < want || owner.ownerWorkspace != 0 {
-					t.Fatal("分域计量未保旧式强身份并集或工作区归还", owned, want, err)
-				}
-				if kind != "both" {
-					return
-				}
-				id := render.ObjectID{Slot: 0, Generation: 3}
-				state := doc.scalarObjects[id]
-				oldNode, oldScalar := state.nodeResult, state.result
-				oldInfo := oldNode.Info()
-				if err = owner.modelFrameResult(context.Background(), doc, input, errors.New("R110重送共享正文")); err != nil {
-					t.Fatal(err)
-				}
-				retry, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0))
-				if err != nil {
-					t.Fatal(err)
-				}
-				nextNode, ne := retry.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
-				nextScalar, se := retry.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
-				if ne != nil || se != nil || nextNode == oldNode || nextScalar != oldScalar || nextNode.Info().BodyKey != oldInfo.BodyKey || oldNode.Info() != oldInfo {
-					t.Fatal("计量夹具未保真实多头共享body与state", ne, se)
-				}
-				want = r86asExpectedOwned(t, doc, retry)
-				count, ce := doc.scalarRootCount()
-				work, we := doc.scalarRootWorkspace()
-				owned, err = doc.scalarOwnedBytes()
-				if ce != nil || we != nil || err != nil || count != 6 || len(doc.nodeBudgetRoots(int(count))) != 4 || work != 10240 || owned != want || doc.scalarBytes != want {
-					t.Fatal("共享body计量漏根、重复计量或固定工作区改变", count, work, owned, want, ce, we, err)
-				}
-				before := map[render.ObjectID]scalarObjectState{}
-				for id, value := range doc.scalarObjects {
-					before[id] = value
-				}
-				bundle, scalarBytes, workspace := doc.lastBundle, doc.scalarBytes, owner.ownerWorkspace
-				for _, count := range []uint64{uint64(^uint(0)>>1)/4 + 1, math.MaxUint64} {
-					owned, err = doc.scalarOwnedBytesForCount(count)
-					if owned != 0 || !errors.Is(err, mdx.ErrPRE2Budget) || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || doc.scalarBytes != scalarBytes || owner.ownerWorkspace != workspace || oldNode.Info() != oldInfo {
-						t.Fatal("计数溢出未在分配前拒绝或改写已接纳状态", count, owned, err)
-					}
-				}
-			})
-		}
-		empty := &effectDocument{}
-		owned, err := empty.scalarOwnedBytesForCount(0)
-		work, we := scalarRootWorkspace(0)
-		if err != nil || we != nil || owned != 0 || work != 4096 {
-			t.Fatal("空根计量或固定工作区改变", owned, work, err, we)
-		}
-		if work, err = scalarRootWorkspace(math.MaxUint64); work != 0 || !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("工作区乘法溢出被接纳", work, err)
-		}
-		if total, err := terrainMemoryBytes(terrainMemoryPart{1, math.MaxUint64}, terrainMemoryPart{1, 1}); total != 0 || !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("共同累计依赖未拒绝加法溢出", total, err)
 		}
 	})
 }
@@ -415,14 +326,6 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random {
 			t.Fatal("节点准备之后标量失败发布了候选", err)
 		}
-		owned, err := owner.measureScalarBytes(doc)
-		if err != nil || owned != r86asExpectedOwned(t, doc, input) || owner.ownerWorkspace != 0 {
-			t.Fatal("单次计量未保根并集或工作区释放", owned, err)
-		}
-		owner.ownerWorkspace = effectMetadataLimit
-		if _, err = owner.measureScalarBytes(doc); !errors.Is(err, mdx.ErrPRE2Budget) || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle {
-			t.Fatal("计量工作区失败改变已接纳状态", err)
-		}
-		owner.ownerWorkspace = 0
+
 	})
 }

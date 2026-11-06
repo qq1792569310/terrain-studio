@@ -5,55 +5,12 @@ import (
 	"errors"
 	"math"
 	"testing"
-	"unsafe"
 
 	"kaijuengine.com/rendering"
-	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 func TestR110PRE2GrowthCapacity(t *testing.T) {
 	t.Run("独立容量字面和实际长度", func(t *testing.T) {
-		var s pre2GeometryStorage
-		vertices := [...]int{32, 36, 40, 44, 48, 52, 56, 60, 64}
-		indices := [...]int{48, 54, 60, 66, 72, 78, 84, 90, 96}
-		orders := [...]int{8, 9, 10, 11, 12, 13, 14, 15, 16}
-		depths := [...]int{9, 10, 11, 12, 13, 14, 15, 16, 17}
-		wantV := [...]int{32, 40, 40, 50, 50, 62, 62, 62, 77}
-		wantI := [...]int{48, 60, 60, 75, 75, 93, 93, 93, 116}
-		wantO := [...]int{8, 10, 10, 12, 12, 15, 15, 15, 18}
-		wantD := [...]int{9, 11, 11, 13, 13, 16, 16, 16, 20}
-		for n := range vertices {
-			if err := s.reserve(vertices[n], indices[n], orders[n], depths[n], 0, 0); err != nil {
-				t.Fatal(err)
-			}
-			if got := [4]int{cap(s.vertices), cap(s.indices), cap(s.order), cap(s.depth)}; got != ([4]int{wantV[n], wantI[n], wantO[n], wantD[n]}) {
-				t.Fatal("容量不等事前字面", n, got)
-			}
-			if got := [4]int{len(s.vertices), len(s.indices), len(s.order), len(s.depth)}; got != ([4]int{vertices[n], indices[n], orders[n], depths[n]}) {
-				t.Fatal("余量进入实际正文长度", n, got)
-			}
-		}
-		maxInt := int(^uint(0) >> 1)
-		for _, c := range [][3]int{{0, 0, 0}, {0, 32, 32}, {32, 4, 32}, {32, 128, 128}, {maxInt - 1, maxInt, maxInt}} {
-			if got := pre2GrowthCapacity(c[0], c[1]); got != c[2] {
-				t.Fatal("首申／复用／大跳／可表示性规则不同", c, got)
-			}
-		}
-	})
-
-	t.Run("选定容量一次完整峰值且不退精确", func(t *testing.T) {
-		var s pre2GeometryStorage
-		if err := s.reserve(32, 48, 0, 0, 0, 0); err != nil {
-			t.Fatal(err)
-		}
-		oldV, oldI := &s.vertices[0], &s.indices[0]
-		oldBytes := uint64(32)*uint64(unsafe.Sizeof(pre2Vertex{})) + 48*4
-		exactBytes := uint64(36)*uint64(unsafe.Sizeof(pre2Vertex{})) + 54*4
-		// 旧cap与原need恰能放下，但40V／60I的已选新cap不够，不能另报精确容量。
-		if err := s.reserve(36, 54, 0, 0, math.MaxUint64-oldBytes-exactBytes, 0); !errors.Is(err, ErrUnsupported) || &s.vertices[0] != oldV || &s.indices[0] != oldI || cap(s.vertices) != 32 || cap(s.indices) != 48 || len(s.vertices) != 32 || len(s.indices) != 48 {
-			t.Fatal("arena完整峰值拒绝前改了旧体或退精确", err)
-		}
-
 		r, resources := testRenderer(t, 5)
 		defer r.Close()
 		var vertices []rendering.Vertex
@@ -133,10 +90,6 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 					t.Fatal("增长区间本可复用arena却换base", step)
 				}
 				arenaReuse++
-			}
-			actualBytes := uint64(cap(p.storage.vertices))*uint64(unsafe.Sizeof(pre2Vertex{})) + uint64(cap(p.storage.indices))*4 + uint64(cap(p.storage.order))*uint64(unsafe.Sizeof(int(0))) + uint64(cap(p.storage.depth))*uint64(unsafe.Sizeof(pre2Depth{}))
-			if p.stats.OwnedBytes != p.directory+uint64(live)*uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))+actualBytes {
-				t.Fatal("余量未按实际cap进入OwnedBytes", step, p.stats.OwnedBytes)
 			}
 			oldScratchCap := cap(streamPage.pre2Streams[0].source)
 			oldScratchBase := &streamPage.pre2Streams[0].source[0]

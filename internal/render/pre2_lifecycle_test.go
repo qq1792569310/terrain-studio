@@ -258,18 +258,10 @@ func TestR13PRE2DerivedRecoveryAndRetirement(t *testing.T) {
 	old.Lease.Release()
 }
 
-func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
+func TestR13PRE2GPUPrepareRetry(t *testing.T) {
 	s, rt := r13Fixture(t, false)
 	r, f := r13Open(t, s)
 	before := r13Next(t, rt)
-	page := &modelPacketPage{busy: true, pre2Bytes: pre2PayloadByteLimit}
-	r.modelPages = append(r.modelPages, page)
-	in := rt.Input(t, r)
-	calls := f.geometryCalls
-	if err := r.PrepareModelFrame(in); err == nil || r.modelFrame != nil || f.geometryCalls != calls {
-		t.Fatal("旧flight同时峰值未前置拒绝")
-	}
-	r.modelPages = nil
 	r13Prepare(t, r, rt)
 	frozen := r.modelFrame
 	hash := frozen.pre2.hash
@@ -288,7 +280,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 		t.Fatal("真实GPU资源失败没有保持冷恢复门", status)
 	}
 	f.failBuffer = 0
-	calls = f.geometryCalls
+	calls := f.geometryCalls
 	if packets, err := r.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64}); err == nil || len(packets) != 0 || f.geometryCalls != calls {
 		t.Fatal("移除故障注入后错误复用已失效GPU owner", err, len(packets))
 	}

@@ -324,7 +324,7 @@ func TestR5WaterAtomicFrameAndOwnership(t *testing.T) {
 		r5Prepare(t, joint, input, input.Water.Phase)
 		previous, previousStatus := joint.modelFrame, joint.Status()
 		previousPhase := append([]WaterPhaseState(nil), joint.scene.water.lastPhase...)
-		previousBytes := joint.modelSnapshots.bytes
+		previousBytes := uint64(len(joint.modelSnapshots.entries))
 		previousCache := make(map[ObjectID]*modelSnapshot, len(joint.modelSnapshots.entries))
 		for id, body := range joint.modelSnapshots.entries {
 			previousCache[id] = body
@@ -338,7 +338,7 @@ func TestR5WaterAtomicFrameAndOwnership(t *testing.T) {
 		if err := joint.PrepareModelFrame(request); !errors.Is(err, r4ResolverError) {
 			t.Fatal("没有命中后段实例真实resolver失败", err)
 		}
-		if !reflect.DeepEqual(times.resolved, []ObjectID{input.Objects[0].ID, input.Objects[1].ID}) || joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || joint.modelSnapshots.bytes != previousBytes || len(joint.modelSnapshots.entries) != len(previousCache) || joint.Status().Models != previousStatus.Models || joint.Status().Water != previousStatus.Water || joint.Status().ReadySampleSerial != previousStatus.ReadySampleSerial {
+		if !reflect.DeepEqual(times.resolved, []ObjectID{input.Objects[0].ID, input.Objects[1].ID}) || joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || uint64(len(joint.modelSnapshots.entries)) != previousBytes || len(joint.modelSnapshots.entries) != len(previousCache) || joint.Status().Models != previousStatus.Models || joint.Status().Water != previousStatus.Water || joint.Status().ReadySampleSerial != previousStatus.ReadySampleSerial {
 			t.Fatal("后段失败没有保留整个联合正文和实际缓存", times.resolved, joint.Status())
 		}
 		for id, body := range previousCache {

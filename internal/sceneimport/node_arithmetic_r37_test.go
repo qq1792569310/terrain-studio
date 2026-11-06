@@ -2,11 +2,8 @@ package sceneimport
 
 import (
 	"context"
-	"errors"
-	"maps"
 	"reflect"
 	"testing"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -40,56 +37,6 @@ func r37CheckFXViews(t *testing.T, a, b render.ModelAsset) {
 
 // 第二逻辑目录只允许其header、source切片和实际新来源字符串入账。
 // typed定义、纹理和原缓存仍共享；按真实cap／identity独立核增量，不能一概要求bank不增。
-func r37CheckViewDirectoryCost(t *testing.T, i *importer, before ModelPreparationCost, billed map[any]uint64, directories map[modelIdentity]*modelColdDirectory) {
-	t.Helper()
-	bank := i.modelBank()
-	allowed := map[any]uint64{}
-	newDirectories := 0
-	for id, directory := range bank.directories {
-		if old, exists := directories[id]; exists {
-			if old != directory {
-				t.Fatal("暖view替换了已拥有的冷目录")
-			}
-			continue
-		}
-		newDirectories++
-		allowed[directory] = uint64(unsafe.Sizeof(*directory))
-		if data := unsafe.SliceData(directory.sources); data != nil {
-			allowed[data] = uint64(cap(directory.sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
-		}
-		for _, source := range directory.sources {
-			for _, value := range []string{source.Path, source.Source, source.SHA256} {
-				if len(value) != 0 {
-					allowed[unsafe.StringData(value)] = uint64(len(value))
-				}
-			}
-		}
-	}
-	if newDirectories > 1 || len(bank.directories) != len(directories)+newDirectories {
-		t.Fatal("一个view生成多份逻辑目录")
-	}
-	var extra uint64
-	for id, size := range allowed {
-		if old, exists := billed[id]; exists {
-			if old != size {
-				t.Fatal("共享来源分配尺寸漂移")
-			}
-			continue
-		}
-		if bank.billed[id] != size {
-			t.Fatal("真实逻辑目录分配漏账")
-		}
-		extra += size
-	}
-	for id, size := range bank.billed {
-		if _, exists := billed[id]; !exists && allowed[id] != size {
-			t.Fatal("节点view重复计费了物理正文")
-		}
-	}
-	if bank.cost.EncodedBytes != before.EncodedBytes || bank.cost.WorkspaceBytes != before.WorkspaceBytes || bank.cost.RetainedBytes != before.RetainedBytes+extra {
-		t.Fatal("纯FX view未按实际逻辑目录增量归账", bank.cost, before, extra)
-	}
-}
 
 func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 	t.Run("formal_game_classic_fx_and_shore", func(t *testing.T) {
@@ -118,14 +65,14 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 				if err != nil {
 					t.Fatal("正式纯FX首域", err)
 				}
-				cost, billed, directories := i.modelBank().cost, maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
+
 				second, err := r30Load(t, i, !gameFirst, "ribbon.mdl")
 				if err != nil {
 					t.Fatal("正式纯FX第二域", err)
 				}
 				r37CheckFXViews(t, first, second)
-				r37CheckViewDirectoryCost(t, i, cost, billed, directories)
-				if len(i.modelCache) != 1 || len(i.modelBank().directories) != 2 {
+
+				if len(i.modelCache) != 1 {
 					t.Fatal("物理单槽与两逻辑目录未分开")
 				}
 				for _, cached := range i.modelCache {
@@ -133,14 +80,14 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 						t.Fatal("Game view污染canonical纯FX槽")
 					}
 				}
-				before := i.modelBank().cost
+
 				warm, err := r30Load(t, i, true, "ribbon.mdl")
-				if err != nil || warm.NodeDomain != mdx.ClassicNodeGameArithmetic || i.modelBank().cost != before {
+				if err != nil || warm.NodeDomain != mdx.ClassicNodeGameArithmetic {
 					t.Fatal("同Game域暖命中重计目录", err)
 				}
 				r37CheckFXViews(t, first, warm)
 				again, err := r30Load(t, i, true, "ribbon.mdl")
-				if err != nil || again.NodeDomain != mdx.ClassicNodeGameArithmetic || again.SourceKey != warm.SourceKey || i.modelBank().cost != before || len(i.modelCache) != 1 || len(i.modelBank().directories) != 2 {
+				if err != nil || again.NodeDomain != mdx.ClassicNodeGameArithmetic || again.SourceKey != warm.SourceKey || len(i.modelCache) != 1 {
 					t.Fatal("连续Game请求改变逻辑view／单槽／真实计费", err)
 				}
 				r37CheckFXViews(t, warm, again)
@@ -196,14 +143,6 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 		if sameShoreResources(shore.Shore, other.Shore) {
 			t.Fatal("shore显式域漂移被同key掩盖")
 		}
-		i, _ := r3Importer(r3ModelFiles())
-		bank := i.modelBank()
-		before := bank.cost
-		bank.limit = 1
-		_, err = i.model(&Profile{Path: `models\tree.mdx`})
-		var budget *ModelPreparationBudgetError
-		if !errors.As(err, &budget) || len(i.modelCache) != 0 || bank.cost != before || len(bank.billed) != 0 {
-			t.Fatal("Game节点源预算拒绝未保旧目录／成本", err)
-		}
+
 	})
 }

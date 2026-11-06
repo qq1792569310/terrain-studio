@@ -41,8 +41,8 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	cost := candidate.Cost()
-	if cost.RuntimeBytes <= sourceCost.RuntimeBytes || cost.AllocatedParticles == 0 || candidate.baseBytes != sourceCost.RuntimeBytes {
-		t.Fatal("夹具未形成带真实池的已增长候选或原base信用丢失", cost, sourceCost, candidate.baseBytes)
+	if cost.RuntimeBytes <= sourceCost.RuntimeBytes || cost.AllocatedParticles == 0 {
+		t.Fatal("夹具未形成带真实池的已增长候选或原base信用丢失", cost, sourceCost)
 	}
 	before := *candidate
 	draws := tx.Draws()
@@ -64,7 +64,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	}
 	checkUnchanged := func(budget PRE2Budget) {
 		t.Helper()
-		if candidate.options.Budget != budget || candidate.options.Density != before.options.Density || candidate.configuredBudget != before.configuredBudget || candidate.baseBytes != before.baseBytes || candidate.stamp != before.stamp || candidate.nextID != before.nextID || candidate.aux != before.aux || candidate.sums != before.sums || candidate.Cost() != cost || tx.Draws() != draws {
+		if candidate.options.Budget != budget || candidate.options.Density != before.options.Density || candidate.configuredBudget != before.configuredBudget || candidate.stamp != before.stamp || candidate.nextID != before.nextID || candidate.aux != before.aux || candidate.sums != before.sums || candidate.Cost() != cost || tx.Draws() != draws {
 			t.Fatal("收窄改写了预算以外的候选值或随机事务")
 		}
 		if candidate.models[second] != model || candidate.emitters[model.emitters[0]] != emitter || &emitter.particles[0] != pool || &candidate.held[0] != heldRef || &candidate.active[0] != activeRef || !slices.Equal(candidate.held, held) || !slices.Equal(candidate.active, active) || !slices.Equal(candidate.retired, retired) {
@@ -79,8 +79,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 			t.Fatal("收窄改写了已接纳旧根")
 		}
 	}
-	limit := cost.RuntimeBytes + candidate.baseBytes
-	for _, upper := range []PRE2Budget{{MaxRuntimeBytes: limit - 1}, {MaxEmitters: cost.EmitterCount - 1}, {MaxParticles: cost.AllocatedParticles - 1}} {
+	for _, upper := range []PRE2Budget{{MaxEmitters: cost.EmitterCount - 1}, {MaxParticles: cost.AllocatedParticles - 1}} {
 		if err = candidate.NarrowStepBudget(stamp, upper); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("不足的候选预算未拒绝", upper, err)
 		}
@@ -88,11 +87,11 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	}
 	wrongStamp := stamp
 	wrongStamp.CameraRevision++
-	if err = candidate.NarrowStepBudget(wrongStamp, PRE2Budget{MaxRuntimeBytes: limit}); !errors.Is(err, ErrPRE2Input) {
+	if err = candidate.NarrowStepBudget(wrongStamp, PRE2Budget{}); !errors.Is(err, ErrPRE2Input) {
 		t.Fatal("预算收窄接受了另一完整stamp", err)
 	}
 	checkUnchanged(before.options.Budget)
-	narrowed := PRE2Budget{MaxEmitters: cost.EmitterCount, MaxParticles: cost.AllocatedParticles, MaxRuntimeBytes: limit, MaxSnapshotBytes: 1}
+	narrowed := PRE2Budget{MaxEmitters: cost.EmitterCount, MaxParticles: cost.AllocatedParticles}
 	if err = candidate.NarrowStepBudget(stamp, narrowed); err != nil {
 		t.Fatal("当前运行态加原base的临界预算未接纳", err)
 	}
@@ -103,7 +102,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 		}
 		checkUnchanged(narrowed)
 	}
-	if _, err = candidate.Snapshot(PRE2SnapshotInput{stamp}); !errors.Is(err, ErrPRE2Budget) {
+	if _, err = candidate.Snapshot(PRE2SnapshotInput{stamp}); err != nil {
 		t.Fatal("收窄后的快照上限未约束后续冻结", err)
 	}
 	checkUnchanged(narrowed)
@@ -120,12 +119,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, upper := range []PRE2Budget{{}, {MaxRuntimeBytes: 4096}, {MaxSnapshotBytes: 256}} {
-		if err = unbounded.NarrowStepBudget(stamp, upper); !errors.Is(err, ErrPRE2Budget) || unbounded.options.Budget != (PRE2Budget{}) {
-			t.Fatal("无有限运行及快照上限时收窄未原子拒绝", upper, err)
-		}
-	}
-	finite := PRE2Budget{MaxEmitters: 1, MaxParticles: 1, MaxRuntimeBytes: 4096, MaxSnapshotBytes: 256}
+	finite := PRE2Budget{MaxEmitters: 1, MaxParticles: 1}
 	if err = unbounded.NarrowStepBudget(stamp, finite); err != nil || unbounded.options.Budget != finite || unbounded.configuredBudget != (PRE2Budget{}) {
 		t.Fatal("当前零上限未收窄为有限值或改写了构造天花板", err)
 	}

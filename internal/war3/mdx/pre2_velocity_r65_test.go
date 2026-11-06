@@ -356,7 +356,7 @@ func r65VelocityPair(t testing.TB, in [2]r65VelocitySourceInput) [2]*r63GravityF
 			if e != nil {
 				t.Fatal(e)
 			}
-			rd, e := CompileRibbonGame(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+			rd, e := CompileRibbonGame(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkStepsUpper})
 			if e != nil {
 				t.Fatal(e)
 			}

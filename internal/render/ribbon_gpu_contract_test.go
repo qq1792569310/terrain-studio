@@ -3,7 +3,6 @@ package render
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"reflect"
 	"testing"
 
@@ -130,33 +129,11 @@ func TestR16RibbonFlightsCompletionAndWarmRecovery(t *testing.T) {
 	packet.Lease.Release()
 }
 
-func TestR16RibbonBudgetAndGPUPrepareFailure(t *testing.T) {
+func TestR16RibbonGPUPrepareFailure(t *testing.T) {
 	s, rt := r16Fixture(t, false, false)
 	r, f := r13Open(t, s)
-	r.modelPages = append(r.modelPages, &modelPacketPage{busy: true, ribbonBytes: ribbonRenderByteLimit})
-	calls := f.geometryCalls
-	if e := r.PrepareModelFrame(rt.Input(t, r)); e == nil || r.modelFrame != nil || calls != f.geometryCalls {
-		t.Fatal("旧flight峰值未前置拒绝", e)
-	}
-	r.modelPages = nil
 	if e := r.PrepareModelFrame(rt.Input(t, r)); e != nil {
 		t.Fatal(e)
-	}
-	needed := r.modelFrame.ribbon.stats.OwnedBytes
-	for _, extra := range []uint64{0, 1} {
-		t.Run(fmt.Sprintf("完整候选限额加%d", extra), func(t *testing.T) {
-			bs, brt := r16Fixture(t, false, false)
-			bounded, owner := r13Open(t, bs)
-			bounded.modelPages = append(bounded.modelPages, &modelPacketPage{busy: true, ribbonBytes: ribbonRenderByteLimit - needed + extra})
-			before := owner.geometryCalls
-			err := bounded.PrepareModelFrame(brt.Input(t, bounded))
-			if extra == 0 && err != nil || extra == 1 && err == nil || owner.geometryCalls != before {
-				t.Fatal("实际完整候选恰好/差一与GPU前拒绝", err, needed, extra)
-			}
-			if extra != 0 && bounded.modelFrame != nil {
-				t.Fatal("差一失败发布了半个frame")
-			}
-		})
 	}
 	frozen := r.modelFrame
 	hash := frozen.ribbon.hash

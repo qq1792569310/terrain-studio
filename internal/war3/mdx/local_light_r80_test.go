@@ -39,7 +39,7 @@ func r80Compile(t testing.TB, source string) GameModelDefinitions {
 	if err != nil {
 		t.Fatal("合法LITE源预扫未到断言", err)
 	}
-	d, err := CompileGameModelNativeKRTX8([]byte(source), o, RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	d, err := CompileGameModelNativeKRTX8([]byte(source), o, RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法LITE源未到断言", err)
 	}

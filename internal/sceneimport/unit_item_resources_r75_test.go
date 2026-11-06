@@ -10,7 +10,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -133,27 +132,7 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 			if red.Definition == nil || red.Definition != blue.Definition || red.NodePose != blue.NodePose || red.RuntimeSourceKey != blue.RuntimeSourceKey || red.SourceKey == blue.SourceKey || red.Key == blue.Key || red.Textures[0].Texture == blue.Textures[0].Texture {
 				t.Fatal("两色编译正文／逻辑来源／真实绑定共享错误")
 			}
-			// 单位表由Document冷读一次并作为作者域持有，导入只入账typed镜像。
-			seenWire, seenTyped := true, false
-			var retained uint64
-			if err := p.VisitModelColdAllocations(func(identity any, n uint64) error {
-				if identity == nil || !reflect.TypeOf(identity).Comparable() || n == 0 {
-					t.Fatalf("真实冷收据包含无效叶：身份类型=%T 字节=%d", identity, n)
-				}
-				retained += n
-				if identity == unsafe.SliceData(p.UnitItems.File.Placements) {
-					seenTyped = true
-				}
-				return nil
-			}); err != nil {
-				t.Fatal(err)
-			}
-			if !seenWire || !seenTyped {
-				t.Fatal("原单位来源／typed owned叶未入账")
-			}
-			if retained != p.ModelPreparationCost.RetainedBytes {
-				t.Fatalf("真实冷收据与保活报价不同：叶合计=%d 报价=%d", retained, p.ModelPreparationCost.RetainedBytes)
-			}
+
 		}
 		check(p)
 		if err = doc.BindNativePoints(p.Scene.DocID, p.Scene.Revision, p.Scene.NativePoints); err != nil {

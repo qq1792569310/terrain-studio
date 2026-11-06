@@ -230,7 +230,7 @@ func (b *cliffBuilder) appendCliffModel(resources *cliff.Resources, request clif
 			return cliffFailure("source-input", request.RequestedPath, actual, source, attempts, &CliffBudgetError{"source-input", actual, uint64(len(data)), b.budget.remaining})
 		}
 		b.budget.step("source-compile")
-		definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(data)), MaxRetainedBytes: b.budget.remaining}})
+		definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(data))}})
 		if e != nil {
 			return cliffFailure("source-compile", request.RequestedPath, actual, source, attempts, e)
 		}

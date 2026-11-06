@@ -145,9 +145,6 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 	if len(owner.retained) != 0 || owner.system.Cost().EmitterCount != 0 || owner.system.Cost().ModelCount != 0 || r8AppPeek(t, process) != beforeRandom {
 		t.Fatal("尾部寿命结束后未释放引用或改变CRT：", owner.system.Cost())
 	}
-	if bytes, e := owner.coldQuote(nil); e != nil || bytes != 0 {
-		t.Fatal("尾部释放后仍持有冷资源：", bytes, e)
-	}
 	if err = owner.Close(); err != nil {
 		t.Fatal(err)
 	}

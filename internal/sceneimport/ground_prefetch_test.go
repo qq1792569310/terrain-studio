@@ -26,7 +26,7 @@ func TestGroundPrefetchMatchesDecode(t *testing.T) {
 	raw := fixtureR86pModelJPEG(t)
 	run := func(memo *rebuildMemo) (cliffLoadedTexture, uint64, *cliffBuilder) {
 		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
-		b.importer.modelBank().memo = memo
+		b.importer.memo = memo
 		before := b.budget.remaining
 		loaded, err := b.texture("ground", 0, true)
 		if err != nil {

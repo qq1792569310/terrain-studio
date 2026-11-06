@@ -49,7 +49,7 @@ func r77CompileAttachments(t testing.TB, source []byte, format ClassicFormat) (G
 	if err != nil {
 		t.Fatal("合法聚合预扫未到断言", err)
 	}
-	d, err := CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	d, err := CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法聚合源未到断言", err)
 	}
@@ -95,7 +95,7 @@ func TestR77GameModelCompileAttachmentRoots(t *testing.T) {
 	})
 	t.Run("four_consumers_share_actual_root", func(t *testing.T) {
 		source := r77MixedAttachmentSource()
-		d, q := r77CompileAttachments(t, source, ClassicTextMDL)
+		d, _ := r77CompileAttachments(t, source, ClassicTextMDL)
 		if d.Classic == nil || d.PRE2 == nil || d.Ribbon == nil || d.Attachments == nil {
 			t.Fatal("混合消费者未完整编译")
 		}
@@ -109,10 +109,7 @@ func TestR77GameModelCompileAttachmentRoots(t *testing.T) {
 		if err != nil || standalone.NodePoseDefinition().Info().Key != d.NodePose.Info().Key || !reflect.DeepEqual(standalone.nodePose.needed, d.NodePose.needed) {
 			t.Fatal("原Game单消费者根缺ATCH", err)
 		}
-		retained := d.Classic.Info().RetainedBytes + d.PRE2.Info().RetainedBytes + d.Ribbon.Info().RetainedBytes + d.Attachments.Info().RetainedBytes
-		if retained > q.RetainedUpper {
-			t.Fatal("四inclusive定义超过事前编译报价", retained, q.RetainedUpper)
-		}
+
 	})
 	t.Run("ordinary_without_slots_and_dnc_keep_keys", func(t *testing.T) {
 		source := r16MixedSource(true)
@@ -250,13 +247,13 @@ func TestR77AttachmentSampleFromAcceptedPose(t *testing.T) {
 func TestR77AttachmentOwnershipAndCompatibility(t *testing.T) {
 	t.Run("owned_metadata_and_sample_quote", func(t *testing.T) {
 		source := r77PureAttachmentSource()
-		d, q := r77CompileAttachments(t, source, ClassicTextMDL)
+		d, _ := r77CompileAttachments(t, source, ClassicTextMDL)
 		definition := d.Attachments
 		key := definition.Info().Key
 		slots, seqs, globals := definition.Slots(), definition.Sequences(), definition.GlobalSequences()
 		slots[0].Path, slots[0].NodeIndex, seqs[0].Name, globals[0] = "changed", 99, "changed", 1
 		clear(source)
-		if definition.Info().Key != key || definition.Slots()[0].NodeIndex != 1 || definition.Slots()[0].Path == "changed" || definition.Sequences()[0].Name != "Stand" || definition.GlobalSequences()[0] != 1000 || definition.Info().RetainedBytes > q.RetainedUpper {
+		if definition.Info().Key != key || definition.Slots()[0].NodeIndex != 1 || definition.Slots()[0].Path == "changed" || definition.Sequences()[0].Name != "Stand" || definition.GlobalSequences()[0] != 1000 {
 			t.Fatal("源或getter副本污染不可变定义")
 		}
 		pose := r77PrepareAttachments(t, d.NodePose, 0, 250, 1)
@@ -293,18 +290,18 @@ func TestR77AttachmentOwnershipAndCompatibility(t *testing.T) {
 			t.Fatal("聚合拆核放宽了Legacy800门")
 		}
 		missingVersion := append([]byte("MDLX"), binarySource[16:]...)
-		if _, err = CompileGameModelNativeKRTX8(missingVersion, options, RibbonCompileBudget{1 << 30, 1 << 30, 1 << 30}); err == nil {
+		if _, err = CompileGameModelNativeKRTX8(missingVersion, options, RibbonCompileBudget{1 << 30}); err == nil {
 			t.Fatal("聚合丢掉Game真实VERS门")
 		}
 	})
 	t.Run("malformed_attachment_is_not_absence", func(t *testing.T) {
 		bad := []byte(strings.Replace(string(r77PureAttachmentSource()), "GlobalSeqId 0", "GlobalSeqId 9", 1))
 		options := ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}
-		if _, err := CompileGameModelNativeKRTX8(bad, options, RibbonCompileBudget{1 << 30, 1 << 30, 1 << 30}); err == nil || errors.Is(err, ErrNoGeometry) {
+		if _, err := CompileGameModelNativeKRTX8(bad, options, RibbonCompileBudget{1 << 30}); err == nil || errors.Is(err, ErrNoGeometry) {
 			t.Fatal("坏ATCH被降格为无消费者", err)
 		}
 		bare := []byte(`Version { FormatVersion 800, }`)
-		if _, err := CompileGameModelNativeKRTX8(bare, options, RibbonCompileBudget{1 << 30, 1 << 30, 1 << 30}); !errors.Is(err, ErrNoGeometry) {
+		if _, err := CompileGameModelNativeKRTX8(bare, options, RibbonCompileBudget{1 << 30}); !errors.Is(err, ErrNoGeometry) {
 			t.Fatal("真正无消费者未保ErrNoGeometry", err)
 		}
 	})

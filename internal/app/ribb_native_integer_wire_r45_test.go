@@ -352,10 +352,10 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 		r44HostRibbon(t, accepted, model.key.ModelInstanceID)
 		beforeSystem, beforePose, beforeRandom := owner.system, owner.poseSerial, r8AppPeek(t, owner.random)
 		beforePublication, beforeRibbon, beforeState := model.publication, model.ribbon, document.State()
-		owner.ownerWorkspace = effectMetadataLimit
-		_, _, rejected := owner.publishEffects(context.Background(), fx, clock, r13EffectView(t), time.Unix(400, 0))
-		owner.ownerWorkspace = 0
-		if !errors.Is(rejected, mdx.ErrPRE2Budget) || owner.system != beforeSystem || owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects[object.ID].publication != beforePublication || fx.objects[object.ID].ribbon != beforeRibbon || document.State() != beforeState {
+		canceled, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, _, rejected := owner.publishEffects(canceled, fx, clock, r13EffectView(t), time.Unix(400, 0))
+		if !errors.Is(rejected, context.Canceled) || owner.system != beforeSystem || owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects[object.ID].publication != beforePublication || fx.objects[object.ID].ribbon != beforeRibbon || document.State() != beforeState {
 			t.Fatal("预算Abort改变作者、候选或CRT", rejected)
 		}
 		if err = owner.modelFrameResult(context.Background(), fx, accepted, render.ErrConflict); err != nil {

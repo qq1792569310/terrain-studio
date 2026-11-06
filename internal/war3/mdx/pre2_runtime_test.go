@@ -18,7 +18,7 @@ func r13Process(t testing.TB, seed uint32) *kkwerand.Process {
 }
 func r13System(t testing.TB) *PRE2System {
 	t.Helper()
-	s, err := NewPRE2System(PRE2SystemOptions{Density: 1, Budget: PRE2Budget{MaxEmitters: 100, MaxParticles: 10000, MaxRuntimeBytes: 4 << 20, MaxSnapshotBytes: 1 << 20}})
+	s, err := NewPRE2System(PRE2SystemOptions{Density: 1, Budget: PRE2Budget{MaxEmitters: 100, MaxParticles: 10000}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,19 +271,10 @@ func TestR13PRE2BudgetsPrecedeCRTAndWholeCandidateCopies(t *testing.T) {
 	tx.Abort()
 	s.options.Budget.MaxEmitters = 100
 	r13Construct(t, s, d, PRE2ModelKey{"doc", 1, 1})
-	cost := s.Cost()
-	s.options.Budget.MaxRuntimeBytes = cost.RuntimeBytes*2 - 1
-	if _, err := s.WarmClone(); !errors.Is(err, ErrPRE2Budget) {
-		t.Fatal("双份目录/池峰值未在copy前拒", err)
-	}
-	s.options.Budget.MaxRuntimeBytes = 4 << 20
-	s.options.Budget.MaxSnapshotBytes = 1
-	if _, err := s.Snapshot(PRE2SnapshotInput{s.stamp}); !errors.Is(err, ErrPRE2Budget) {
-		t.Fatal("只读整样本预算未在分配前拒", err)
-	}
+
 }
 
-func TestR13PRE2PoolGrowthReservesWholeNewArrays(t *testing.T) {
+func TestR13PRE2PoolGrowthPreservesCapacity(t *testing.T) {
 	s := r13System(t)
 	d := r13PRE2Definition(t, 1, "", "", nil)
 	key := PRE2ModelKey{"doc", 1, 1}
@@ -293,13 +284,6 @@ func TestR13PRE2PoolGrowthReservesWholeNewArrays(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.parameters.rate = 100
-	before := s.Cost()
-	oldLen, oldCap := len(e.particles), cap(e.particles)
-	s.options.Budget.MaxRuntimeBytes = before.RuntimeBytes + s.baseBytes + (256-32)*40 + 100
-	if err := s.ensurePool(e); !errors.Is(err, ErrPRE2Budget) || len(e.particles) != oldLen || cap(e.particles) != oldCap {
-		t.Fatal("扩容只扣净增长，已make/copy后才发现峰值", err)
-	}
-	s.options.Budget.MaxRuntimeBytes = before.RuntimeBytes + s.baseBytes + 256*40
 	// 两次f32落点：100乘1.149999976先为115，再乘寿命2得到230。
 	if err := s.ensurePool(e); err != nil || cap(e.particles) != 256 || len(e.particles) != 230 {
 		t.Fatal("两次f32扩池/允许峰值边界不符", len(e.particles), cap(e.particles), err)

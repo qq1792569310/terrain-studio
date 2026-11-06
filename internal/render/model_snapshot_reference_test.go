@@ -383,6 +383,10 @@ func r4ReferenceFrameHash(r *Renderer, f *classicFrame, input ModelFrameInput) A
 			panic(e)
 		}
 		body := sha256.Sum256(r4ReferenceBodyBytes(r, byObject[id]))
+		// 无时间轨道实例只以实际正文和作者状态参与实例摘要。
+		if r.scene.modelSources[sourceID(o.object)].asset.Definition.StaticPose() {
+			time = mdx.ClassicTime{}
+		}
 		write(id.Slot)
 		write(id.Generation)
 		write(uint32(time.Sequence))

@@ -281,7 +281,7 @@ func r9CPUFixture(t *testing.T, joint bool) (*editdoc.Document, InitialScene) {
 		t.Fatal("实际特殊模型请求未闭")
 	}
 	modelBytes := r9CPUSource()
-	source, e := mdx.CompileTerrainSource(modelBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	source, e := mdx.CompileTerrainSource(modelBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

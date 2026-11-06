@@ -96,7 +96,7 @@ func r63GravityNew(t testing.TB, raw []byte, mixed, game bool, node ClassicNodeD
 		if e != nil {
 			t.Fatal(e)
 		}
-		rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+		rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkStepsUpper})
 		if e != nil {
 			t.Fatal("R63合法mixed未到Ribbon", e)
 		}

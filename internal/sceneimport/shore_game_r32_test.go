@@ -269,8 +269,6 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		}
 		i, client := r32ShoreImporter(files)
 		_ = client
-		credit := &r16Credit{}
-		i.modelBudget, _ = modelCredit([]ModelPreparationCredit{credit})
 		p := r5WaterPrepared()
 		if err := i.prepareWaterAndShore(p, nil); err != nil || p.Shore == nil {
 			t.Fatal(err)
@@ -278,29 +276,6 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		f := p.Shore.Families[0]
 		if !f.Complete() || f.DeclaredCount != 2 || f.Slots[0].Reject != ShoreRejectBothMissing || f.Slots[1].State != ShoreSlotReady {
 			t.Fatal("声明顺序或失败槽被压缩：", f)
-		}
-		if err := i.freezeModelColdReceipt(p); err != nil {
-			t.Fatal(err)
-		}
-		var leaf uint64
-		if err := p.VisitModelColdAllocations(func(_ any, n uint64) error { leaf += n; return nil }); err != nil || leaf == 0 || leaf != p.ModelPreparationCost.RetainedBytes {
-			t.Fatal("真实producer冷收据缺槽：", leaf, err)
-		}
-		// 单独记录每次Set，证明存活槽从workspace到retained的一步交换。
-		probe := &r16Credit{}
-		bank, _ := modelCredit([]ModelPreparationCredit{probe})
-		owner := &importer{modelBudget: bank}
-		stage := &modelPreparationStage{bank: bank}
-		n := uint64(unsafe.Sizeof(ShoreSlot{})) + 64
-		if err := stage.add(n); err != nil {
-			t.Fatal(err)
-		}
-		slots := []ShoreSlot{{Requested: strings.Clone("wave")}}
-		if err := owner.billShoreSlots(slots, stage); err != nil {
-			t.Fatal(err)
-		}
-		if len(probe.events) != 2 || probe.events[0].WorkspaceBytes != n || probe.events[1].WorkspaceBytes != 0 || probe.events[1].RetainedBytes != uint64(unsafe.Sizeof(ShoreSlot{}))+4 || stage.held != 0 {
-			t.Fatal("信用交换非单步：", probe.events)
 		}
 		// 第一个ready后第二个成员的纹理声明出错，整个族fork不可泄漏半套资源。
 		// R81b起明确缺失的贴图换默认纹理照画，故以TEXS未支持采样声明（Flags位2）触发失败。
@@ -323,7 +298,7 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		if err := badImporter.prepareWaterAndShore(badPrepared, nil); err != nil || badPrepared.Shore == nil || badPrepared.Shore.Families[0].Fact.State != "unavailable" || len(badPrepared.Shore.Families[0].Slots) != 0 {
 			t.Fatal("同族第二成员错误未按整族失败隔离：", err)
 		}
-		if len(badImporter.models) != 0 || len(badImporter.modelCache) != 0 || badImporter.modelBank().cost != (ModelPreparationCost{}) || len(badImporter.modelBank().billed) != 0 || len(badImporter.modelBank().directories) != 0 {
+		if len(badImporter.models) != 0 || len(badImporter.modelCache) != 0 {
 			t.Fatal("失败族泄漏模型／缓存／信用")
 		}
 		for _, name := range []string{`shore\wave\wave0.mdl`, `shore\wave\wave1.mdl`, "a.blp", "b.blp", "c.blp"} {
@@ -409,21 +384,16 @@ func r32FormalShoreRecovery(t *testing.T) {
 	t.Cleanup(func() { _ = doc.Close() })
 	before := doc.State()
 	authors := doc.QueryPlacements([4]float32{-2048, -2048, 2048, 2048})
-	credit := &r16Credit{}
 	profile, err := ResolveEditorProfile("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := PrepareWithProfile(context.Background(), doc, gameDir, profile, nil, credit)
+	p, err := PrepareWithProfile(context.Background(), doc, gameDir, profile, nil)
 	if err != nil || p == nil || p.Shore == nil || !p.Shore.Complete() || p.Shore.mode != shoreRequestGame || len(p.Shore.Families[0].Slots) != 1 || len(p.Shore.Families[2].Slots) != 1 || p.Shore.Families[0].Slots[0].Reject != ShoreRejectNativeBinary || p.Shore.Families[2].Slots[0].State != ShoreSlotReady || p.Scene.NativePoints == nil {
 		t.Fatal("正式Game岸浪准备失败：", err)
 	}
 	if doc.State() != before || !reflect.DeepEqual(authors, doc.QueryPlacements([4]float32{-2048, -2048, 2048, 2048})) || len(authors) != 2 {
 		t.Fatal("岸浪准备改变作者")
-	}
-	var cold uint64
-	if err = p.VisitModelColdAllocations(func(_ any, n uint64) error { cold += n; return nil }); err != nil || cold == 0 || cold != p.ModelPreparationCost.RetainedBytes {
-		t.Fatal("正式冷收据不完整：", cold, err)
 	}
 	if err = doc.BindNativePoints(p.Scene.DocID, p.Scene.Revision, p.Scene.NativePoints); err != nil {
 		t.Fatal(err)
@@ -461,7 +431,7 @@ func r32FormalShoreRecovery(t *testing.T) {
 		p.Blight.State, p.Scene.Blight.State = runtime.Blight, runtime.Blight
 	}
 	bound := doc.State()
-	fresh, err := PrepareRecovery(context.Background(), doc, p, &r16Credit{})
+	fresh, err := PrepareRecovery(context.Background(), doc, p)
 	if err != nil || fresh == nil || doc.State() != bound || !sameShoreResources(p.Shore, fresh.Shore) || !reflect.DeepEqual(authors, doc.QueryPlacements([4]float32{-2048, -2048, 2048, 2048})) {
 		t.Fatal("同Doc恢复资源或作者不同：", err)
 	}

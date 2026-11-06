@@ -67,7 +67,7 @@ func r49Ribbon(t testing.TB, source []byte) *RibbonDefinition {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := CompileRibbonGame(source, o, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+	d, err := CompileRibbonGame(source, o, RibbonCompileBudget{q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法混合源未到Game定义", err)
 	}

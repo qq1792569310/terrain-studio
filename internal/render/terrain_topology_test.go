@@ -264,7 +264,7 @@ func R10TestFixture(t *testing.T, maintenance, multi bool) (*editdoc.Document, I
 			t.Fatal("实际合成MDX不等事前来源SHA")
 		}
 	}
-	source, e := mdx.CompileTerrainSource(modelBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	source, e := mdx.CompileTerrainSource(modelBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

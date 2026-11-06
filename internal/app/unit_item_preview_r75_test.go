@@ -305,37 +305,6 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 		}
 	}
 	// 暖目录进入真实安装收据门；Prepare与尾重放成功不能代替scene冷叶接纳。
-	owner, err := NewProcessRuntime(r8AppProcess(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := owner.Close(); err != nil {
-			t.Error("暖冷信用owner未释放", err)
-		}
-	})
-	credit, err := owner.newModelColdCredit(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { credit.release(); credit.release() })
-	if err = credit.Set(fresh.ModelPreparationCost); err != nil {
-		t.Fatal("暖目录真实冷成本未接纳", err)
-	}
-	if err = credit.keep(fresh); err != nil {
-		t.Fatal("暖目录真实安装收据未接纳", err)
-	}
-	if !credit.held || len(owner.sceneCold[credit]) == 0 || owner.coldCredits[credit] {
-		t.Fatal("暖目录冷叶未转入scene持有")
-	}
-	credit.release()
-	if len(owner.sceneCold[credit]) == 0 || credit.released {
-		t.Fatal("安装返回过早释放scene冷叶")
-	}
-	credit.release()
-	if len(owner.sceneCold) != 0 || len(owner.coldCredits) != 0 || !credit.released {
-		t.Fatal("scene关闭未释放暖目录冷叶")
-	}
 	savePath := filepath.Join(t.TempDir(), "r75-saved.w3x")
 	receipt, err := doc.SaveAs(savePath)
 	if err != nil {

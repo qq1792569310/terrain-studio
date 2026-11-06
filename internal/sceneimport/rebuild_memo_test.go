@@ -48,7 +48,7 @@ func TestRebuildMemoGroundReplayMatchesDecode(t *testing.T) {
 	memo := (*rebuildMemo)(nil).clone()
 	run := func() (cliffLoadedTexture, uint64, *cliffBuilder) {
 		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
-		b.importer.modelBank().memo = memo
+		b.importer.memo = memo
 		before := b.budget.remaining
 		loaded, err := b.texture("ground", 0, true)
 		if err != nil {
