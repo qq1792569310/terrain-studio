@@ -597,6 +597,10 @@ func (c *Controller) finishHistoryAttempt(scope *historyAdmissionScope, d *editd
 	return err
 }
 
+// historyAdmissionWait：准入忙时宿主重试的总时限。忙来自admitHistory的c.mu.TryLock与owner线程
+// 不足1ms的持锁相撞；每次重试要等owner让出一帧（实测0.3–0.9s），梦之神域census最多连撞6次共2.3s。
+const historyAdmissionWait = 5 * time.Second
+
 func waitHistoryRetry(ctx context.Context, attempt int) error {
 	delay := time.Millisecond
 	if attempt == 1 {
