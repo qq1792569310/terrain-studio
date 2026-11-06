@@ -327,10 +327,6 @@ func Update(s *State, in UpdateInput) (Patch, error) {
 	return applyUpdatePlan(s, in, p, false)
 }
 func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch, error) {
-	return applyUpdatePlanOwned(s, in, p, force, nil)
-}
-
-func applyUpdatePlanOwned(s *State, in UpdateInput, p updatePlan, force bool, measure func(*State) (uint64, error)) (Patch, error) {
 	var e error
 	out := Patch{Cost: p.cost}
 	if !force && len(in.Changes) == 0 && in.Surface.Next.Info().GroundStamp == s.stamp {

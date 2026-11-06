@@ -76,10 +76,10 @@ func newTerrainSurface(p *sceneimport.Prepared) (*terrainSurface, error) {
 	i := state.Layout().Info()
 	cells := uint64(i.CellWidth) * uint64(i.CellHeight)
 	capacity := uint64(p.Cliffs.SurfaceNodeCapacity)
-	if cells == 0 || capacity != cells*4-1 || capacity > uint64(math.MaxInt32) || p.Cliffs.SurfaceIndexBytes != capacity*80+cells*8+128 {
+	if cells == 0 || capacity != cells*4-1 || capacity > uint64(math.MaxInt32) {
 		return nil, errors.New("surface目录预留/布局不一致")
 	}
-	// scratch只装本笔计划实际触及的节点，按需增长；SurfaceIndexBytes仍按满容量预留。
+	// scratch只装本笔计划实际触及的节点，按需增长。
 	s := &terrainSurface{state: state, nodes: make([]terrainSurfaceNode, int(capacity)), cells: make([][2]int32, int(cells)), marks: make([]uint32, int(capacity)), root: -1}
 	for cell := range s.cells {
 		s.cells[cell] = [2]int32{-1, -1}

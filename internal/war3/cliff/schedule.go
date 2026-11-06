@@ -432,13 +432,6 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 			return nil, fault(IdentityMismatch, "schedule-cold", "原表顺序被提前改写")
 		}
 	}
-	extra, e := logicalScheduleBytes(uint64(before.layout.info.ChunkWidth) * uint64(before.layout.info.ChunkHeight))
-	if e != nil {
-		return nil, e
-	}
-	if before.cost.OwnedBytes > limits.MaxOwnedBytes || extra > limits.MaxOwnedBytes-before.cost.OwnedBytes {
-		return nil, fault(CapacityExceeded, "schedule-cold", "调度整页构造前超额")
-	}
 	n := before.Clone()
 
 	if n.slots != 0 || n.chunks != nil || n.groundPublications != nil {
@@ -709,7 +702,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stageSnapshot := snapshot
 		stageSnapshot.View.Native = n.native
 		p, e := guardNativeRead(func() (*TopologyPlan, error) {
-			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealStage, nil, false)
+			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealStage, false)
 		})
 		if e != nil {
 			return fmt.Errorf("%w（维护拓扑阶段：kind=%d chunk=%d）", e, kind, id)
@@ -1019,18 +1012,8 @@ func sealScheduleCoverageWithSeal(s *State, seal func(*State) error) error {
 
 // WPM由Doc分层核实际执行后返回小页键；这里不重跑地形或推进tick。
 func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
-	p, _ = bindSchedulePathing(p, keys, nil)
-	return p
-}
-
-// 仅M用当前栈内回调预扣；普通作者仍走默认八MiB封存。
-func BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error) {
-	return bindSchedulePathing(p, keys, check)
-}
-
-func bindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error) {
 	if p.Next == nil || !p.Next.Scheduled() {
-		return p, nil
+		return p
 	}
 	n := p.Next.Clone()
 	root := *n.schedule
@@ -1042,16 +1025,14 @@ func bindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key, check func(added
 		n.executedWPM = pageSet(n.executedWPM, uint32(id), key, keyBytes)
 	}
 	n.refreshTopologyCost()
-	if e := sealScheduleCoverageWithSeal(n, nil); e != nil {
-		return SchedulePatch{}, e
-	}
+	sealScheduleCoverage(n)
 	p.CopiedBytes = root.copied
 	p.AllocatedBytes = p.CopiedBytes + p.Surface.CopiedBytes
 	p.Next = n
 	p.Surface.Next = n
 	p.Surface.OwnedBytes = n.Cost().OwnedBytes
 	p.After = n.ScheduleInfo()
-	return p, nil
+	return p
 }
 
 func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
@@ -1101,99 +1082,13 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 	}
 }
 
-func scheduleMetadataReserve(s *State) uint64 {
-	count := uint64(s.layout.info.ChunkWidth) * uint64(s.layout.info.ChunkHeight)
-	pages := (count + 255) / 256
-	// 同时有上一冻结页与当前writer页；按页收费，不按每个块/每次set累计收费。
-	return uint64(unsafe.Sizeof(SchedulePatch{})) + (1 << 19) + count*128 + pages*(256*uint64(unsafe.Sizeof(ChunkSchedule{}))+256*32+8*uint64(unsafe.Sizeof(pageNode[Key]{}))+4096)*2
-}
-func schedulePatchBytes(p SchedulePatch) uint64 {
-	n := uint64(unsafe.Sizeof(p)) + uint64(cap(p.Actions))*uint64(unsafe.Sizeof(ScheduleAction{})) + uint64(cap(p.Executions))*uint64(unsafe.Sizeof(ScheduleExecution{}))
-	n += uint64(cap(p.Rebuilt)+cap(p.Destroyed)+cap(p.CacheCreated)+cap(p.CacheRetired)+cap(p.Touched)+cap(p.PathingChunks)+cap(p.BlightChunks)) * 4
-	n += uint64(cap(p.Surface.NativeVisits)+cap(p.Surface.ReverseVisits)+cap(p.Surface.Touched)+cap(p.Surface.ChangedSurfaceCells))*4 + uint64(cap(p.Surface.PointNormals))*uint64(unsafe.Sizeof(PointNormalChange{})) + uint64(cap(p.Surface.DisplayDelta))*uint64(unsafe.Sizeof(DisplayTile{}))
-	return n
-}
-func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
-	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
-}
-
-// DeferredChangeUpperBytes：递延作者期每改点上界（调度表面的笔刷、Edit、terrain.global及其Undo/Redo同一路径）。
-// 递延不写点值、法线与槽热复制，只留原byte页项、incident候选格、变化格、资格表与依赖闭包临时表；
-// 刷刷刷257²整图实测作者步堆增量约220–270B/点（GOGC=10）。
-const DeferredChangeUpperBytes uint64 = 1024
-
-// 沿现COW页和实例源报价新增体；不以完整After或净Owned差充当新增量。
-func topologyWorkspaceUpper(s *State, in TopologyInput) (uint64, error) {
-	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192
-	for _, c := range in.Changes {
-		// 递延作者只记原byte与incident候选格：整表纯下标重映射按PaletteChangeUpperBytes，其余递延改动按
-		// DeferredChangeUpperBytes；非递延的高度/层/坡/水位改动按8KiB。
-		switch {
-		case in.Work.Deferred && (in.Work.PaletteRewrite || in.Work.CliffPalette) && PaletteOnlyChange(c):
-			upper += PaletteChangeUpperBytes
-		case in.Work.Deferred:
-			upper += DeferredChangeUpperBytes
-		default:
-			upper += 8192
-		}
-	}
-	var pages uint64
-	previous := uint32(math.MaxUint32)
-	var heights []PointID
-	for _, c := range in.Changes {
-		page := uint32(c.Index) >> 8
-		if page != previous {
-			pages++
-			previous = page
-		}
-		if !in.Work.Deferred && heightSourceChanged(c) {
-			heights = append(heights, c.Index)
-		}
-	}
-	upper += pages * (256*(uint64(unsafe.Sizeof(pointValue{}))+7) + 8*uint64(unsafe.Sizeof(pageNode[pointValue]{})) + 32768)
-	probe := *s
-	probe.catalog = in.Catalog
-	if probe.catalog == nil {
-		return 0, fault(IdentityMismatch, "topology-input", "目录未准备")
-	}
-	metadata := scheduleMetadataReserve(&probe)
-	for i, ids := range [][]ChunkID{in.Work.DirtyRebuildChunks, in.Work.HeightChunks, in.Work.PrimaryDisplayChunks} {
-		kind := []ScheduleActionKind{ScheduleBuild, ScheduleHeight, ScheduleMaterial}[i]
-		for _, id := range ids {
-			n, e := scheduleStageUpper(&probe, in.Before, id, kind)
-			if e != nil {
-				return 0, e
-			}
-			upper, e = checkedAdd(upper, n-metadata)
-			if e != nil {
-				return 0, e
-			}
-		}
-	}
-	if len(heights) != 0 {
-		closure, e := s.deps.Query(heights)
-		if e != nil {
-			return 0, e
-		}
-		for _, id := range closure.Execution {
-			if c := pageGet(s.chunks, uint32(id)); c != nil {
-				upper, e = checkedAdd(upper, hotCopied(c)+8192)
-				if e != nil {
-					return 0, e
-				}
-			}
-		}
-	}
-	return upper, nil
-}
-
 func heightSourceChanged(c PointChange) bool {
 	return c.Before[0] != c.After[0] || (c.Before[1]^c.After[1])&63 != 0 || (c.Before[6]^c.After[6])&15 != 0 || (c.Before[4]^c.After[4])&0x10 != 0
 }
 
 // 只封存真实作者高度来源，不在作者阶段查询读依赖或执行PN。
 // 来源排序去重后跨连续作者/三段共享；旧CP持有的来源数组始终不可写。
-func appendHeightSources(old []PointID, changes []PointChange, maxBytes uint64) ([]PointID, uint64, error) {
+func appendHeightSources(old []PointID, changes []PointChange) ([]PointID, uint64, error) {
 	count := 0
 	for _, c := range changes {
 		if heightSourceChanged(c) {
@@ -1202,11 +1097,6 @@ func appendHeightSources(old []PointID, changes []PointChange, maxBytes uint64) 
 	}
 	if count == 0 {
 		return old, 0, nil
-	}
-	// 排序输入与完整候选同时存活，先核峰值；旧数组由调用方前驱账保留。
-	peak := (uint64(len(old)) + 2*uint64(count)) * 4
-	if peak > maxBytes {
-		return nil, 0, fault(CapacityExceeded, "deferred-height", "来源排序/候选分配前超额")
 	}
 	added := make([]PointID, 0, count)
 	for _, c := range changes {
@@ -1243,91 +1133,4 @@ func appendHeightSources(old []PointID, changes []PointChange, maxBytes uint64) 
 	out := make([]PointID, 0, total)
 	merged(func(q PointID) { out = append(out, q) })
 	return out, uint64(cap(out)) * 4, nil
-}
-func scheduleStageUpper(s *State, snapshot GroundSnapshot, id ChunkID, kind ScheduleActionKind) (uint64, error) {
-	n := scheduleStagePlanningBytes(s, id) + scheduleMetadataReserve(s)
-	// 只读实际最多25个点的页号；允许display、PN和旧BP pin同时保留，旧页本身不重收费。
-	pages := map[uint32]bool{}
-	for _, q := range s.layout.chunkPoints(id) {
-		pages[uint32(q)>>8] = true
-	}
-	n += uint64(len(pages)) * (256*uint64(unsafe.Sizeof(pointValue{})) + 4*uint64(unsafe.Sizeof(pageNode[pointValue]{})) + 128) * 3
-	n += 256*(uint64(unsafe.Sizeof(GroundSkipReason(0)))+uint64(unsafe.Sizeof((*GroundCellPublication)(nil)))+uint64(unsafe.Sizeof(Key{}))) + 32768
-	if kind == ScheduleBuild {
-		plans, _, e := s.catalog.chunkPlans(snapshot, id, pageGet(s.chunks, uint32(id)))
-		if e != nil {
-			return 0, e
-		}
-		neighbors := map[ChunkID]bool{}
-		for _, p := range plans {
-			src := s.catalog.models[p.model].Source
-			if src == nil {
-				return 0, fault(MissingResource, "schedule-plan", "模型未冷准备")
-			}
-			v, e := checkedMul(src.Info().RetainedBytes, 8)
-			if e != nil {
-				return 0, e
-			}
-			n, e = checkedAdd(n, v+4096)
-			if e != nil {
-				return 0, e
-			}
-			r := p.range4
-			for _, xy := range [2][2]int{{int(r[1]) - 1, int(r[0])}, {int(r[1]), int(r[0]) - 1}} {
-				x, y := xy[0], xy[1]
-				if x < 0 || y < 0 || x >= int(s.layout.info.CellWidth) || y >= int(s.layout.info.CellHeight) {
-					continue
-				}
-				if s.special != nil {
-					q, ok, e := s.special.FirstAtCell(int32(x), int32(y))
-					if e != nil {
-						return 0, e
-					}
-					if ok {
-						x, y = int(q.X), int(q.Y)
-					}
-				}
-				q := s.layout.cellChunk(CellID(y*int(s.layout.info.CellWidth) + x))
-				if neighbors[q] {
-					continue
-				}
-				neighbors[q] = true
-				if c := pageGet(s.chunks, uint32(q)); c != nil {
-					n += hotCopied(c) + 8192
-				}
-			}
-		}
-	} else if kind == ScheduleHeight {
-		if c := pageGet(s.chunks, uint32(id)); c != nil {
-			n += hotCopied(c) + 8192
-		}
-	}
-	return n, nil
-}
-
-// 上界只用于首次分配前信用，不替代真实顺序、访问或调用次数。
-func (s *State) SchedulePathingUpperBound(in ScheduleInput) (uniqueChunks, calls uint32) {
-	if !s.Scheduled() || !in.Policy.EditorPathingEnabled {
-		return 0, 0
-	}
-	var unique, total uint64
-	for index := uint32(0); index < s.layout.info.ChunkWidth*s.layout.info.ChunkHeight; index++ {
-		v := pageGet(s.schedule.chunks, index)
-		inside := scheduleRect(v.StoredBounds, in.Camera.Rect)
-		if inside && v.Flags&2 == 0 {
-			continue // 前置FullBuild真实清全WORD，不保留或补造100。
-		}
-		physical := v.Dirty&0x0100 != 0
-		resident := inside && v.Flags&2 != 0 && v.Dirty&0x8000 != 0 && scheduleFrustum(v.StoredBounds, in.Camera)
-		if physical || resident {
-			unique++
-		}
-		if physical {
-			total++
-		}
-		if resident {
-			total++
-		}
-	}
-	return uint32(min(unique, uint64(math.MaxUint32))), uint32(min(total, uint64(math.MaxUint32)))
 }

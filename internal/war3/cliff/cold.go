@@ -434,13 +434,6 @@ func logicalResourceKey(in ColdInput) (Key, error) {
 	return key, nil
 }
 
-// 冷调度正文按整256项页及最坏三级目录预留，不以实际用到的块数漏页尾。
-func logicalScheduleBytes(chunks uint64) (uint64, error) {
-	pages := (chunks + 255) / 256
-	perPage := uint64(256)*(uint64(unsafe.Sizeof(ChunkSchedule{}))+uint64(unsafe.Sizeof(Key{}))) + 8*(uint64(unsafe.Sizeof(pageNode[Key]{}))+256*16)
-	return checkedMul(pages, perPage)
-}
-
 func compileLogicalColdNative(in ColdInput) (*State, error) {
 	if _, e := EstimateLogicalCold(in); e != nil {
 		return nil, e

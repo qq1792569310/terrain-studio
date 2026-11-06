@@ -290,10 +290,7 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
 		ids = appendChunkUnique(ids, sorted...)
 	}
-	sp, e := cliff.BindSchedulePathingWithWorkspace(p.schedule, d.executedPathingKeys(pathing, ids), nil)
-	if e != nil {
-		return e
-	}
+	sp := cliff.BindSchedulePathing(p.schedule, d.executedPathingKeys(pathing, ids))
 	p.schedule = sp
 	p.surface.Next = sp.Next
 	p.info.AfterSurfaceKey = sp.Next.Info().Key

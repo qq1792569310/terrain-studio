@@ -31,15 +31,11 @@ func validAuthorBatch(s *State, in UpdateInput) bool {
 	return s != nil && in.batch != nil && in.batch.before == s.key && in.batch.next == in.Next
 }
 func (b *AuthorBatch) Prepare(in TopologyInput, order uint64) (*TopologyPlan, SchedulePatch, error) {
-	return b.PrepareWithWorkspace(in, order, nil)
-}
-
-func (b *AuthorBatch) PrepareWithWorkspace(in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error) {
 	if b == nil || b.used >= b.limit || in.Next != b.next || in.Before.Stamp != b.current.stamp {
 		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-batch", "内段顺序或版本无效")
 	}
 	in.batch = &authorBatchPermit{b.current.key, b.next}
-	p, sp, e := PrepareAuthorWithWorkspace(b.current, in, order, check)
+	p, sp, e := PrepareAuthor(b.current, in, order)
 	if e != nil {
 		return nil, SchedulePatch{}, e
 	}

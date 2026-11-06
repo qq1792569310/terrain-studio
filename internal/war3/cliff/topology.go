@@ -655,17 +655,10 @@ func mergeQualification(a, b HeightClosure) HeightClosure {
 	return a
 }
 func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, error) {
-	return prepareTopologyWithSealNative(before, in, nil, nil, true)
+	return prepareTopologyWithSealNative(before, in, nil, true)
 }
 
-// 有预算调用方按新增页/源构造上界付费，不重复计入旧H整根。
-func PrepareTopologyWithWorkspace(before *State, in TopologyInput, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error) {
-	return guardNativeRead(func() (*TopologyPlan, error) {
-		return prepareTopologyWithSealNative(before, in, nil, check, true)
-	})
-}
-
-func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*State) error, check func(addedUpper, workspace uint64) error, wantQualification bool) (*TopologyPlan, error) {
+func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*State) error, wantQualification bool) (*TopologyPlan, error) {
 	in.nativeWater = in.Work.Water && before != nil && before.native != nil && in.Before.View.Native != nil
 	if e := validateTopologyNet(before, in.UpdateInput); e != nil {
 		return nil, e
@@ -1115,19 +1108,7 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 			writes = append(writes, water.NativePointNormal{Slot: id, Normal: nativeNormals[id]})
 		}
 		var e error
-		nativeLimit := in.Limits.MaxOwnedBytes
-		if in.Before.View.Native != nil || in.Work.nativeBaseline != nil {
-			owned, err := water.NativePointsOwnedBytes([]*water.NativePointView{next.native, in.Before.View.Native, in.Work.nativeBaseline})
-			if err != nil {
-				return nil, err
-			}
-			extra := owned - next.native.Info().OwnedBytes
-			if extra >= nativeLimit {
-				return nil, fault(CapacityExceeded, "native-normal", "旧采样根与候选峰值不足")
-			}
-			nativeLimit -= extra
-		}
-		next.native, e = next.native.WithNormals(writes, water.NativePointLimits{MaxOwnedBytes: nativeLimit, MaxWorkSteps: uint64(len(ids)) + 1})
+		next.native, e = next.native.WithNormals(writes, water.NativePointLimits{MaxWorkSteps: uint64(len(ids)) + 1})
 		if e != nil {
 			return nil, e
 		}
@@ -1248,9 +1229,6 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 	if e := costWithin(p.info.Cost, in.Limits); e != nil {
 		return nil, e
 	}
-	if p.info.PlanBytes > in.Limits.MaxOwnedBytes-p.info.Cost.OwnedBytes {
-		return nil, fault(CapacityExceeded, "topology-plan", "计划自有正文超过剩余预算")
-	}
 	return p, nil
 }
 func EstimateTopology(before *State, in TopologyInput) (Cost, error) {
@@ -1263,62 +1241,33 @@ func EstimateTopology(before *State, in TopologyInput) (Cost, error) {
 
 // 作者只执行成功尾的display；槽、PN与GPU cache由以后真实维护消费。
 func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan, SchedulePatch, error) {
-	return PrepareAuthorWithWorkspace(before, in, order, nil)
-}
-
-func PrepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error) {
 	var sp SchedulePatch
 	p, e := guardNativeRead(func() (*TopologyPlan, error) {
 		var p *TopologyPlan
 		var e error
-		p, sp, e = prepareAuthorWithWorkspace(before, in, order, check)
+		p, sp, e = prepareAuthor(before, in, order)
 		return p, e
 	})
 	return p, sp, e
 }
 
-func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error) {
+func prepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan, SchedulePatch, error) {
 	if !before.Scheduled() || order <= before.schedule.order {
 		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-order", "前驱未调度或Order非后继")
 	}
 	original := in.Work
 	limits := in.Limits
-	oldOwned := before.Cost().OwnedBytes
-	if oldOwned > limits.MaxOwnedBytes {
-		return nil, SchedulePatch{}, fault(CapacityExceeded, "deferred-height", "前驱已超过作者候选信用")
-	}
-	var outerUpper, surfaceUpper uint64
-	if check != nil {
-		// 新merge数组含旧来源副本；旧H数组本身不在本次新增账内。
-		outerUpper = uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(before.schedule.resident))*4 + (uint64(len(before.schedule.heightSources))+2*uint64(len(in.Changes)))*4 + scheduleMetadataReserve(before)
-		if e := check(outerUpper, 0); e != nil {
-			return nil, SchedulePatch{}, e
-		}
-	}
-	heightSources, heightCopied, e := appendHeightSources(before.schedule.heightSources, in.Changes, limits.MaxOwnedBytes-oldOwned)
+	heightSources, heightCopied, e := appendHeightSources(before.schedule.heightSources, in.Changes)
 	if e != nil {
 		return nil, SchedulePatch{}, e
 	}
-	// 新来源候选在纯拓扑构造期间也存活，不能让两者分别占满同一上限。
-	in.Limits.MaxOwnedBytes -= heightCopied
 	in.Work.Deferred = true
 	in.Work.DirtyRebuildChunks = nil
 	in.Work.HeightChunks = nil
 	if original.RampFailure || original.History {
 		in.Work.PrimaryDisplayChunks = nil
 	}
-	var topologyCheck func(addedUpper, workspace uint64) error
-	if check != nil {
-		topologyCheck = func(addedUpper, workspace uint64) error {
-			upper, e := checkedAdd(outerUpper, addedUpper)
-			if e != nil {
-				return e
-			}
-			surfaceUpper = max(surfaceUpper, upper)
-			return check(upper, workspace)
-		}
-	}
-	p, e := PrepareTopologyWithWorkspace(before, in, topologyCheck)
+	p, e := PrepareTopology(before, in)
 	if e != nil {
 		return nil, SchedulePatch{}, e
 	}
@@ -1418,9 +1367,7 @@ func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, c
 	r.seal(n.layout)
 	n.schedule = &r
 	n.refreshTopologyCost()
-	if e := n.sealWithUpper(surfaceUpper, check); e != nil {
-		return nil, SchedulePatch{}, e
-	}
+	n.seal()
 	if e := costWithin(n.Cost(), limits); e != nil {
 		return nil, SchedulePatch{}, e
 	}

@@ -271,20 +271,10 @@ func chunkBytes(c *chunkState) []byte {
 }
 func appendU32(b []byte, v uint32) []byte { return binary.LittleEndian.AppendUint32(b, v) }
 func (s *State) seal() {
-	_ = s.sealWithWorkspace(nil)
-}
-
-// 封存只补齐私有页键，正文由State的实际引用保活。
-func (s *State) sealWithUpper(_ uint64, _ func(uint64, uint64) error) error {
-	return s.sealWithWorkspace(nil)
-}
-
-func (s *State) sealWithWorkspace(_ func(uint64) error) error {
 	if s.schedule != nil && s.schedule.writer != nil {
 		s.schedule.writer.flush()
 	}
 	s.sealKeys()
-	return nil
 }
 
 // 封装正文与运行根身份；不复制正文。
@@ -469,75 +459,4 @@ func (s *State) AuthorKey() Key {
 	var out Key
 	copy(out[:], h.Sum(nil))
 	return out
-}
-
-// 这些旧报价入口只用于并行分支的短期编译兼容，不再建立内存账；调用方收口后删除。
-const OwnedUnionWorkspaceBytes uint64 = 8 << 20
-
-type OwnedCensus struct{}
-
-func OwnedUnionBytes(states []*State) (uint64, error)     { return 0, ownedUnionInputs(states) }
-func OwnedUnionWorkspace(states []*State) (uint64, error) { return 0, ownedUnionInputs(states) }
-func OwnedUnionBytesWithWorkspace(states []*State, _ uint64) (uint64, error) {
-	return 0, ownedUnionInputs(states)
-}
-func ownedUnionInputs(states []*State) error {
-	for _, s := range states {
-		if s == nil || s.layout == nil {
-			return fault(IdentityMismatch, "owned-union", "缺状态根")
-		}
-	}
-	return nil
-}
-func NewOwnedBytes(_, _ *State) uint64                        { return 0 }
-func NewOwnedWorkspaceBytes(_, _ *State) uint64               { return 0 }
-func NewOwnedBytesWithWorkspace(_, _ *State, _ uint64) uint64 { return 0 }
-func NewOwnedUnionCensus(states []*State) (*OwnedCensus, error) {
-	return &OwnedCensus{}, ownedUnionInputs(states)
-}
-func NewOwnedDeltaCensus(_, _ *State) *OwnedCensus     { return &OwnedCensus{} }
-func (*OwnedCensus) Workspace() uint64                 { return 0 }
-func (*OwnedCensus) DeltaBytes(uint64) uint64          { return 0 }
-func (*OwnedCensus) UnionBytes(uint64) (uint64, error) { return 0, nil }
-func (s *State) SelectedExportBytes([]ChunkID) uint64  { return 0 }
-
-func (s *State) ChunkExportBytes(id ChunkID) (uint64, error) {
-	if s == nil || s.layout == nil || uint64(id) >= uint64(s.layout.info.ChunkWidth)*uint64(s.layout.info.ChunkHeight) {
-		return 0, fault(InvalidInput, "chunk-export-cost", "块越界")
-	}
-	c := pageGet(s.chunks, uint32(id))
-	if c != nil && c.geometry.Chunk != id {
-		return 0, fault(IdentityMismatch, "chunk-export-cost", "块正文身份错位")
-	}
-	if s.Scheduled() && pageGet(s.schedule.chunks, uint32(id)).Flags&2 != 0 && c == nil {
-		return 0, fault(IdentityMismatch, "chunk-export-cost", "已built块缺正文")
-	}
-	return s.SelectedExportBytes([]ChunkID{id}), nil
-}
-func chunkReferences(c *chunkState) uint64 {
-	var n uint64
-	if c != nil {
-		for _, s := range c.slots {
-			for _, v := range s.geometry.Nodes {
-				n += uint64(len(v.Primitives))
-				for _, m := range v.Materials {
-					n += uint64(len(m.Primitives))
-				}
-				if v.NormalLines != nil {
-					n++
-				}
-			}
-		}
-	}
-	return n
-}
-func (s *State) ChunkRetireReferences(id ChunkID) (uint64, error) {
-	if _, e := s.ChunkExportBytes(id); e != nil {
-		return 0, e
-	}
-	c := pageGet(s.chunks, uint32(id))
-	if c == nil {
-		return 0, nil
-	}
-	return chunkReferences(c), nil
 }

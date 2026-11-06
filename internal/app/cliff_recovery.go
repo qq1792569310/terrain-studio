@@ -38,7 +38,7 @@ func coldCliffBaseMatches(e event) bool {
 	}
 	info := e.cliffRecovery.Info()
 	state := e.surface.state.Info()
-	return info.DocID == p.Scene.DocID && info.Revision == p.Scene.Revision && info.CatalogHash != (render.AssetKey{}) && p.Scene.Cliffs.Key == p.Cliffs.CatalogHash && p.Scene.Cliffs.ColdCatalogBytes == p.Cliffs.CatalogBytes && info.StateKey == render.AssetKey(state.Key) && info.LayoutKey == render.AssetKey(state.LayoutKey) && state.GroundStamp == p.Cliffs.State.Info().GroundStamp
+	return info.DocID == p.Scene.DocID && info.Revision == p.Scene.Revision && info.CatalogHash != (render.AssetKey{}) && p.Scene.Cliffs.Key == p.Cliffs.CatalogHash && info.StateKey == render.AssetKey(state.Key) && info.LayoutKey == render.AssetKey(state.LayoutKey) && state.GroundStamp == p.Cliffs.State.Info().GroundStamp
 }
 
 // 三checkpoint同一base，tail借用已有完整转换结果；不冷编译覆盖checkpoint热法线。
@@ -59,7 +59,7 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 	a, b := previous.Cliffs, fresh.Cliffs
 	info := checkpoint.Info()
 	state := surface.state.Info()
-	catalogMatches := a.CatalogHash == b.CatalogHash && a.CatalogBytes == b.CatalogBytes
+	catalogMatches := a.CatalogHash == b.CatalogHash
 	if fresh.Scene.Cliffs.ResourceUniverseKey != (render.AssetKey{}) {
 		catalogMatches = catalogMatches && previous.Scene.Cliffs != nil && previous.Scene.Cliffs.ResourceUniverseKey == fresh.Scene.Cliffs.ResourceUniverseKey && info.CliffResourceUniverse == fresh.Scene.Cliffs.ResourceUniverseKey && surface.state.TopologyCatalog() != nil && info.CliffCatalogKey == render.AssetKey(surface.state.TopologyCatalogKey()) && info.CliffPaletteKey == render.AssetKey(surface.state.TopologyCatalog().Info().CliffPaletteKey)
 		current := surface.state.TopologyCatalog()
