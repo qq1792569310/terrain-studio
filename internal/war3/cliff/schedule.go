@@ -663,23 +663,6 @@ func scheduleFrustum(bounds AABB, camera ScheduleCamera) bool {
 	}
 	return true
 }
-func mergeScheduleSurface(dst *HeightPatch, src HeightPatch) {
-	dst.CopiedBytes += src.CopiedBytes
-	for _, id := range src.NativeVisits {
-		dst.NativeVisits = appendUnique(dst.NativeVisits, id)
-	}
-	for _, id := range src.ReverseVisits {
-		dst.ReverseVisits = appendUnique(dst.ReverseVisits, id)
-	}
-	for _, id := range src.Touched {
-		dst.Touched = appendUnique(dst.Touched, id)
-	}
-	for _, id := range src.ChangedSurfaceCells {
-		dst.ChangedSurfaceCells = appendUnique(dst.ChangedSurfaceCells, id)
-	}
-	dst.PointNormals = append(dst.PointNormals, src.PointNormals...)
-	dst.DisplayDelta = append(dst.DisplayDelta, src.DisplayDelta...)
-}
 func destroyScheduledChunk(s *State, id ChunkID) {
 	old := pageGet(s.chunks, uint32(id))
 	if old == nil {
@@ -1058,6 +1041,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		return nil
 	}
 	out.Surface.Next = n
+	var merged scheduleSurfaceMerge
 	heightDone := make(map[ChunkID]bool, len(heightTargets))
 	for _, id := range heightTargets {
 		heightDone[id] = false
@@ -1145,7 +1129,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		n = p.after
 		n.schedule = &root
-		mergeScheduleSurface(&out.Surface, p.patch)
+		merged.merge(&out.Surface, p.patch)
 		v := get(id)
 		oldDirty := v.Dirty
 		if kind == ScheduleBuild {

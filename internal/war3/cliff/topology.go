@@ -1023,22 +1023,12 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 		c := &chunkState{geometry: ChunkGeometry{Chunk: id, NativeBase: base}}
 		changed[id] = c
 		// 原逐chunk先完成全部普通/坡道及special槽，再逐槽接缝；未来chunk仍为旧体。
-		for _, plan := range plans[id] {
-			nodes, b, e := instanceNodes(plan, sources)
-			if e != nil {
-				return nil, e
-			}
-			anchor, e := slotAnchor(l, plan)
-			if e != nil {
-				return nil, e
-			}
-			slot := slotState{plan: plan, anchor: anchor, base: b, geometry: SlotGeometry{SlotID: uint32(len(c.slots)), Range: plan.range4, Ramp: plan.ramp, Nodes: nodes}}
-			if e := deformSlot(&slot, next, in.Before, true); e != nil {
-				return nil, e
-			}
-			if e := prepareHotReads(&slot, l); e != nil {
-				return nil, e
-			}
+		slots, e := buildColdSlots(plans[id], sources, l, next, in.Before)
+		if e != nil {
+			return nil, e
+		}
+		// 逐个追加保原slots容量增长（计入票据）。
+		for _, slot := range slots {
 			c.slots = append(c.slots, slot)
 		}
 		for i := range c.slots {
