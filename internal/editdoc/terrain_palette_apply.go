@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"math"
+	"slices"
 	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -53,6 +54,12 @@ func (d *Document) ApplyTerrainPalette(meta Meta, edit TerrainPaletteEdit) (Chan
 	after, remap, err := paletteRewrite(before, op, id, 16)
 	if err != nil {
 		return ChangeSet{}, err
+	}
+	if op.Op == "remove" {
+		// universe外的保留行无点引用，不能成为删除行引用的去处。
+		if _, ok := r.materials.Rule(before[*op.Replacement]); !ok {
+			return ChangeSet{}, fmt.Errorf("%w：Replacement第%d项%s不是材质universe内的真实地面", ErrUnsupported, *op.Replacement, before[*op.Replacement])
+		}
 	}
 	if op.Op != "add" {
 		if locked := r.surface.TopologyCatalog().CliffGroundTiles(); locked[cliff.FourCC(before[*op.Index])] {
@@ -295,12 +302,14 @@ func (d *Document) palettePathing(p *pathingPlan, points []TerrainPointChange, p
 }
 
 // paletteRewriteDelta证明整表改写后的每行都是同universe真实材质；不冒前缀追加或Grant。
+// 改写前表里已有的universe外ID（原图无点引用的未知行）原样保留，不参与材质校验。
 func (d *Document) paletteRewriteDelta(before, after *cliff.State) (TerrainPaletteDelta, error) {
 	u := d.terrainRuntime.materials
 	ids := after.GroundIDs()
+	kept := before.GroundIDs()
 	delta := TerrainPaletteDelta{UniverseKey: u.info.Key, BeforePaletteKey: before.PaletteKey(), AfterPaletteKey: after.PaletteKey(), BeforeCount: before.RuntimeGroundCount(), AfterGroundIDs: make([][4]byte, len(ids)), Rewrite: true}
 	for i, id := range ids {
-		if _, ok := u.Rule([4]byte(id)); !ok {
+		if _, ok := u.Rule([4]byte(id)); !ok && !slices.Contains(kept, id) {
 			return delta, ErrInvalidEdit
 		}
 		delta.AfterGroundIDs[i] = [4]byte(id)

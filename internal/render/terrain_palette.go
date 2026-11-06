@@ -167,10 +167,10 @@ func (m *terrainMaterialData) plan(delta ChangeSet, state *cliff.State) (*terrai
 		return nil, e
 	}
 	got := delta.TerrainMaterials
-	// 作者「修改地形设置」整表改写：不按前缀/append序，只证同前驱、同After表且每行都有已登记绑定。
+	// 作者「修改地形设置」整表改写：不按前缀/append序，只证同前驱、同After表且每行都有已登记绑定（原图无引用的Unbound行除外）。
 	rewrite := got.Rewrite && len(got.Appended) == 0 && len(got.Grants) == 0
 	for _, id := range got.AfterGroundIDs {
-		if _, ok := m.bindings[id]; rewrite && !ok {
+		if _, ok := m.bindings[id]; rewrite && !ok && !slices.Contains(m.state.Unbound, id) {
 			return nil, fmt.Errorf("%w：改写表含未登记材质", ErrConflict)
 		}
 	}

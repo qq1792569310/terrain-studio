@@ -192,3 +192,27 @@ func TestBigmapRampUniverseKeepsOnlyRealTextureBytes(t *testing.T) {
 		t.Fatal("JPEG地表材质不应按RGBA常驻", jpeg, base)
 	}
 }
+
+// 地图同名成员遮住客户端地表纹理但正文不是原构造格式（TGA正文存成.blp）：
+// 未在本图地面表的该行不进完整目录，拓扑仍完整；同样坏的客户端正文不按此放过。
+func TestRampMapShadowNullRowLeavesUniverse(t *testing.T) {
+	tgaAsBLP := r5WaterTGA(4, 4, []byte{37, 38, 39, 255})
+	rows := r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Vdrt", "shadow", "image", "1", "1", "1", "1"})
+	p, _, _, _ := r11ColdFixture(t, func(fs resourceMap, _ *Prepared) {
+		fs[`terrainart\terrain.slk`] = rows
+		fs[`shadow\image.blp`] = tgaAsBLP
+	})
+	if !p.RampReady() || len(p.Ramp.Universe.Rows()) != 1 || p.Ramp.Universe.Rows()[0].ID != [4]byte{'L', 'd', 'r', 't'} || len(p.PathingRules.Ground) != 1 {
+		t.Fatal("地图遮蔽NULL的候选行未离开完整目录或拖垮拓扑", p.Cliffs.TopologyPreparation)
+	}
+	preview, loader, builder, table, _ := r11LogicalInput(t, func(fs resourceMap, _ *Prepared) {
+		fs[`terrainart\terrain.slk`] = rows
+	})
+	loader.game.(*r6CliffGame).files[`shadow\image.blp`] = tgaAsBLP
+	if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
+		t.Fatal(err)
+	}
+	if preview.RampReady() || !strings.Contains(preview.Cliffs.TopologyPreparation.Reason, "缺原可构造纹理") {
+		t.Fatal("客户端坏正文被当作地图遮蔽放过", preview.Cliffs.TopologyPreparation)
+	}
+}

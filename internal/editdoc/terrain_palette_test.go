@@ -207,3 +207,42 @@ func TestTerrainPaletteSaveRoundTrip(t *testing.T) {
 		t.Fatal("冷开读回表/点错误", cold.terrain.GroundIDs)
 	}
 }
+
+// 原图表头无点引用的未知行（如CAc2）不在材质universe：replace/remove其它行时原样保留、可Undo；
+// remove的Replacement不能指向它。
+func TestTerrainPaletteKeepsUnreferencedUnknownRow(t *testing.T) {
+	zzzz := [4]byte{'Z', 'Z', 'Z', 'Z'}
+	d := tpDoc(t)
+	raw := r8Points(t, d)
+	d = r11Open(t, raw, [][4]byte{tpLdrt, tpBdrt, tpLrok, zzzz}, false)
+	r11Maintain(t, d)
+	var rows []GroundMaterialRule
+	for _, row := range d.terrainRuntime.materials.rows {
+		if row.ID != zzzz {
+			rows = append(rows, row)
+		}
+	}
+	u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	d.terrainRuntime.materials = u
+	before := append([][4]byte(nil), d.terrain.GroundIDs...)
+	tpApply(t, d, "replace", TerrainPaletteOp{Op: "replace", Index: tpInt(1), GroundID: &tpNEW1})
+	if !slices.Equal(d.terrain.GroundIDs, [][4]byte{tpLdrt, tpNEW1, tpLrok, zzzz}) {
+		t.Fatal("replace未保留未知行", d.terrain.GroundIDs)
+	}
+	if _, e = d.Undo(command(d, "replace-undo")); e != nil || !slices.Equal(d.terrain.GroundIDs, before) || !bytes.Equal(r8Points(t, d), raw) {
+		t.Fatal("replace Undo未回原", e, d.terrain.GroundIDs)
+	}
+	if _, e = d.ApplyTerrainPalette(command(d, "to-unknown"), TerrainPaletteEdit{Ground: &TerrainPaletteOp{Op: "remove", Index: tpInt(1), Replacement: tpInt(3)}}); !errors.Is(e, ErrUnsupported) {
+		t.Fatal("删除行引用改指universe外行被接纳", e)
+	}
+	tpApply(t, d, "remove", TerrainPaletteOp{Op: "remove", Index: tpInt(2), Replacement: tpInt(0)})
+	if !slices.Equal(d.terrain.GroundIDs, [][4]byte{tpLdrt, tpBdrt, zzzz}) || tpNibble(d, 4, 12) != 0 || tpNibble(d, 12, 4) != 1 {
+		t.Fatal("remove未保留未知行或重映射错", d.terrain.GroundIDs, tpNibble(d, 4, 12))
+	}
+	if _, e = d.Undo(command(d, "remove-undo")); e != nil || !slices.Equal(d.terrain.GroundIDs, before) || !bytes.Equal(r8Points(t, d), raw) {
+		t.Fatal("remove Undo未回原", e, d.terrain.GroundIDs)
+	}
+}
