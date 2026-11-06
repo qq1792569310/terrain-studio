@@ -12,7 +12,7 @@ import (
 
 type pre2Draw struct {
 	emitter    mdx.PRE2EmitterSnapshot
-	definition mdx.PRE2EmitterDefinition
+	definition *mdx.PRE2EmitterDefinition
 	source     *modelSourceGPU
 	binding    ModelTextureBinding
 	descriptor nativeDescriptor
@@ -110,6 +110,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 		return fmt.Errorf("%w：PRE2提交目录多于发射器", ErrInvalidInput)
 	}
 	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, inverseView: fxInverseView(r.view.View), eligible: make(map[derivedModelKey]bool)}
+	// 本帧独占连续正文；各目录只保存指针，不与旧帧或flight复用可写draw。
+	draws := make([]pre2Draw, n)
 	for _, id := range input.PRE2DrawModels {
 		k := derivedModelKey{id.ModelInstanceID, id.Generation}
 		if k.id == 0 || k.generation == 0 || p.eligible[k] {
@@ -120,7 +122,6 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 	seen := make(map[uint64]bool, n)
 	var vertexCount, indexCount int
 	textureTokens := make(map[LogicalSourceKey]uint32)
-	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
 	for i := 0; i < n; i++ {
 		e, err := input.PRE2.BorrowEmitter(i)
 		if err != nil {
@@ -145,15 +146,10 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 			return fmt.Errorf("%w：PRE2实际可见性域与逻辑来源不同", ErrConflict)
 		}
 		internalIEEE := e.NodeDomain == mdx.ClassicNodeGameArithmetic
-		defs, knownDefinition := definitions[s]
-		if !knownDefinition {
-			defs = s.asset.PRE2.PRE2Emitters()
-			definitions[s] = defs
-		}
 		var d *mdx.PRE2EmitterDefinition
-		for j := range defs {
-			if defs[j].SourceOrdinal == e.SourceOrdinal {
-				d = &defs[j]
+		for j := range s.pre2Definitions {
+			if s.pre2Definitions[j].SourceOrdinal == e.SourceOrdinal {
+				d = &s.pre2Definitions[j]
 				break
 			}
 		}
@@ -190,7 +186,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 			textureToken = uint32(len(textureTokens) + 1)
 			textureTokens[b.SourceKey] = textureToken
 		}
-		draw := &pre2Draw{emitter: e, definition: *d, source: s, binding: b, visible: true, token: uint32(i + 1), descriptor: nativeDescriptor{d.Material.DisableFlags, 1, 0, textureToken, 0, d.Material.GXBlendMode}}
+		draw := &draws[i]
+		*draw = pre2Draw{emitter: e, definition: d, source: s, binding: b, visible: true, token: uint32(i + 1), descriptor: nativeDescriptor{d.Material.DisableFlags, 1, 0, textureToken, 0, d.Material.GXBlendMode}}
 		p.stats.Emitters++
 		p.stats.LiveParticles += uint64(len(e.Live))
 		if e.Retired {

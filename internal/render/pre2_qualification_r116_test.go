@@ -70,7 +70,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 					}
 				}
 				_, _, oldErr := pre2QuadGeometry(d, e, matrixIdentity48())
-				err := validatePRE2QuadInput(d, e, matrixIdentity48())
+				err := validatePRE2QuadInput(&d, e, matrixIdentity48())
 				if (oldErr == nil) != (err == nil) || oldErr != nil && oldErr.Error() != err.Error() {
 					t.Fatal("原真实quad错误次序变化", oldErr, err)
 				}
@@ -152,7 +152,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		if accepted == nil || !accepted.accepted {
 			t.Fatal("同源非普通被误删")
 		}
-		v, i, err := pre2QuadGeometry(accepted.definition, accepted.emitter, pre2View(r.view.View))
+		v, i, err := pre2QuadGeometry(*accepted.definition, accepted.emitter, pre2View(r.view.View))
 		if err != nil || !reflect.DeepEqual(v, r117Expanded(accepted.vertices)) || !reflect.DeepEqual(i, accepted.indices) {
 			t.Fatal("accepted算术／WORD变化", err)
 		}

@@ -60,7 +60,7 @@ func TestR117PRE2CompactVertexStorage(t *testing.T) {
 		if err := s.reserve(8, 12, 1, 0); err != nil {
 			t.Fatal(err)
 		}
-		v, indices, err := pre2QuadGeometryInto(definition, emitter, matrixIdentity48(), s.vertices[:0:8], s.indices[:0:12], s.order, s.depth)
+		v, indices, err := pre2QuadGeometryInto(&definition, emitter, matrixIdentity48(), s.vertices[:0:8], s.indices[:0:12], s.order, s.depth)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,7 +75,7 @@ func TestR117PRE2CompactVertexStorage(t *testing.T) {
 				}
 			}
 		}
-		d := &pre2Draw{emitter: emitter, definition: definition, source: &modelSourceGPU{asset: ModelAsset{Key: AssetKey{1}, SourceKey: LogicalSourceKey{2}, RuntimeSourceKey: LogicalSourceKey{3}}}, vertices: v, indices: indices}
+		d := &pre2Draw{emitter: emitter, definition: &definition, source: &modelSourceGPU{asset: ModelAsset{Key: AssetKey{1}, SourceKey: LogicalSourceKey{2}, RuntimeSourceKey: LogicalSourceKey{3}}}, vertices: v, indices: indices}
 		if pre2DrawHash(d) != r115ReferencePRE2Hash(d) {
 			t.Fatal("真实quad摘要不等旧48B顶点流")
 		}

@@ -129,7 +129,7 @@ func TestR13PRE2LocalDepthHeapAndCommonQueue(t *testing.T) {
 	f := &classicFrame{pre2: &pre2Frame{byModel: make(map[uint64][]*pre2Draw), eligible: map[derivedModelKey]bool{{77, 2}: true}}}
 	s := &modelSourceGPU{asset: ModelAsset{Key: AssetKey{3}, SourceKey: LogicalSourceKey{4}}}
 	for n := 0; n < 3; n++ {
-		d := &pre2Draw{source: s, token: uint32(n + 1), definition: mdx.PRE2EmitterDefinition{PriorityPlane: -9}, emitter: mdx.PRE2EmitterSnapshot{ModelInstanceID: 77, EmitterInstanceID: uint64(n + 1), Generation: 2, SourceOrdinal: uint32(n), SortCenter: [3]float32{1, 2, 3}}}
+		d := &pre2Draw{source: s, token: uint32(n + 1), definition: &mdx.PRE2EmitterDefinition{PriorityPlane: -9}, emitter: mdx.PRE2EmitterSnapshot{ModelInstanceID: 77, EmitterInstanceID: uint64(n + 1), Generation: 2, SourceOrdinal: uint32(n), SortCenter: [3]float32{1, 2, 3}}}
 		f.pre2.byModel[77] = append(f.pre2.byModel[77], d)
 	}
 	// 水/mesh/PRE2在同一原10000前缀内竞争，不能每种各截10000后合并。

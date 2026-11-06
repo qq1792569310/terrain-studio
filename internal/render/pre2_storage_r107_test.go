@@ -17,7 +17,7 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 			t.Fatal(err)
 		}
 		d, e := r13RawEmitter()
-		first, indices, err := pre2QuadGeometryInto(d, e, matrixIdentity48(), s.vertices[:0:8], s.indices[:0:12], s.order, s.depth)
+		first, indices, err := pre2QuadGeometryInto(&d, e, matrixIdentity48(), s.vertices[:0:8], s.indices[:0:12], s.order, s.depth)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,7 +34,7 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		old := append([]pre2Vertex(nil), first...)
 		e.Live = append(e.Live, e.Live[0])
 		e.Live[1].Particle.Position[0] += 100
-		second, local, err := pre2QuadGeometryInto(d, e, matrixIdentity48(), s.vertices[8:8:24], s.indices[12:12:36], s.order, s.depth)
+		second, local, err := pre2QuadGeometryInto(&d, e, matrixIdentity48(), s.vertices[8:8:24], s.indices[12:12:36], s.order, s.depth)
 		if err != nil || len(second) != 16 || cap(second) != 16 || len(local) != 24 || cap(local) != 24 || &second[0] != &s.vertices[8] || !reflect.DeepEqual(old, first) || !reflect.DeepEqual(local[:6], []uint32{0, 1, 2, 3, 2, 1}) || !reflect.DeepEqual(local[18:], []uint32{12, 13, 14, 15, 14, 13}) {
 			t.Fatal("后段串写前段或误用整帧WORD基址", err, local)
 		}

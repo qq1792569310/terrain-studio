@@ -207,7 +207,7 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 	if e.RuntimeFlags&0x10 != 0 {
 		depth = make([]pre2Depth, len(e.Live)+1)
 	}
-	vertices, indices, err := pre2QuadGeometryInto(d, e, view, vertices, indices, order, depth)
+	vertices, indices, err := pre2QuadGeometryInto(&d, e, view, vertices, indices, order, depth)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -220,7 +220,7 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 }
 
 // 全目录已检查Age有限；Stage采样除此之外没有错误。这里只保留原quad的实际错误条件。
-func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48) error {
+func validatePRE2QuadInput(d *mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48) error {
 	if e.RuntimeFlags&12 == 0 {
 		return fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
 	}
@@ -248,7 +248,7 @@ func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapsho
 	return nil
 }
 
-func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []pre2Vertex, indices []uint32, order []int, depth []pre2Depth) ([]pre2Vertex, []uint32, error) {
+func pre2QuadGeometryInto(d *mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []pre2Vertex, indices []uint32, order []int, depth []pre2Depth) ([]pre2Vertex, []uint32, error) {
 	m := view
 	if e.RuntimeFlags&0x200 != 0 {
 		m = pre2Multiply(view, e.NodeWorld)

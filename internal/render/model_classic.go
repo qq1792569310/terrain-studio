@@ -375,11 +375,12 @@ func pairedClassicSourceKeysPV0(a, b ModelAsset) bool {
 }
 
 type modelSourceGPU struct {
-	asset          ModelAsset
-	gpu            *modelGPU
-	textures       map[uint32]ModelTextureBinding
-	pre2Textures   map[uint32]ModelTextureBinding
-	ribbonTextures map[ribbonLayerKey]RibbonTextureBinding
+	asset           ModelAsset
+	gpu             *modelGPU
+	textures        map[uint32]ModelTextureBinding
+	pre2Textures    map[uint32]ModelTextureBinding
+	pre2Definitions []mdx.PRE2EmitterDefinition
+	ribbonTextures  map[ribbonLayerKey]RibbonTextureBinding
 }
 
 // 仅在完整冷目录核子来源；同一内容身份不得指向不同有序绑定。
@@ -570,7 +571,8 @@ func (t *modelTokens) source(s *modelSourceGPU, sources map[modelSourceID]*model
 		}
 	}
 	if s.asset.PRE2 != nil {
-		for _, d := range s.asset.PRE2.PRE2Emitters() {
+		for i := range s.pre2Definitions {
+			d := &s.pre2Definitions[i]
 			b, ok := s.pre2Textures[d.SourceOrdinal]
 			if !ok {
 				return fmt.Errorf("%w：PRE2原源绑定缺失", ErrInvalidInput)
@@ -689,11 +691,13 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 		out.pre2Textures[p.SourceOrdinal] = p.Binding
 	}
 	if a.PRE2 != nil {
-		defs := a.PRE2.PRE2Emitters()
-		if len(defs) != len(out.pre2Textures) {
+		// 源登记时取得独立定义正文并冻结，后续帧与token目录只读借用。
+		out.pre2Definitions = a.PRE2.PRE2Emitters()
+		if len(out.pre2Definitions) != len(out.pre2Textures) {
 			return nil, fmt.Errorf("%w：PRE2逐源绑定数量", ErrInvalidInput)
 		}
-		for _, d := range defs {
+		for i := range out.pre2Definitions {
+			d := &out.pre2Definitions[i]
 			p, ok := out.pre2Textures[d.SourceOrdinal]
 			if !ok || d.TextureID < 0 || p.TextureID != uint32(d.TextureID) {
 				return nil, fmt.Errorf("%w：PRE2原TextureID/源索引绑定", ErrConflict)

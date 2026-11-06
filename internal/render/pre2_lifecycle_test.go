@@ -151,6 +151,10 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	old := r13Freeze(t, r)
 	oldPush := append([]byte(nil), old.Passes[0].Push...)
 	oldDraw := oldFrame.pre2.draws[0]
+	if len(oldDraw.source.pre2Definitions) != 1 || oldDraw.definition != &oldDraw.source.pre2Definitions[0] {
+		t.Fatal("生产draw未借用源登记时的冻结定义")
+	}
+	oldDefinition := *oldDraw.definition
 	if len(oldDraw.emitter.Live) != len(frozen.Live) || &oldDraw.emitter.Live[0] != &frozen.Live[0] {
 		t.Fatal("生产消费者未借用实际冻结Live")
 	}
@@ -162,6 +166,10 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	world[12] = 128
 	rt.Publish(t, 101, world, 0, 0)
 	r13Prepare(t, r, rt)
+	nextDraw := r.modelFrame.pre2.draws[0]
+	if nextDraw == oldDraw || nextDraw.definition != oldDraw.definition || *oldDraw.definition != oldDefinition {
+		t.Fatal("新帧复用旧draw正文或重建改写冻结定义")
+	}
 	nextHash := r.modelFrame.pre2.hash
 	next := r13Freeze(t, r)
 	if oldHash == nextHash || !bytes.Equal(oldPush, old.Passes[0].Push) || !bytes.Equal(r112Source(oldPage, oldRef), oldSource) || oldFrame.pre2.hash != oldHash {
@@ -186,8 +194,8 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	old.Lease.Release()
 	next.Lease.Release()
 	input.PRE2 = nil
-	if oldDraw.emitter.Live[0] != oldParticle {
-		t.Fatal("输入头退出或lease归还改变仍被旧draw引用的正文")
+	if oldDraw.emitter.Live[0] != oldParticle || *oldDraw.definition != oldDefinition {
+		t.Fatal("输入头退出或lease归还改变仍被旧draw引用的正文或定义")
 	}
 	r13Prepare(t, r, rt)
 	last := r13Freeze(t, r)
