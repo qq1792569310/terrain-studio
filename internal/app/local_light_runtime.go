@@ -2,7 +2,6 @@ package app
 
 import (
 	"sort"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -52,41 +51,39 @@ func (d *effectDocument) sampleLocalLights(states map[render.ObjectID]scalarObje
 	return out, nil
 }
 
-// 结果按全部可能光源上界报价；采样串行，不另持scratch。
-func (d *effectDocument) localLightSampleQuote() (uint64, uint64, error) {
-	var count, work uint64
+// 按实际可能采样的光源累计既有工作量策略。
+func (d *effectDocument) localLightSampleWork() (uint64, error) {
+	var work uint64
 	add := func(asset render.ModelAsset) error {
 		if asset.Lights == nil {
 			return nil
 		}
 		_, steps, err := asset.Lights.SampleQuote()
 		if err == nil {
-			count += uint64(asset.Lights.Info().LightCount)
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, steps})
+			work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{1, steps})
 		}
 		return err
 	}
 	for _, state := range d.scalarObjects {
 		if err := add(d.assets[state.asset]); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 	}
 	for _, models := range d.chunks {
 		for _, model := range models {
 			if err := add(d.assets[model.asset]); err != nil {
-				return 0, 0, err
+				return 0, err
 			}
 		}
 	}
 	for _, instance := range d.attachments {
 		if err := add(d.assets[instance.model.asset]); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 	}
 	// R79／R84：带LITE的PREM活粒子子模型与SPN子实例同为派生光源。
 	if err := d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset]) }); err != nil {
-		return 0, 0, err
+		return 0, err
 	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{count, uint64(unsafe.Sizeof(mdx.LocalLightSample{})) + uint64(unsafe.Sizeof(render.LocalLight{}))})
-	return bytes, work, err
+	return work, nil
 }

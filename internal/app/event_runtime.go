@@ -4,7 +4,6 @@ import (
 	"errors"
 	"math"
 	"sort"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -460,7 +459,7 @@ func (f *eventFrame) quoteBirth(assets []render.ModelAsset, prem ...bool) error 
 				if e != nil {
 					return e
 				}
-				work, e = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, n})
+				work, e = modelWork(modelWorkPart{1, work}, modelWorkPart{1, n})
 				if e != nil {
 					return e
 				}
@@ -471,7 +470,7 @@ func (f *eventFrame) quoteBirth(assets []render.ModelAsset, prem ...bool) error 
 	if err != nil {
 		return err
 	}
-	work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, poseWork})
+	work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{1, poseWork})
 	if err != nil || work > f.workRemaining {
 		return mdx.ErrPRE2Budget
 	}
@@ -504,7 +503,7 @@ func (f *eventFrame) quotePREMPose(m effectModel) error {
 	if err := f.plan.add(m, true); err != nil {
 		return err
 	}
-	work, err := terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, f.plan.work - before})
+	work, err := modelWork(modelWorkPart{1, work}, modelWorkPart{1, f.plan.work - before})
 	if err != nil || work > f.workRemaining {
 		return mdx.ErrPRE2Budget
 	}
@@ -858,17 +857,6 @@ func eventRibbonModels(events *eventState) []effectModel {
 		}
 	}
 	return out
-}
-
-func (d *effectDocument) eventMetadataParts() []terrainMemoryPart {
-	if d.events == nil {
-		return nil
-	}
-	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(eventState{}))}, {uint64(len(d.events.cursors)), uint64(unsafe.Sizeof(eventCursorKey{})) + uint64(unsafe.Sizeof(eventCursor{})) + 64}, {uint64(cap(d.events.spawns)), uint64(unsafe.Sizeof(eventSpawn{}))}, {uint64(cap(d.events.splats)), uint64(unsafe.Sizeof(eventSplat{})) + uint64(unsafe.Sizeof(render.GroundSplat{}))}}
-	for _, s := range d.events.spawns {
-		parts = append(parts, terrainMemoryPart{uint64(cap(s.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-	}
-	return parts
 }
 
 // 访问PREM粒子子实例与SPN子实例（均为派生子实例）；liveOnly语义沿visitPREMModels。

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"math"
 	"sort"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -173,49 +172,44 @@ func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[r
 	return next, nil
 }
 
-func (d *effectDocument) attachmentSampleQuote() (uint64, uint64, error) {
-	var bytes, workspace, work uint64
+func (d *effectDocument) attachmentSampleWork() (uint64, error) {
+	var work uint64
 	add := func(asset render.ModelAsset) error {
 		if asset.Attachments == nil {
 			return nil
 		}
-		result, scratch, steps, err := asset.Attachments.SampleQuote()
+		_, _, steps, err := asset.Attachments.SampleQuote()
 		if err != nil {
 			return err
 		}
-		workspace = max(workspace, scratch)
-		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, result})
-		if err == nil {
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, steps})
-		}
+		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{1, steps})
 		return err
 	}
 	for _, root := range d.objects {
 		if err := add(d.assets[root.asset]); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 	}
 	for _, roots := range d.chunks {
 		for _, root := range roots {
 			if err := add(d.assets[root.asset]); err != nil {
-				return 0, 0, err
+				return 0, err
 			}
 		}
 	}
 	for _, instance := range d.attachments {
 		if err := add(d.assets[instance.model.asset]); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 	}
 	if d.events != nil {
 		for _, spawn := range d.events.spawns {
 			if err := add(d.assets[spawn.model.asset]); err != nil {
-				return 0, 0, err
+				return 0, err
 			}
 		}
 	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace}, terrainMemoryPart{uint64(len(d.attachments)), uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + uint64(unsafe.Sizeof(render.DerivedModelFrame{})) + 256})
-	return bytes, work, err
+	return work, nil
 }
 
 func attachmentWorld(source mdx.ClassicMatrix48) [16]float32 {
