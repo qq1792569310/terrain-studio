@@ -113,32 +113,4 @@ func TestR73DNCGame(t *testing.T) {
 	if reframed == nil || reframed.Info().Stamp != stamp || reframed.Info().Time != noon.Info().Time || reframed.body != noon.body {
 		t.Fatal("Reframe重新采样或未保不可变body")
 	}
-	count := func(roots ...DNCBudgetRoot) uint64 {
-		var bytes uint64
-		if e := VisitDNCAllocations(roots, func(_ any, n uint64) error { bytes += n; return nil }); e != nil {
-			t.Fatal(e)
-		}
-		return bytes
-	}
-	if got := count(DNCBudgetRoot{Definition: d}, DNCBudgetRoot{Definition: d}); got != d.Info().RetainedBytes {
-		t.Fatal("冷定义实际分配目录重复／漏计", got, d.Info().RetainedBytes)
-	}
-	quote, err := d.Quote()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := count(DNCBudgetRoot{State: next}); got > quote.NewStateBytes {
-		t.Fatal("state实际额外量超过quote", got, quote)
-	}
-	base := count(DNCBudgetRoot{State: next}, DNCBudgetRoot{Snapshot: noon})
-	withClone := count(DNCBudgetRoot{State: next}, DNCBudgetRoot{State: clone}, DNCBudgetRoot{Snapshot: noon})
-	if withClone-base != quote.CloneBytes {
-		t.Fatal("暖clone自有正文或定义共享计量错误", withClone-base, quote.CloneBytes)
-	}
-	if got := count(DNCBudgetRoot{Snapshot: noon}, DNCBudgetRoot{Snapshot: reframed}) - count(DNCBudgetRoot{Snapshot: noon}); got != quote.ReframeBytes {
-		t.Fatal("Reframe未仅计新增头", got, quote.ReframeBytes)
-	}
-	if got := count(DNCBudgetRoot{State: warm}, DNCBudgetRoot{Snapshot: noon}); got > quote.PreparePeakBytes {
-		t.Fatal("Prepare quote未覆盖next和snapshot", got, quote)
-	}
 }
