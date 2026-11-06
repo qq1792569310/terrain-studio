@@ -7,7 +7,6 @@ import (
 	"math"
 	"path"
 	"strings"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -25,11 +24,6 @@ type DNCSource struct {
 	Definition *mdx.DNCDefinition
 }
 
-type DNCRuntimeQuote struct {
-	CloneBytes, PreparePeakBytes, ReframeBytes, LightingCopyBytes uint64
-	RetainedUpper, WorkStepsUpper                                 uint64
-}
-
 func (p *PreparedDNC) SameSources(other *PreparedDNC) bool {
 	if p == nil || other == nil {
 		return p == other
@@ -43,41 +37,25 @@ func (p *PreparedDNC) SameSources(other *PreparedDNC) bool {
 	return true
 }
 
-func (p *PreparedDNC) RuntimeQuote() (DNCRuntimeQuote, error) {
-	var out DNCRuntimeQuote
+func (p *PreparedDNC) RuntimeWork() (uint64, error) {
+	var total uint64
 	if p == nil {
-		return out, nil
+		return 0, nil
 	}
 	for _, source := range p.Sources {
 		if source.Definition == nil {
-			return out, errors.New("DNC冷目录缺少真实定义")
+			return 0, errors.New("DNC冷目录缺少真实定义")
 		}
-		q, err := source.Definition.Quote()
+		work, err := source.Definition.WorkSteps()
 		if err != nil {
-			return out, err
+			return 0, err
 		}
-		directions, err := modelMul(uint64(source.Definition.Info().LightCount), 2*uint64(unsafe.Sizeof(render.DirectionalLight{})))
+		total, err = modelSum(total, work)
 		if err != nil {
-			return out, err
-		}
-		for _, part := range [6]struct {
-			dst  *uint64
-			a, b uint64
-		}{
-			{&out.CloneBytes, q.CloneBytes, 0},
-			{&out.PreparePeakBytes, q.PreparePeakBytes, 0},
-			{&out.ReframeBytes, q.ReframeBytes, 0},
-			{&out.LightingCopyBytes, q.LightingCopyBytes, directions},
-			{&out.RetainedUpper, q.CloneBytes, q.SnapshotBytes},
-			{&out.WorkStepsUpper, q.WorkStepsUpper, 0},
-		} {
-			*part.dst, err = modelSum(*part.dst, part.a, part.b)
-			if err != nil {
-				return out, err
-			}
+			return 0, err
 		}
 	}
-	return out, nil
+	return total, nil
 }
 
 func (i *importer) dncSource(name string, config mdx.DNCCompileConfig) (DNCSource, error) {

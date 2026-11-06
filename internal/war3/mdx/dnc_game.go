@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"unsafe"
 )
 
 type DNCCompileConfig struct{ ScaledAnimTime, DayHours float32 }
@@ -18,7 +17,6 @@ type DNCDefinitionInfo struct {
 	Config          DNCCompileConfig
 	DefaultSequence int32
 	LightCount      uint32
-	RetainedBytes   uint64
 }
 type DNCPrepareInput struct {
 	Stamp               RibbonFrameStamp
@@ -48,30 +46,15 @@ type DNCLighting struct {
 	Directional []DNCDirectional
 }
 type DNCCompileQuote struct{ WorkStepsUpper uint64 }
-type DNCQuote struct {
-	NewStateBytes, SnapshotBytes, PreparePeakBytes uint64
-	CloneBytes, ReframeBytes, LightingCopyBytes    uint64
-	WorkStepsUpper                                 uint64
-}
-type DNCBudgetRoot struct {
-	Definition *DNCDefinition
-	State      *DNCState
-	Snapshot   *DNCSnapshot
-}
-type dncAllocation struct {
-	identity any
-	bytes    uint64
-}
 
-// 定义不回持Model或encoded正文；实际分配目录冷一次生成，热visitor不重走源图。
+// 定义持有DNC实际消费者及冷编译生成的工作量上界。
 type DNCDefinition struct {
-	info        DNCDefinitionInfo
-	sequences   []ClassicSequenceInfo
-	globals     []uint32
-	lights      []dncLightDefinition
-	nodes       *NodePoseDefinition
-	quote       DNCQuote
-	allocations []dncAllocation
+	info      DNCDefinitionInfo
+	sequences []ClassicSequenceInfo
+	globals   []uint32
+	lights    []dncLightDefinition
+	nodes     *NodePoseDefinition
+	workSteps uint64
 }
 type DNCState struct {
 	definition  ClassicDefinitionKey
@@ -93,18 +76,18 @@ type DNCSnapshot struct {
 	body *dncSnapshotBody
 }
 
-// 报价只消费既有结构预扫结果；原parse并存峰值不能由宿主再叠加一次。
+// 编译工作量只消费既有结构预扫结果。
 func QuoteDNCGameCompile(source RibbonCompileQuote, maxWorkSteps uint64) (DNCCompileQuote, error) {
 	n := source.SourceNodeUpper
 	tracks, ok := ribMul(n, 8)
 	if !ok {
 		return DNCCompileQuote{}, ErrRibbonBudget
 	}
-	rows, err := dncSize(287, dncProduct(n, 6), dncProduct(tracks, 4))
+	rows, err := dncWorkSum(287, dncProduct(n, 6), dncProduct(tracks, 4))
 	if err != nil {
 		return DNCCompileQuote{}, err
 	}
-	work, err := dncSize(source.WorkStepsUpper, rows, dncProduct(n, 8))
+	work, err := dncWorkSum(source.WorkStepsUpper, rows, dncProduct(n, 8))
 	if err != nil || work > maxWorkSteps {
 		return DNCCompileQuote{}, ErrRibbonBudget
 	}
@@ -117,7 +100,7 @@ func dncProduct(a, b uint64) uint64 {
 	}
 	return v
 }
-func dncSize(parts ...uint64) (uint64, error) {
+func dncWorkSum(parts ...uint64) (uint64, error) {
 	var n uint64
 	for _, part := range parts {
 		v, ok := ribAdd(n, part)
@@ -197,7 +180,7 @@ func CompileDNCGame(model *Model, source ClassicDefinitionKey, options ClassicCo
 			return nil, err
 		}
 	}
-	if err = d.finishAccounting(); err != nil {
+	if err = d.finishWork(); err != nil {
 		return nil, err
 	}
 	return d, nil
@@ -208,11 +191,11 @@ func (d *DNCDefinition) Info() DNCDefinitionInfo {
 	}
 	return d.info
 }
-func (d *DNCDefinition) Quote() (DNCQuote, error) {
+func (d *DNCDefinition) WorkSteps() (uint64, error) {
 	if d == nil {
-		return DNCQuote{}, ErrClassicUnsupported
+		return 0, ErrClassicUnsupported
 	}
-	return d.quote, nil
+	return d.workSteps, nil
 }
 func (d *DNCDefinition) NewState() (*DNCState, error) {
 	if d == nil {
@@ -313,74 +296,9 @@ func (s *DNCSnapshot) Reframe(stamp RibbonFrameStamp) *DNCSnapshot {
 	return &next
 }
 
-// 冷目录只枚举本定义真正拥有的typed分配，不反射或回走解析源。
-func (d *DNCDefinition) finishAccounting() error {
-	seen := map[any]bool{}
-	rows := []dncAllocation{}
-	add := func(id any, n uint64) error {
-		if id == nil || n == 0 || seen[id] {
-			return nil
-		}
-		seen[id] = true
-		rows = append(rows, dncAllocation{id, n})
-		return nil
-	}
-	_ = add(d, uint64(unsafe.Sizeof(*d)))
-	dncVisitSlice(d.sequences, add)
-	dncVisitSlice(d.globals, add)
-	dncVisitSlice(d.lights, add)
-	for _, sequence := range d.sequences {
-		if sequence.Name != "" {
-			_ = add(unsafe.StringData(sequence.Name), uint64(len(sequence.Name)))
-		}
-	}
-	n := d.nodes
-	_ = add(n, uint64(unsafe.Sizeof(*n)))
-	dncVisitSlice(n.nodes, add)
-	dncVisitSlice(n.order, add)
-	dncVisitSlice(n.needed, add)
-	dncVisitSlice(n.bindings, add)
-	track := func(t *classicTrack) {
-		if t == nil {
-			return
-		}
-		_ = add(t, uint64(unsafe.Sizeof(*t)))
-		dncVisitSlice(t.keys, add)
-		dncVisitSlice(t.windows, add)
-	}
-	for _, node := range n.nodes {
-		track(node.trs.translation)
-		track(node.trs.rotation)
-		track(node.trs.scaling)
-	}
-	for _, light := range d.lights {
-		for _, t := range light.tracks {
-			track(t)
-		}
-	}
-	d.allocations = make([]dncAllocation, len(rows)+1)
-	copy(d.allocations, rows)
-	d.allocations[len(rows)] = dncAllocation{unsafe.SliceData(d.allocations), uint64(cap(d.allocations)) * uint64(unsafe.Sizeof(dncAllocation{}))}
-	var err error
-	for _, row := range d.allocations {
-		d.info.RetainedBytes, err = dncSize(d.info.RetainedBytes, row.bytes)
-		if err != nil {
-			return err
-		}
-	}
-	nq, err := n.Quote()
-	if err != nil {
-		return err
-	}
-	state, err := dncSize(uint64(unsafe.Sizeof(DNCState{})), uint64(len(d.sequences))*uint64(unsafe.Sizeof(dncClockSlot{})), nq.StateBytes, uint64(len(d.lights))*(uint64(unsafe.Sizeof(nodeHint{}))+uint64(unsafe.Sizeof(dncLightState{}))))
-	if err != nil {
-		return err
-	}
-	snapshot, err := dncSize(uint64(unsafe.Sizeof(DNCSnapshot{}))+uint64(unsafe.Sizeof(dncSnapshotBody{})), uint64(len(d.lights))*(uint64(unsafe.Sizeof(DNCRecord{}))+uint64(unsafe.Sizeof(DNCDirectional{}))))
-	if err != nil {
-		return err
-	}
-	peak, err := dncSize(state, snapshot, nq.ResultBytes, nq.WorkspacePeakUpper, 4096)
+// 冷编译缓存节点与灯轨道的工作量上界。
+func (d *DNCDefinition) finishWork() error {
+	nq, err := d.nodes.Quote()
 	if err != nil {
 		return err
 	}
@@ -388,80 +306,13 @@ func (d *DNCDefinition) finishAccounting() error {
 	for _, light := range d.lights {
 		for _, t := range light.tracks {
 			if t != nil {
-				work, err = dncSize(work, uint64(t.compiledCount)*8+32)
+				work, err = dncWorkSum(work, uint64(t.compiledCount)*8+32)
 				if err != nil {
 					return err
 				}
 			}
 		}
 	}
-	d.quote = DNCQuote{NewStateBytes: state, SnapshotBytes: snapshot, PreparePeakBytes: peak, CloneBytes: state, ReframeBytes: uint64(unsafe.Sizeof(DNCSnapshot{})), LightingCopyBytes: uint64(len(d.lights)) * uint64(unsafe.Sizeof(DNCDirectional{})), WorkStepsUpper: work}
-	return nil
-}
-func dncVisitSlice[T any](slice []T, visit func(any, uint64) error) error {
-	if cap(slice) == 0 {
-		return nil
-	}
-	var value T
-	return visit(unsafe.SliceData(slice), uint64(cap(slice))*uint64(unsafe.Sizeof(value)))
-}
-func VisitDNCAllocations(roots []DNCBudgetRoot, visit func(identity any, bytes uint64) error) error {
-	seen := map[any]uint64{}
-	add := func(id any, n uint64) error {
-		if id == nil || n == 0 {
-			return nil
-		}
-		if old, ok := seen[id]; ok {
-			if old != n {
-				return fmt.Errorf("DNC同分配身份尺寸漂移")
-			}
-			return nil
-		}
-		seen[id] = n
-		return visit(id, n)
-	}
-	for _, root := range roots {
-		if d := root.Definition; d != nil {
-			for _, row := range d.allocations {
-				if err := add(row.identity, row.bytes); err != nil {
-					return err
-				}
-			}
-		}
-		if s := root.State; s != nil {
-			if err := add(s, uint64(unsafe.Sizeof(*s))); err != nil {
-				return err
-			}
-			if err := dncVisitSlice(s.clock, add); err != nil {
-				return err
-			}
-			if err := dncVisitSlice(s.lightNodes, add); err != nil {
-				return err
-			}
-			if err := dncVisitSlice(s.lights, add); err != nil {
-				return err
-			}
-			if err := VisitNodePoseAllocations([]NodePoseBudgetRoot{{State: s.nodes}}, add); err != nil {
-				return err
-			}
-		}
-		if s := root.Snapshot; s != nil {
-			if err := add(s, uint64(unsafe.Sizeof(*s))); err != nil {
-				return err
-			}
-			if s.body == nil {
-				continue
-			}
-			if err := add(s.body, uint64(unsafe.Sizeof(*s.body))); err != nil {
-				return err
-			}
-			if err := dncVisitSlice(s.body.records, add); err != nil {
-				return err
-			}
-			if err := dncVisitSlice(s.body.lighting.Directional, add); err != nil {
-				return err
-			}
-		}
-	}
+	d.workSteps = work
 	return nil
 }

@@ -48,20 +48,20 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 			if err := validateModelSamplers([]ModelAsset{foreign}, nil); !errors.Is(err, ErrConflict) {
 				t.Fatal("纯提供者接受外源共同节点根", err)
 			}
-			quoteInput := cold
-			quoteInput.Models = []ModelAsset{asset}
-			quoteInput.Objects = nil
-			if _, err := QuoteColdTerrainRecovery(quoteInput); err != nil {
-				t.Fatal("纯提供者真实冷恢复报价仍被原五类门拒绝", err)
+			identityInput := cold
+			identityInput.Models = []ModelAsset{asset}
+			identityInput.Objects = nil
+			if _, err := ColdTerrainIdentity(identityInput); err != nil {
+				t.Fatal("纯提供者真实冷恢复身份校验仍被原五类门拒绝", err)
 			}
 			legacy := asset
 			legacy.NodeDomain = mdx.ClassicNodeLegacy
 			if _, err := validateModel(legacy, nil); !errors.Is(err, ErrInvalidInput) {
 				t.Fatal("纯提供者越过Game-only边界", err)
 			}
-			quoteInput.Models = []ModelAsset{legacy}
-			if _, err := QuoteColdTerrainRecovery(quoteInput); !errors.Is(err, ErrInvalidInput) {
-				t.Fatal("冷恢复报价接受Legacy包装的纯提供者", err)
+			identityInput.Models = []ModelAsset{legacy}
+			if _, err := ColdTerrainIdentity(identityInput); !errors.Is(err, ErrInvalidInput) {
+				t.Fatal("冷恢复身份校验接受Legacy包装的纯提供者", err)
 			}
 
 			scene := testScene(9)
@@ -72,10 +72,10 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 			if gpu == nil || len(gpu.data.Geosets) != 0 || gpu.geometry.Valid() || !gpu.box.valid {
 				t.Fatal("纯提供者没有合法零GEOS登记或被造出可绘几何")
 			}
-			// 真实安装在Open后立即读取暖报价，不能只用首冷报价代替此调用序。
-			quote, err := r.QuoteTerrainRecovery()
-			if err != nil || quote.Identity.DocID != scene.DocID || quote.Identity.Revision != scene.Revision || quote.Identity.Scene != r.sceneID || quote.TerrainOwnedBytes == 0 || quote.RecoveryPeakBytes < quote.RecoveryRetainedBytes {
-				t.Fatal("纯提供者Open后的实际暖恢复报价失败", quote, err)
+			// Open后立即读取实际已接纳身份，覆盖真实安装后的调用序。
+			terrainID, err := r.TerrainIdentity()
+			if err != nil || terrainID.DocID != scene.DocID || terrainID.Revision != scene.Revision || terrainID.Scene != r.sceneID {
+				t.Fatal("纯提供者Open后的实际身份读取失败", terrainID, err)
 			}
 			world := identity()
 			world[12] = 128
@@ -92,9 +92,9 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 			if err := r.PrepareModelFrame(input); err != nil || old.object.World[12] != 128 || r.scene.derived[derivedModelKey{101, 2}].object.World[12] != 256 {
 				t.Fatal("纯提供者新派生帧改写旧对象或未更新", err)
 			}
-			quote, err = r.QuoteTerrainRecovery()
-			if err != nil || quote.Identity.DocID != scene.DocID || quote.Identity.SampleSerial != input.SampleSerial || quote.TerrainOwnedBytes == 0 || quote.RecoveryPeakBytes < quote.RecoveryRetainedBytes {
-				t.Fatal("同源普通及派生纯提供者的暖恢复报价失败", quote, err)
+			terrainID, err = r.TerrainIdentity()
+			if err != nil || terrainID.DocID != scene.DocID || terrainID.SampleSerial != input.SampleSerial {
+				t.Fatal("同源普通及派生纯提供者的实际身份读取失败", terrainID, err)
 			}
 			cp, err := r.ExportModelState()
 			if err != nil {
@@ -135,7 +135,7 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 		t.Fatal("声音定义被当作可视提供者", err)
 	}
 	cold.Models, cold.Objects = []ModelAsset{onlySound}, nil
-	if _, err := QuoteColdTerrainRecovery(cold); !errors.Is(err, ErrInvalidInput) {
-		t.Fatal("冷恢复报价接受纯SND", err)
+	if _, err := ColdTerrainIdentity(cold); !errors.Is(err, ErrInvalidInput) {
+		t.Fatal("冷恢复身份校验接受纯SND", err)
 	}
 }

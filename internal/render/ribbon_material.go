@@ -3,7 +3,6 @@ package render
 import (
 	"encoding/binary"
 	"fmt"
-	"math"
 	"unsafe"
 
 	"kaijuengine.com/rendering"
@@ -197,17 +196,4 @@ func (r *Renderer) appendRibbonRuns(pass *rendering.ScenePassPacket, page *model
 		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 48})
 	}
 	return nil
-}
-
-// 固定冷定义由C Prepared信用计一次；B这里只给自有小目录/校核getter报价。
-func ribbonSourceWorkspace(a ModelAsset) uint64 {
-	if a.Ribbon == nil {
-		return 0
-	}
-	i := a.Ribbon.Info()
-	n := uint64(i.EmitterCount)*(uint64(unsafe.Sizeof(mdx.RibbonEmitterDefinition{}))+256) + uint64(i.LayerCount)*(uint64(unsafe.Sizeof(mdx.RibbonLayerDefinition{}))+256) + uint64(len(a.RibbonTextures))*(uint64(unsafe.Sizeof(RibbonTextureBinding{}))+128)
-	if n > math.MaxInt64 {
-		return math.MaxUint64
-	}
-	return n
 }

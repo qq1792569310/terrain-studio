@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"math"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -40,22 +39,11 @@ func (d *dncRuntime) frameWork(e render.EnvironmentState) (dncFrameWork, error) 
 	if d == nil {
 		return dncFrameWork{}, nil
 	}
-	quote, err := d.prepared.RuntimeQuote()
+	steps, err := d.prepared.RuntimeWork()
 	if err != nil {
 		return dncFrameWork{}, err
 	}
-	return dncFrameWork{steps: quote.WorkStepsUpper, reuse: d.sameInput(e, d.global), global: d.global}, nil
-}
-
-func dncCloneWorkspace(p *sceneimport.Prepared) (uint64, error) {
-	if p == nil || p.DNC == nil {
-		return 0, nil
-	}
-	quote, err := p.DNC.RuntimeQuote()
-	if err != nil {
-		return 0, err
-	}
-	return terrainMemoryBytes(terrainMemoryPart{1, quote.CloneBytes}, terrainMemoryPart{1, quote.LightingCopyBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(dncRuntime{}))})
+	return dncFrameWork{steps: steps, reuse: d.sameInput(e, d.global), global: d.global}, nil
 }
 
 func newDNCRuntime(p *sceneimport.Prepared) (*dncRuntime, error) {
