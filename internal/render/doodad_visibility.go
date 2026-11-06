@@ -78,9 +78,30 @@ func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
 	return
 }
 
-// 所有取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
-func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) map[ObjectID]bool {
+// 声明盒在视外的普通对象：在收集记录前求出，使队列上限只对可见记录计；无被剔除者返回nil。
+func (r *Renderer) doodadCulled() map[ObjectID]bool {
 	var objects map[ObjectID]bool
+	for _, id := range r.scene.order {
+		o := r.scene.objects[id].object
+		if o.ShadowOnly || !o.DoodadVisibility {
+			continue
+		}
+		a := r.scene.modelSources[sourceID(o)].asset
+		if a.HasRootExtent && !mdx.DoodadVisibleInView(mdx.DoodadDeclaredCullBox(a.RootExtent, [3]float32{o.World[12], o.World[14], o.World[13]}, o.Appearance.EffectiveScale), r.doodadView) {
+			if objects == nil {
+				// 首个被剔除对象出现时按全部实例数预留，免大图每帧数万项逐级扩容重散列。
+				objects = make(map[ObjectID]bool, len(r.scene.order))
+			}
+			objects[id] = true
+		}
+	}
+	return objects
+}
+
+// 所有取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
+// culled即doodadCulled的结果：被剔除对象的记录收集时已不入队，这里按原场景序写digest并标其粒子/条带不可见。
+func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest, culled map[ObjectID]bool) map[ObjectID]bool {
+	objects := culled
 	var particles map[*pre2Draw]bool
 	var ribbons map[*ribbonDraw]bool
 	for _, id := range r.scene.order {
@@ -88,22 +109,15 @@ func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, dig
 		if o.ShadowOnly || !o.DoodadVisibility {
 			continue
 		}
-		a := r.scene.modelSources[sourceID(o)].asset
-		visible := true
-		if a.HasRootExtent {
-			box := mdx.DoodadDeclaredCullBox(a.RootExtent, [3]float32{o.World[12], o.World[14], o.World[13]}, o.Appearance.EffectiveScale)
-			visible = mdx.DoodadVisibleInView(box, r.doodadView)
-		}
+		visible := !culled[id]
 		digest.doodadVisibility(id, visible)
 		if visible {
 			continue
 		}
-		if objects == nil {
-			objects = make(map[ObjectID]bool)
+		if particles == nil {
 			particles = make(map[*pre2Draw]bool)
 			ribbons = make(map[*ribbonDraw]bool)
 		}
-		objects[id] = true
 		if f.pre2 != nil {
 			for _, d := range f.pre2.byModel[input.PRE2ObjectInstances[id]] {
 				if d.emitter.Generation == uint64(id.Generation) {

@@ -33,7 +33,7 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 [R109合同](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)只补Game普通doodad／destructible自身GEOS／PRE2／RIBB的raw MODL声明门，保原signed有效scale／原点／0.1短正跨度修正／f32落点与严格2D再六面规则；原GEOS实际AABB晚裁剪仍随后执行。两种范围不同而不能互代，不新增全部视锥剔除，不归一反号或硬编码Type／slot／路径；无头及非普通来源保原域。
 
-声明头／普通来源位在同源、共享定义、canonical、CP及冷暖／热构造中完整保真，成功view冻八角XY外扩256／六面，坏绑定仍失败且旧包不变。只筛自身绘制输出，不扩派生／flattened LIGHT／GroundSplats／clock／模拟／懒载／停tick；ShadowOnly原主draw门、正常材质／顺序及R107 arena／GPU页所有权保持。
+声明头／普通来源位在同源、共享定义、canonical、CP及冷暖／热构造中完整保真，成功view冻八角XY外扩256／六面，坏绑定仍失败且旧包不变。声明盒在视外的普通对象，其自身GEOS／PRE2／RIBB记录收集时即不入20B／24B队列（只计Collected），前10000项只按场景序对剩余记录截断；此前屏外对象先占满前缀再被筛，梦之神域默认机位一个普通模型都不画。只筛自身绘制输出，不扩派生／flattened LIGHT／GroundSplats／clock／模拟／懒载／停tick；ShadowOnly原主draw门、正常材质／顺序及R107 arena／GPU页所有权保持。
 
 真D041原七float首Radius，声明盒正序；[work45 附篇十二 A-1](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)已撤回旧“原生／KKWE必剔除”结论，并与既有原机黑面提交证据对齐。不能再把强制剔除D041当作渲染修复；通用包围盒保留。黑矩形实际成因是摆放世界矩阵的缩放次序，见下节。原图／Dalaran两实际图核正常对象与FX无明显误剔，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
@@ -422,7 +422,7 @@ bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)�
 
 [R91静态源边界](R91-GEOA-STATIC-WIRE-COLOR-PLAN.md)更正为MDX GEOA静态wire RGB在解析时一次归一为typed BGR；MDL静态RGB写内部wire RGB，删除旧预交换，typed消费及R31数值公式不变。[KGAC既有链复核](KGAC-WIRE-REVIEW-20261103.md)已闭动态wire与typed BGR同序，当前不交换正确；只闭通道，不冒动态数值／原机像素验收，PRE2分域不变。旧GPU第四`opaque_rgb`按旧源保留，不作为新wire边界oracle；实施与新帧验收范围见当前表及R91计划。
 
-[R26](R26-NATIVE-MODEL-QUEUE-PLAN.md)合同将普通实例和派生模型GEOS入队从相机AABB诊断门解耦，保持作者及层可见资格、Scene遇见序、20B／24B各自前10000项与原比较器。[R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)仅在完整准备／截断／排序／帧摘要之后、appendNativeModels生成GEOS blob／push／binding／run之前，以同帧uniform前64B冻结VP和现visible筛掉明确屏外GEOS；unknown／非有限保画，极端／边界微差由根依据用户整体视觉目标接受。屏外项仍占前缀，不补第10001项；准备统计不冒实际GPU run数。PRE2／RIBB／water等仍原提交，模拟／FX全量，旧packet／lease和全部身份门保持；这是正常视野提交，不永久省对象／效果，不扩早裁或全域GPU证明。Game已封对象生产链不代表整个Game目标、FoW／visGroup或所有factory一致，状态只见唯一当前表。
+[R26](R26-NATIVE-MODEL-QUEUE-PLAN.md)合同将普通实例和派生模型GEOS入队从相机AABB诊断门解耦，保持作者及层可见资格、Scene遇见序、20B／24B各自前10000项与原比较器。[R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)仅在完整准备／截断／排序／帧摘要之后、appendNativeModels生成GEOS blob／push／binding／run之前，以同帧uniform前64B冻结VP和现visible筛掉明确屏外GEOS；unknown／非有限保画，极端／边界微差由根依据用户整体视觉目标接受。R86m筛掉的屏外GEOS仍占前缀，不补第10001项（声明盒在视外的普通对象不入队，见R109节）；准备统计不冒实际GPU run数。PRE2／RIBB／water等仍原提交，模拟／FX全量，旧packet／lease和全部身份门保持；这是正常视野提交，不永久省对象／效果，不扩早裁或全域GPU证明。Game已封对象生产链不代表整个Game目标、FoW／visGroup或所有factory一致，状态只见唯一当前表。
 
 [R27](R27-NATIVE-SNDS-PLAN.md)合同为共享MDX读入传播SNDS非272B整数倍的结构错误，合法描述字段保持；普通DOO坏模型按profile拒绝并保作者和其它合格实例，固定DNC坏模型则沿环境链使整个准备失败。专用TerrainSource、声音runtime及其它模型资格不扩改；实施和验证状态见唯一当前表，具体证据范围见[0.17.7报告](ACCEPTANCE-0.17.7.md)。
 

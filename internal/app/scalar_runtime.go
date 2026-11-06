@@ -324,6 +324,20 @@ var scalarIdentitySlot reuseSlot[map[any]struct{}]
 
 // 调用者在同次不变候选中已计数；根仍按原完整访问者与强身份去重。
 func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) {
+	return d.scalarBytesForCount(count, true)
+}
+
+// 每帧发布用的上界：根与遍历同精确量测，但两访问者都不去重（每个身份都当首见），总量不低于精确去重值；
+// 不建去重表、不占工作区。maintainEffects、reframeEffects等检查点仍用measureScalarBytes精确重算，状态值在那里收敛。
+func (d *effectDocument) scalarUpperBytes() (uint64, error) {
+	count, err := d.scalarRootCount()
+	if err != nil || count == 0 {
+		return 0, err
+	}
+	return d.scalarBytesForCount(count, false)
+}
+
+func (d *effectDocument) scalarBytesForCount(count uint64, exact bool) (uint64, error) {
 	if count > uint64(^uint(0)>>1)/4 {
 		return 0, mdx.ErrPRE2Budget
 	}
@@ -378,6 +392,13 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		var err error
 		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
 		return err
+	}
+	if !exact {
+		err := mdx.VisitClassicScalarAllocations(roots, func(_ any, bytes uint64) error { return sum(bytes) })
+		if err == nil {
+			err = mdx.VisitNodePoseAllocationsUpper(d.nodeBudgetRoots(int(count)), sum)
+		}
+		return total, err
 	}
 	// 只记录强身份是否出现；不存恒true值，原预留和收费保持。
 	// 去重表取自单槽复用：只活在本次量测内，返回前清空再放回。

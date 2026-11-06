@@ -261,7 +261,7 @@ scheduled历史的Topology维护Kind不代替原笔画身份。Document封存Hei
 ## 四层贡献与影子
 
 - pathing四entry为selector1/2/4/8、mask ff/ff00/ff0000/ff000000、shift0/8/16/24。Save selector3投影前两byte且含0x40抑制，不是无条件OR。Units只属层4/临时8，不新读/编辑Units或冒完整游戏runtime。
-- 原WPM独立保存；冷层从完整W3E、DOO、terrain/pathTex/水/特殊footprint/边界等真实资源重建，不能从合成WPM反推layer1残差。首次真实依赖变化后按暖selector3整grid生成，可能替换原手工WPM；作者净Undo不抹PathingTouched或sticky31派生。
+- 原WPM独立保存；冷层从完整W3E、DOO、terrain/pathTex/水/特殊footprint/边界等真实资源重建，不能从合成WPM反推layer1残差。保存按格增量：派生没离开打开时基线的格保原字节，原手工WPM只在编辑波及的格被派生替换；作者净Undo回到基线的格写回原字节。
 - bshd固定bitmap按实际对象资格与顺序拆挂。Position（含仅Z）/Definition先移旧后加新，纯Rotation/Scale不改bitmap；ShadowOnly不因主mesh不可画丢影子。3bit热饱和保原行为：8重叠删1热236、剩7冷238，不能改宽计数强求热冷一致。
 - dshd是显式`shadow.bake`（编辑R100）的caster资格，普通Add/Delete/变换/Undo链不自动bake；不得仅因该bool拒全部对象编辑。显式烘焙按当前地形与全部dshd重算整张SavedSHD，一条历史，SHD与原包不同时才进写集；未烘焙时SavedSHD保原字节，receiver和bshd独立。
 
@@ -273,9 +273,11 @@ R15采用V3 sticky canonical：未触真实special结构时保原尾；首次真
 |---|---|
 | W3E | 在支持的标准布局内保完整头/作者表及7B未改位；合法append改变表头/长度，不写28B运行结构或法线/point id；未知尾部布局拒绝编辑 |
 | DOO | 普通作者继续保原版本、未编辑行/掉落与未知字段；未触special结构保原尾，触及后按有效canonical尾写出。RuntimeAngle不自动改普通作者Angle，特殊尾也无Angle；[0.16独立审计](ACCEPTANCE-0.16.0.md)核整尾及普通entry保护 |
-| WPM | 首次真实依赖变化后从暖selector3序列化完整grid；原WPM与冷贡献保持可区分 |
-| SHD及其它成员 | 未获对应编辑/派生授权时保原字节；不能因“地形编辑”泛化全部writer |
+| WPM | 打开时记每格派生基线与原字节，保存只写派生相对基线变化的格，其余格保原字节；尺寸／可玩区变化与原WPM缺失或无效时整份重派生。保存序列化前在worker内补完未处理的分笔寻路维护（上限2分钟，渲染阻断或超时拒绝保存），写出的WPM对应当前作者状态 |
+| SHD及其它成员 | SHD只在显式`shadow.bake`后与原包不同时写；其它成员未获对应编辑/派生授权时保原字节；不能因“地形编辑”泛化全部writer |
 | 未知成员与512B前缀 | 原包保全，写集外独立审计；不丢用户数据或用新包重建替代保全 |
+
+序列化后与原包成员逐字节相同的写入一律丢弃，WrittenMembers不报（地形笔画Undo回原后的WPM、地面／崖表纯重映射的WPM同此）；整图重排文档的基底是旧布局，跳过这一步照写。
 
 A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作者State锁执行大图I/O；活动手势拒绝，忙状态ErrBusy。C提供ProtectedPaths，拒原地图、客户端归档和文档基底，失败不标saved。验收副本只写bin新路径，scratch只写tmp，不覆盖既有产物。
 

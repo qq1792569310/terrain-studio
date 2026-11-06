@@ -58,49 +58,53 @@ func scheduleWorkerInput(snapshot editdoc.TerrainRuntimeSnapshot, request cliff.
 }
 
 func (c *Controller) runTerrainSchedule(w *terrainScheduleWork) {
+	ctx := c.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := c.maintainTerrain(ctx, w); err != nil {
+		c.scheduleWorkFailure(w, err)
+	}
+}
+
+// maintainTerrain执行一笔真实维护；预扣等待随ctx结束，错误由调用方决定是否阻断渲染。
+func (c *Controller) maintainTerrain(ctx context.Context, w *terrainScheduleWork) error {
 	if w == nil {
-		return
+		return nil
 	}
 	c.mu.RLock()
 	d := c.doc
 	c.mu.RUnlock()
 	if d == nil || c.scheduleIdle(d, w) {
-		return
-	}
-	ctx := c.ctx
-	if ctx == nil {
-		ctx = context.Background()
+		return nil
 	}
 	if err := c.reserveRenderSlot(ctx, w.docID, w.generation); err != nil {
-		c.scheduleWorkFailure(w, fmt.Errorf("维护候选预扣阶段：%w", err))
-		return
+		return fmt.Errorf("维护候选预扣阶段：%w", err)
 	}
 	state := d.State()
 	snapshot, err := d.TerrainRuntime(w.docID, state.Revision)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleWorkFailure(w, err)
-		return
+		return err
 	}
 	input, err := scheduleWorkerInput(snapshot, w.request)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleWorkFailure(w, err)
-		return
+		return err
 	}
 	id := "maintenance-" + NewID()
 	delta, err := d.PlanMaintenance(editdoc.Meta{CommandID: id, ExpectedRevision: state.Revision, TerrainOrder: input.AfterOrder}, input)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleWorkFailure(w, err)
-		return
+		return err
 	}
 	if !terrainNeedsRender(delta) {
 		c.releaseRenderReservation()
-		return
+		return nil
 	}
 	c.queueRenderDelta(id, w.generation, &delta, true)
 	c.send(event{job: id, generation: w.generation, delta: &delta, maintenance: true})
+	return nil
 }
 
 // 无作者变化、无待办维护且相机/政策未变时，维护是真正的空操作：不预扣、不推进Order/Tick、

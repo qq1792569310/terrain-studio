@@ -315,7 +315,8 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 					t.Fatal(err)
 				}
 				owned, err := owner.measureScalarBytes(doc)
-				if err != nil || want == 0 || owned != want || doc.scalarBytes != want || owner.ownerWorkspace != 0 {
+				// 每帧发布只记不低估的上界；精确去重值由measureScalarBytes在检查点给出。
+				if err != nil || want == 0 || owned != want || doc.scalarBytes < want || owner.ownerWorkspace != 0 {
 					t.Fatal("分域计量未保旧式强身份并集或工作区归还", owned, want, err)
 				}
 				if kind != "both" {

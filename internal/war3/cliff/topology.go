@@ -32,8 +32,6 @@ type TopologyWork struct {
 	// CliffPalette：作者崖表操作；Prefix改义的崖型下标在维护时重建（字节未变的点也补标）。
 	PaletteRewrite, Material, CliffPalette bool
 	nativeBaseline                         *water.NativePointView
-	// Global：terrain.global全图／矩形高度作者及其历史回放；递延时每改点按GlobalChangeUpperBytes报价。
-	Global bool
 }
 type TopologyInput struct {
 	Prefix *CliffPrefixTransition

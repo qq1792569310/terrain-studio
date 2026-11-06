@@ -1,6 +1,9 @@
 package sceneimport
 
 import (
+	"fmt"
+	"slices"
+
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/slk"
@@ -69,4 +72,27 @@ func cliffRowAlias(table *slk.Table, ids [][4]byte, points []byte) map[[4]byte]s
 		}
 	}
 	return out
+}
+
+// cliffTileReason：Master崖型行的GroundTile/UpperTile不在完整材质目录时返回不可选原因。
+// 追加该崖型后display会把该地表追加进地面表，paletteDelta必按非universe材质拒绝；
+// 冷封的universe Failures早于材质目录且参与目录身份，故在候选与报价处按材质目录判定。
+func (p *Prepared) cliffTileReason(id [4]byte) string {
+	row, ok := p.Cliffs.Topology.Universe.Rows[id]
+	if !ok {
+		return ""
+	}
+	for _, tile := range []cliff.CliffTileField{row.GroundTile, row.UpperTile} {
+		if tile.Kind != cliff.CliffTileID || tile.ID == (cliff.FourCC{}) {
+			continue
+		}
+		if _, ok := p.Ramp.Universe.Rule([4]byte(tile.ID)); ok {
+			continue
+		}
+		if slices.Contains(p.Ramp.Shadowed, [4]byte(tile.ID)) {
+			return fmt.Sprintf("所需地表行%s被地图同名成员遮蔽，不在完整目录", tile.ID)
+		}
+		return fmt.Sprintf("所需地表行%s不在完整目录", tile.ID)
+	}
+	return ""
 }

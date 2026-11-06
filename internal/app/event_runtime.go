@@ -175,9 +175,13 @@ func (f *eventFrame) prepareEvents(states map[render.ObjectID]scalarObjectState,
 		}
 		f.state.splats = append([]eventSplat(nil), old.splats...)
 	}
+	// visit对无事件资源的实例直接返回、无副作用；先滤掉它们再排序，访问序与结果不变，
+	// 大图上免去对全部放置的排序与逐个访问。
 	ids := make([]render.ObjectID, 0, len(states))
-	for id := range states {
-		ids = append(ids, id)
+	for id, state := range states {
+		if asset := f.d.assets[state.asset]; asset.Events != nil && len(asset.EventResources) != 0 {
+			ids = append(ids, id)
+		}
 	}
 	sort.Slice(ids, func(i, j int) bool {
 		if ids[i].Slot != ids[j].Slot {

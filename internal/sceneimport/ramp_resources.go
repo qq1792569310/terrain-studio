@@ -28,6 +28,8 @@ type PreparedRamp struct {
 	Bindings   []render.TopologyGroundBinding
 	Sources    []RampMaterialSource
 	OwnedBytes uint64
+	// Shadowed：因地图同名成员遮蔽成NULL而未进完整目录的地表行ID（目录账已按行预扣）。
+	Shadowed [][4]byte
 }
 
 func (p *Prepared) RampReady() bool {
@@ -66,11 +68,16 @@ func rampGroundProfileKey(p render.GroundProfile) [32]byte {
 	return key
 }
 
+// errRampMapShadowNull：地图自带同名成员遮住客户端纹理，但其正文不是扩展名对应的原构造格式
+// （如TGA正文存成.blp），原CTexture按扩展名构造得NULL；该行在本图没有可构造来源。
+var errRampMapShadowNull = errors.New("地图同名成员正文不符原构造格式")
+
 // 预留下一次真正decode的临时输入/解码副本，解码后整笔退还。
 // 已有cliffTextureLevels仍逐级扣真实RGBA；这里不能拿约54MiB替代实际头。
 // 冷目录不建atlas；上传副本归渲染器（JPEG地表首绘才建），与原表地表一样不计入本账。
 func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary uint64, result error) {
 	base := strings.TrimSuffix(strings.ReplaceAll(strings.TrimRight(dir, `\/`)+`\`+file, `\`, "/"), path.Ext(file))
+	shadowed := false
 	for _, ext := range []string{".tga", ".blp"} {
 		name := base + ext
 		raw, inputHeld, err := b.importer.cliffTextureBudgetRead(name, b.budget)
@@ -82,6 +89,7 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary uint64,
 		}
 		if waterTextureProbe(name, raw) != nil {
 			b.budget.refund(inputHeld)
+			shadowed = shadowed || b.importer.source(name).Source == "map"
 			continue
 		}
 		defer b.budget.refund(inputHeld)
@@ -133,6 +141,9 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary uint64,
 		b.budget.step("ramp-ground-decode-and-upload")
 		return temporary, nil
 	}
+	if shadowed {
+		return 0, fmt.Errorf("%w：完整坡道材质%s/%s缺原可构造纹理（%w）", ErrMissing, dir, file, errRampMapShadowNull)
+	}
 	return 0, fmt.Errorf("%w：完整坡道材质%s/%s缺原可构造纹理", ErrMissing, dir, file)
 }
 
@@ -163,6 +174,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	rows := make([]editdoc.GroundMaterialRule, 0, len(table.Rows))
 	sources := make([]RampMaterialSource, 0, len(table.Rows))
 	bindings := make([]render.TopologyGroundBinding, 0, len(table.Rows))
+	var shadowed [][4]byte
 	seen := make(map[[4]byte]bool, len(table.Rows))
 	column := strings.ToLower(table.Columns[1])
 	profile := rampGroundProfileKey(p.Scene.GroundProfile)
@@ -212,6 +224,12 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 			return err
 		}
 		temporary, e := b.rampTextureWorkspace(dir, file)
+		if errors.Is(e, errRampMapShadowNull) {
+			// 表头行已在开图循环严格加载，到此的只是未在本图地面表的候选；本图无可构造来源，不进完整目录。
+			b.budget.refund(textBytes)
+			shadowed = append(shadowed, id)
+			continue
+		}
 		if e != nil {
 			return e
 		}
@@ -249,7 +267,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	}
 	palette := append([][4]byte(nil), p.Terrain.GroundIDs...)
 	key := rampPaletteKey(palette)
-	p.Ramp = &PreparedRamp{Universe: universe, Bindings: bindings, Sources: sources, OwnedBytes: storage}
+	p.Ramp = &PreparedRamp{Universe: universe, Bindings: bindings, Sources: sources, OwnedBytes: storage, Shadowed: shadowed}
 	known := make([]cliff.FourCC, 0, len(rows))
 	for _, row := range rows {
 		known = append(known, cliff.FourCC(row.ID))
