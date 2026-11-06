@@ -99,7 +99,8 @@ func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, dig
 			continue
 		}
 		if objects == nil {
-			objects = make(map[ObjectID]bool)
+			// 首个被筛对象出现时按全部实例数预留，免大图每帧数万项逐级扩容重散列；只读内容不变。
+			objects = make(map[ObjectID]bool, len(r.scene.order))
 			particles = make(map[*pre2Draw]bool)
 			ribbons = make(map[*ribbonDraw]bool)
 		}
