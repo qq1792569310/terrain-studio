@@ -550,6 +550,9 @@ func (p *Prepared) QuoteCliffPrefix(before *cliff.TopologyCatalog, ids [][4]byte
 	if u.Failures[target] != "" {
 		return out, editdoc.ErrUnsupported
 	}
+	if why := p.cliffTileReason(target); why != "" {
+		return out, fmt.Errorf("%w：CliffTypes[%s]不可选：%s", editdoc.ErrUnsupported, target, why)
+	}
 	if uint64(len(ids)) >= uint64(^uint32(0)) {
 		return out, editdoc.ErrHistoryBudget
 	}
@@ -977,6 +980,9 @@ func (p *Prepared) CliffChoicesFor(ids [][4]byte, offset, limit int) (uint32, []
 				v.Selectable = false
 				v.Reason = "真实Cliff追加资源未准备"
 			} else if why := u.Failures[id]; why != "" {
+				v.Selectable = false
+				v.Reason = why
+			} else if why := p.cliffTileReason(id); why != "" {
 				v.Selectable = false
 				v.Reason = why
 			}
