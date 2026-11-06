@@ -15,7 +15,6 @@ type resourceSet struct {
 
 func prepareSources(in ColdInput) (resourceSet, error) {
 	r := resourceSet{models: map[ModelID]mdx.TerrainSource{}, textures: map[[2]uint32]TextureObjectKey{}, line: in.Resources.NormalLineTexture}
-	var reserve uint64
 	for _, m := range in.Resources.Models {
 		if m.Source == nil {
 			return r, fault(MissingResource, "source", "模型定义为空")
@@ -24,14 +23,6 @@ func prepareSources(in ColdInput) (resourceSet, error) {
 			return r, fault(InvalidInput, "source", "重复ModelID")
 		}
 		info := m.Source.Info()
-		var e error
-		reserve, e = checkedAdd(reserve, info.RetainedBytes)
-		if e != nil {
-			return r, e
-		}
-		if reserve > CatalogBudgetBytes {
-			return r, fault(CapacityExceeded, "source", "源导出预留超过目录预算")
-		}
 		r.models[m.ID] = mdx.TerrainSource{Info: info}
 	}
 	h := sha256.New()
@@ -104,7 +95,6 @@ func instanceNodes(plan slotPlan, r resourceSet) ([]NodeGeometry, [][]Vec3, erro
 // 只导出本次真正新造槽读取的源；完整不可变定义仍由唯一冷目录持有。
 func (c *TopologyCatalog) instanceSources(ids []ModelID) (resourceSet, error) {
 	r := resourceSet{models: map[ModelID]mdx.TerrainSource{}, textures: c.textures, line: c.line, key: c.info.ResourceKey}
-	var upper uint64
 	for _, id := range ids {
 		if _, ok := r.models[id]; ok {
 			continue
@@ -112,14 +102,6 @@ func (c *TopologyCatalog) instanceSources(ids []ModelID) (resourceSet, error) {
 		m, ok := c.models[id]
 		if !ok || m.Source == nil {
 			return r, fault(MissingResource, "topology-source", "本笔实际ModelID没有准备")
-		}
-		var e error
-		upper, e = checkedAdd(upper, m.Source.Info().RetainedBytes)
-		if e != nil {
-			return r, e
-		}
-		if upper > CatalogBudgetBytes {
-			return r, fault(CapacityExceeded, "topology-source", "本笔源导出超额")
 		}
 		r.models[id] = mdx.TerrainSource{Info: m.Source.Info()}
 	}

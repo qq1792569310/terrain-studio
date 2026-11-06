@@ -680,7 +680,7 @@ func (p *TerrainPlan) validateCompositeStages(before *cliff.State, beforeBlight 
 	s, b := before, beforeBlight
 	for _, child := range p.stages {
 		view := water.GroundView{Width: s.Layout().Info().Width, Height: s.Layout().Info().Height, Native: child.nativeAfter, Deformation: water.GroundDeformationInactive}
-		in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: child.before, Ground: child.ground, View: view}, Next: child.next, Changes: child.changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+		in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: child.before, Ground: child.ground, View: view}, Next: child.next, Changes: child.changes, Limits: cliff.Limits{}}
 		if e := child.Validate(s, b, in, s.TopologyCatalogKey()); e != nil {
 			return e
 		}

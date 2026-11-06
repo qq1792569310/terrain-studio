@@ -10,7 +10,6 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
-	"unsafe"
 )
 
 type TopologyCatalogInput struct {
@@ -166,9 +165,6 @@ func planTopologyCatalogNative(in TopologyCatalogInput) (*TopologyCatalogPlan, e
 	if e := validateSnapshot(in.Initial.Layout, in.Initial.Snapshot); e != nil {
 		return nil, e
 	}
-	if e := checkLimits(in.Initial.Limits); e != nil {
-		return nil, e
-	}
 	p0 := in.InitialSelection.plan
 	if p0 == nil || p0.layout.info.Key != in.Initial.Layout.info.Key || p0.stamp != in.Initial.Snapshot.Stamp || p0.profile != in.Initial.Profile || p0.special != in.Initial.SpecialRuntime {
 		return nil, fault(IdentityMismatch, "topology-catalog", "初始选择不是同一实际冷输入")
@@ -180,8 +176,8 @@ func planTopologyCatalogNative(in TopologyCatalogInput) (*TopologyCatalogPlan, e
 	if !bound || m != in.Height.Info().MaxLayer || m < 0 || m > 15 {
 		return nil, fault(IdentityMismatch, "topology-catalog", "实际Height/层域不符")
 	}
-	if len(in.Initial.CliffIDs) == 0 || uint64(len(in.Initial.CliffIDs))*4 > CatalogBudgetBytes || uint64(len(in.Initial.GroundIDs))*4 > CatalogBudgetBytes {
-		return nil, fault(CapacityExceeded, "topology-catalog", "完整palette为空或超预算")
+	if len(in.Initial.CliffIDs) == 0 {
+		return nil, fault(CapacityExceeded, "topology-catalog", "完整palette为空")
 	}
 	types := map[uint32]bool{0: true}
 	for i := uint32(0); uint64(i) < in.Initial.Snapshot.View.PointCount(); i++ {
@@ -240,10 +236,6 @@ func planTopologyCatalogNative(in TopologyCatalogInput) (*TopologyCatalogPlan, e
 	sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
 	for _, t := range order {
 		p.required = append(p.required, CliffTypeRequirement{t, in.Initial.CliffIDs[t], req[t]})
-	}
-	reserve := uint64(len(p.keys))*uint64(len(p.types))*512 + uint64(len(p.required))*uint64(unsafe.Sizeof(CliffTypeRequirement{}))
-	if reserve > CatalogBudgetBytes {
-		return nil, fault(CapacityExceeded, "topology-catalog", "有限请求元数据超预算")
 	}
 	h := sha256.New()
 	h.Write([]byte("R11/TopologyDomain/1"))
@@ -422,14 +414,11 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 			addGround(row.UpperTile.ID)
 		}
 	}
-	if uint64(len(s.models))*256 > CatalogBudgetBytes {
-		return TopologyCatalogStep{}, fault(CapacityExceeded, "topology-models", "完整请求表超预算")
-	}
 	return TopologyCatalogStep{Selection: s}, nil
 }
 func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResources) (*TopologyCatalog, error) {
-	if s == nil || s.plan == nil || in.SourceKey == (Key{}) || in.OwnedBytes == 0 || in.OwnedBytes > CatalogBudgetBytes {
-		return nil, fault(InvalidInput, "topology-resources", "目录身份/联合预算无效")
+	if s == nil || s.plan == nil || in.SourceKey == (Key{}) {
+		return nil, fault(InvalidInput, "topology-resources", "目录身份无效")
 	}
 	if len(in.Resources.Models) != len(s.models) {
 		return nil, fault(MissingResource, "topology-resources", "完整可达模型没有全部准备")
@@ -449,21 +438,12 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 			return nil, fault(MissingResource, "topology-ground", "完整Ground池缺项")
 		}
 	}
-	var temporary uint64
 	for _, r := range in.Resources.Models {
 		if r.Source == nil || uint64(r.ID) >= uint64(len(s.models)) {
 			return nil, fault(MissingResource, "topology-source", "模型ID或正文无效")
 		}
 		if _, ok := c.models[r.ID]; ok {
 			return nil, fault(InvalidInput, "topology-source", "重复模型")
-		}
-		var e error
-		temporary, e = checkedAdd(temporary, r.Source.Info().RetainedBytes)
-		if e != nil {
-			return nil, e
-		}
-		if temporary > CatalogBudgetBytes {
-			return nil, fault(CapacityExceeded, "topology-source", "源只读导出预检超额")
 		}
 		c.models[r.ID] = r
 	}
@@ -541,10 +521,6 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 	c.info.CliffPaletteKey = CliffPaletteKey(c.cliff)
 	if c.info.UniverseKey != (Key{}) {
 		// 精确目录另持，不保前一catalog或临时cursor；路径字符串仍共享不可变正文。
-		prefixBytes := uint64(unsafe.Sizeof(TopologyCatalogInput{})) + uint64(len(s.models))*uint64(unsafe.Sizeof(ModelRequest{})) + uint64(len(s.specialModels))*uint64(unsafe.Sizeof(ModelID(0)))
-		if prefixBytes > CatalogBudgetBytes-c.info.OwnedBytes {
-			return nil, fault(CapacityExceeded, "cliff-prefix", "完整请求目录保活超预算")
-		}
 		q := s.plan.input
 		q.UniverseKey = c.info.UniverseKey
 		q.prefixModels = make([]ModelRequest, len(s.models))
@@ -552,7 +528,6 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 		q.prefixSpecialModels = make([]ModelID, len(s.specialModels))
 		copy(q.prefixSpecialModels, s.specialModels)
 		c.prefixInput = &q
-		c.info.OwnedBytes += prefixBytes
 		h := sha256.New()
 		h.Write(c.info.Key[:])
 		h.Write(c.info.UniverseKey[:])

@@ -44,7 +44,7 @@ type FootprintInput struct {
 	Width, Height              uint32
 	RGBA                       []byte
 }
-type Limits struct{ MaxRecords, MaxImagePixels, MaxValidationPoints, MaxOwnedBytes uint64 }
+type Limits struct{ MaxValidationPoints uint64 }
 type Input struct {
 	Identity         Identity
 	CapturedRevision uint64

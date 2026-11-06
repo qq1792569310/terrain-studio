@@ -380,35 +380,20 @@ func (p *TerrainPlan) sealMarkerTrace() error {
 	return p.ValidateMarkerTraceSeal()
 }
 
-func nativePrefixScratchFits(limit uint64, parts ...uint64) bool {
-	for _, v := range parts {
-		if v > limit {
-			return false
-		}
-		limit -= v
-	}
-	return true
-}
-
-func (d *Document) sealTerrainNativeBudget(p *TerrainPlan, live uint64) (uint64, error) {
+func (d *Document) sealTerrainNativeTrace(p *TerrainPlan) error {
 	if len(p.stages) > 5 {
-		return 0, ErrInvalidEdit
+		return ErrInvalidEdit
 	}
-	var endpoints [12]*water.NativePointView
-	endpoints[0], endpoints[1] = p.nativeBefore, p.nativeAfter
-	count := 2
-	for _, s := range p.stages {
-		if s == nil {
-			return 0, ErrInvalidEdit
+	for _, stage := range p.stages {
+		if stage == nil {
+			return ErrInvalidEdit
 		}
-		endpoints[count], endpoints[count+1] = s.nativeBefore, s.nativeAfter
-		count += 2
 	}
 	// 父trace只共享子项已捕获的正文；完整Native仅保留真实阶段端点。
 	for _, s := range p.stages {
 		if s.markerTrace != nil {
 			if p.markerTrace == nil || s.markerTrace == p.markerTrace {
-				return 0, ErrInvalidEdit
+				return ErrInvalidEdit
 			}
 			for _, r := range s.markerTrace.captured {
 				found := false
@@ -416,41 +401,23 @@ func (d *Document) sealTerrainNativeBudget(p *TerrainPlan, live uint64) (uint64,
 					found = found || r == q
 				}
 				if !found {
-					return 0, ErrInvalidEdit
+					return ErrInvalidEdit
 				}
 			}
 		}
 	}
-	owned, e := water.NativePointsOwnedBytes(endpoints[:count])
-	if e != nil {
-		return 0, e
-	}
-	base := p.nativeBefore.Info().OwnedBytes
-	if owned < base {
-		return 0, ErrInvalidEdit
-	}
-	extra := owned - base
 	if p.markerTrace != nil {
-		extra, e = historyAdd(extra, p.markerTrace.captureOwned)
-		if e != nil {
-			return 0, e
-		}
-	}
-	if !nativePrefixScratchFits(d.terrainRuntime.limits.MaxTraceBytes, d.batchRetained, live, extra) {
-		return 0, ErrHistoryBudget
-	}
-	if p.markerTrace != nil {
-		if e = p.sealMarkerTrace(); e != nil {
-			return 0, e
+		if e := p.sealMarkerTrace(); e != nil {
+			return e
 		}
 	}
 	for _, s := range p.stages {
 		if s.markerTrace == nil {
 			continue
 		}
-		if e = s.sealMarkerTrace(); e != nil {
-			return 0, e
+		if e := s.sealMarkerTrace(); e != nil {
+			return e
 		}
 	}
-	return extra, nil
+	return nil
 }

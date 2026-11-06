@@ -3,7 +3,6 @@ package cliff
 import (
 	"math"
 	"terrainstudiokaijuv3/internal/war3/special"
-	"unsafe"
 )
 
 func (s *Selection) SpecialRuntime() *special.Definition {
@@ -87,19 +86,6 @@ func (p *SelectionPlan) appendSpecialSlots(in SelectionInput, addReq func(uint32
 		return nil
 	}
 	info := p.special.Info()
-	// 私有slot、分组及路径正文的复制上界先于实际追加，Definition/RGBA不重复计入实例。
-	reserve, err := checkedMul(uint64(info.RuntimeCount), uint64(unsafe.Sizeof(slotPlan{}))*3+512)
-	if err != nil {
-		return err
-	}
-	base := uint64(p.layout.info.Width) * uint64(p.layout.info.Height) * 128
-	reserve, err = checkedAdd(reserve, base)
-	if err != nil {
-		return err
-	}
-	if reserve > in.Limits.MaxOwnedBytes {
-		return fault(CapacityExceeded, "special", "选择及特殊slot预留超预算")
-	}
 	paths := make(map[special.FourCC]string)
 	for _, rule := range in.SpecialModels {
 		path, e := special.ColdModelPath(rule)

@@ -7,7 +7,6 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
-	"unsafe"
 )
 
 type SpecialCatalogCompileInput struct {
@@ -53,10 +52,6 @@ func (c *TopologyCatalog) CompileSpecialCatalog(in SpecialCatalogCompileInput) (
 	q, e := c.SpecialInput(in.After, in.Snapshot, in.GroundIDs, in.CliffIDs)
 	if e != nil {
 		return nil, e
-	}
-	nbytes := uint64(unsafe.Sizeof(TopologyCatalog{})) + uint64(len(c.models)+int(in.After.Info().RuntimeCount))*512 + uint64(len(c.textures))*64 + uint64(len(c.modelIDs))*128
-	if in.Limits.MaxOwnedBytes == 0 || nbytes > in.Limits.MaxOwnedBytes {
-		return nil, fault(CapacityExceeded, "special-catalog", "旧新目录信用不足")
 	}
 	p := &SelectionPlan{layout: c.layout, stamp: in.Snapshot.Stamp, minimum: c.height.Info().MaxLayer, ground: append([]FourCC(nil), in.GroundIDs...), cliff: append([]FourCC(nil), in.CliffIDs...), special: in.After, limits: in.Limits, profile: c.profile}
 	if e := p.appendSpecialSlots(q.Initial, func(uint32, CliffFieldMask) {}); e != nil {
@@ -126,10 +121,6 @@ func (c *TopologyCatalog) CompileSpecialCatalog(in SpecialCatalogCompileInput) (
 	q.prefixSpecialModels = specialIDs
 	n.prefixInput = &q
 	n.info.ModelCount = uint64(len(n.models))
-	if n.MetadataBytes() > in.Limits.MaxOwnedBytes {
-		return nil, fault(CapacityExceeded, "special-catalog", "实际小目录超过已预扣信用")
-	}
-	n.info.OwnedBytes = c.info.OwnedBytes - min(c.info.OwnedBytes, c.MetadataBytes()) + n.MetadataBytes()
 	n.specialBaseKey = c.info.Key
 	h := sha256.New()
 	h.Write([]byte("R15/SpecialResources/1"))

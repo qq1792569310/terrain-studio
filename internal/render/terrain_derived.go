@@ -92,16 +92,6 @@ func (b *terrainByteBudget) add(count, size uint64) {
 	b.bytes += count * size
 }
 
-func (b terrainByteBudget) check(stage string) error {
-	if b.err != nil {
-		return b.err
-	}
-	if b.bytes > cliff.InstanceBudgetBytes {
-		return fmt.Errorf("%w：%s声明%d超过%d", ErrUnsupported, stage, b.bytes, cliff.InstanceBudgetBytes)
-	}
-	return nil
-}
-
 func validateTerrainPlanBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
 	if p == nil || surface == nil || extra == nil {
 		return ErrInvalidInput
@@ -277,44 +267,6 @@ func groundIDs(s TerrainSource) []cliff.FourCC {
 	return out
 }
 
-func cliffInstanceBytes(c cliff.Cost) (uint64, error) {
-	total := uint64(0)
-	add := func(n, m uint64) error {
-		if n > math.MaxUint64/m || total > math.MaxUint64-n*m {
-			return fmt.Errorf("%w：崖坡声明预算乘加溢出", ErrInvalidInput)
-		}
-		total += n * m
-		return nil
-	}
-	for _, v := range []uint64{c.OwnedBytes, c.ExportBytes} {
-		if err := add(v, 1); err != nil {
-			return 0, err
-		}
-	}
-	for _, v := range []uint64{c.LayerVertexCount, c.ReceiverVertexCount, c.NormalLineVertexCount} {
-		if err := add(v, 108); err != nil {
-			return 0, err
-		}
-	}
-	for _, v := range []uint64{c.IndexCount, c.ReceiverIndexCount, c.NormalLineIndexCount} {
-		if err := add(v, 4); err != nil {
-			return 0, err
-		}
-	}
-	if total > cliff.InstanceBudgetBytes {
-		return 0, fmt.Errorf("%w：崖坡完整实例声明%d超过%d", ErrUnsupported, total, cliff.InstanceBudgetBytes)
-	}
-	return total, nil
-}
-
-func checkedCliffLimits(c cliff.Cost) (cliff.Limits, error) {
-	total, err := cliffInstanceBytes(c)
-	if err != nil {
-		return cliff.Limits{}, err
-	}
-	return cliff.Limits{MaxOwnedBytes: max(uint64(1), cliff.InstanceBudgetBytes-(total-c.OwnedBytes)), MaxExportBytes: max(uint64(1), cliff.InstanceBudgetBytes-(total-c.ExportBytes))}, nil
-}
-
 func cliffCatalogKey(source *CliffSource, state *cliff.State, ground *water.GroundDefinition) (AssetKey, error) {
 	base, err := cliffCatalogBase(source, state, ground)
 	if err != nil {
@@ -367,8 +319,6 @@ func cliffCatalogBase(source *CliffSource, state *cliff.State, ground *water.Gro
 	} else {
 		b.Write(source.Key[:])
 	}
-	waterWord(&b, uint32(source.ColdCatalogBytes))
-	waterWord(&b, uint32(source.ColdCatalogBytes>>32))
 	for _, v := range []uint32{uint32(source.Profile.Target), source.Profile.BaseFlags, source.Profile.MaterialARGB, uint32(source.Profile.Lighting)} {
 		waterWord(&b, v)
 	}
@@ -423,7 +373,7 @@ func validateCliffGround(state *cliff.State, source TerrainSource, ground *water
 	if next.Revision < math.MaxUint64 {
 		next.Revision++
 	}
-	_, err := cliff.EstimateHeightUpdate(state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(source, nil, native...), Ground: ground}, Next: next, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	_, err := cliff.EstimateHeightUpdate(state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(source, nil, native...), Ground: ground}, Next: next, Limits: cliff.Limits{}})
 	return err
 }
 
@@ -439,9 +389,6 @@ func prepareTerrainState(input InitialScene) (*cliff.State, *water.GroundDefinit
 		// ColdCatalogBytes在R7仍是R6+荒芜的唯一联合目录声明。
 		if input.Cliffs.State == nil {
 			return nil, nil, AssetKey{}, fmt.Errorf("%w：崖坡State为空", ErrInvalidInput)
-		}
-		if input.Cliffs.ColdCatalogBytes == 0 || input.Cliffs.ColdCatalogBytes > cliff.CatalogBudgetBytes {
-			return nil, nil, AssetKey{}, fmt.Errorf("%w：完整崖坡冷目录/BVH声明预算", ErrUnsupported)
 		}
 		if err = validateCliffProfile(input.Cliffs.Profile); err != nil {
 			return nil, nil, AssetKey{}, err
@@ -477,7 +424,7 @@ func prepareTerrainState(input InitialScene) (*cliff.State, *water.GroundDefinit
 		if cp := input.CliffRecovery; cp != nil && cp.state != nil && cp.info.Integrity == cliffRecoveryIntegrity(cp) {
 			sha = cp.state.Info().GroundStamp.SourceSHA
 		}
-		state, err = cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: input.DocID, Revision: input.Revision, SourceSHA: sha}, View: terrainGroundView(input.Terrain, nil, input.NativePoints), Ground: ground}, GroundIDs: groundIDs(input.Terrain), Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+		state, err = cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: input.DocID, Revision: input.Revision, SourceSHA: sha}, View: terrainGroundView(input.Terrain, nil, input.NativePoints), Ground: ground}, GroundIDs: groundIDs(input.Terrain), Limits: cliff.Limits{}})
 		if err != nil {
 			return nil, nil, AssetKey{}, err
 		}
@@ -499,9 +446,6 @@ func prepareTerrainState(input InitialScene) (*cliff.State, *water.GroundDefinit
 		return nil, nil, AssetKey{}, err
 	}
 	if err = validateCliffGround(state, input.Terrain, ground, input.NativePoints); err != nil {
-		return nil, nil, AssetKey{}, err
-	}
-	if _, err = cliffInstanceBytes(state.Cost()); err != nil {
 		return nil, nil, AssetKey{}, err
 	}
 	if input.CliffRecovery != nil {
@@ -578,12 +522,8 @@ func (t *terrainData) planDerived(delta ChangeSet, patch map[uint32][7]byte) (cl
 	if err != nil {
 		return cliff.HeightPatch{}, cliff.Cost{}, err
 	}
-	input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(t.source, patch, native), Ground: t.groundDefinition}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(t.source, patch, native), Ground: t.groundDefinition}, Next: next, Changes: changes, Limits: cliff.Limits{}}
 	cost, err := cliff.EstimateHeightUpdate(t.state, input)
-	if err != nil {
-		return cliff.HeightPatch{}, cost, err
-	}
-	input.Limits, err = checkedCliffLimits(cost)
 	if err != nil {
 		return cliff.HeightPatch{}, cost, err
 	}
@@ -611,7 +551,7 @@ func (t *terrainData) objectCell(x, y float32) (int, int) {
 
 func (t *terrainData) surfaceForPatch(patch map[uint32][7]byte) (*cliff.State, error) {
 	if t.state == nil {
-		state, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: t.layout, Snapshot: cliff.GroundSnapshot{Stamp: t.stamp, View: t.nativeGroundView(nil), Ground: t.groundDefinition}, GroundIDs: groundIDs(t.source), Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+		state, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: t.layout, Snapshot: cliff.GroundSnapshot{Stamp: t.stamp, View: t.nativeGroundView(nil), Ground: t.groundDefinition}, GroundIDs: groundIDs(t.source), Limits: cliff.Limits{}})
 		if err != nil {
 			return nil, err
 		}
@@ -647,7 +587,7 @@ func (t *terrainData) surfaceForPatch(patch map[uint32][7]byte) (*cliff.State, e
 	stamp := t.state.Info().GroundStamp
 	next := stamp
 	next.Revision++
-	result, err := cliff.HeightUpdate(t.state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(t.source, patch), Ground: t.groundDefinition}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	result, err := cliff.HeightUpdate(t.state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(t.source, patch), Ground: t.groundDefinition}, Next: next, Changes: changes, Limits: cliff.Limits{}})
 	if err != nil {
 		return nil, err
 	}

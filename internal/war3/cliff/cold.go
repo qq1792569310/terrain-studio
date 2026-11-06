@@ -338,9 +338,6 @@ func compileColdNative(in ColdInput) (*State, error) {
 	s.deps = buildDependencies(s)
 	s.cost = exact
 	s.cost.OwnedBytes = owned + uint64(s.layout.info.Width)*uint64(s.layout.info.Height)*256 + s.deps.bytes
-	if e := costWithin(s.cost, in.Limits); e != nil {
-		return nil, e
-	}
 	s.seal()
 	return s, nil
 }
@@ -377,9 +374,6 @@ func EstimateLogicalCold(in ColdInput) (Cost, error) {
 		return Cost{}, fault(IdentityMismatch, "logical-cold", "冷选择/快照不一致")
 	}
 	if e := validateSnapshot(in.Layout, in.Snapshot); e != nil {
-		return Cost{}, e
-	}
-	if e := checkLimits(in.Limits); e != nil {
 		return Cost{}, e
 	}
 	if _, e := in.Selection.plan.profile.MergeSingleLayer(); e != nil {
@@ -458,15 +452,12 @@ func logicalColdSurface(l *GridLayout, snapshot GroundSnapshot, ids []FourCC, pr
 	if e := validateSnapshot(l, snapshot); e != nil {
 		return nil, e
 	}
-	if e := checkLimits(limits); e != nil {
-		return nil, e
-	}
 	n := uint64(l.info.Width) * uint64(l.info.Height)
 	bound, minimum, e := ruleIdentity(snapshot.Ground)
 	if e != nil {
 		return nil, e
 	}
-	s := &State{logicalCold: true, layout: l, stamp: snapshot.Stamp, bound: bound, minimum: minimum, profile: profile, exportLimit: limits.MaxExportBytes, native: snapshot.View.Native}
+	s := &State{logicalCold: true, layout: l, stamp: snapshot.Stamp, bound: bound, minimum: minimum, profile: profile, native: snapshot.View.Native}
 	for i, id := range ids {
 		s.runtime = append(s.runtime, RuntimeGround{uint32(i), id})
 	}
@@ -491,9 +482,6 @@ func logicalColdSurface(l *GridLayout, snapshot GroundSnapshot, ids []FourCC, pr
 	s.logicalPointKey = pageKey(s.points)
 	s.deps = buildDependencies(s)
 	s.cost.OwnedBytes = n*256 + s.deps.bytes + uint64(len(ids))*uint64(unsafe.Sizeof(RuntimeGround{}))
-	if e := costWithin(s.cost, limits); e != nil {
-		return nil, e
-	}
 	s.seal()
 	return s, nil
 }

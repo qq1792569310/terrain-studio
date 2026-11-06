@@ -229,9 +229,6 @@ func planSelectionNative(in SelectionInput) (*SelectionPlan, error) {
 	if e := validateSnapshot(in.Layout, in.Snapshot); e != nil {
 		return nil, e
 	}
-	if e := checkLimits(in.Limits); e != nil {
-		return nil, e
-	}
 	if _, e := in.Profile.MergeSingleLayer(); e != nil {
 		return nil, e
 	}
@@ -244,9 +241,6 @@ func planSelectionNative(in SelectionInput) (*SelectionPlan, error) {
 	}
 	l := in.Layout
 	n := uint64(l.info.Width) * uint64(l.info.Height)
-	if n > in.Limits.MaxOwnedBytes/128 {
-		return nil, fault(CapacityExceeded, "selection", "选择事实预算不足")
-	}
 	p := &SelectionPlan{layout: l, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, ground: append([]FourCC(nil), in.GroundIDs...), cliff: append([]FourCC(nil), in.CliffIDs...), profile: in.Profile, limits: in.Limits, display: make([]displayPlan, n), low: make([]uint8, n), reasons: make([]GroundSkipReason, uint64(l.info.CellWidth)*uint64(l.info.CellHeight))}
 	if e := validateSpecialInput(in, m); e != nil {
 		return nil, e

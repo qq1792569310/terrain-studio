@@ -189,7 +189,7 @@ func (p *TerrainPlan) validateStages(before *cliff.State, beforeBlight *blight.S
 			return ErrInvalidEdit
 		}
 		view := water.GroundView{Width: s.Layout().Info().Width, Height: s.Layout().Info().Height, Native: stage.nativeAfter, Deformation: water.GroundDeformationInactive}
-		in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stage.before, Ground: stage.ground, View: view}, Next: stage.next, Changes: stage.PointChanges(), Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+		in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stage.before, Ground: stage.ground, View: view}, Next: stage.next, Changes: stage.PointChanges(), Limits: cliff.Limits{}}
 		if e := stage.Validate(s, b, in, s.TopologyCatalogKey()); e != nil {
 			return e
 		}

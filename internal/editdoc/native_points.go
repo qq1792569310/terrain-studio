@@ -94,9 +94,9 @@ func (d *Document) nativeDelta(points []TerrainPointChange) (*NativePointDelta, 
 		}
 		writes = append(writes, water.NativePointWrite{SourceSlot: slot, TargetSlot: slot, Before: r, After: next})
 	}
-	limits := water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}
+	limits := water.NativePointLimits{MaxWorkSteps: 1 << 24}
 	if d.terrainRuntime != nil {
-		limits.MaxOwnedBytes = d.terrainRuntime.limits.MaxOwnedBytes
+
 		limits.MaxWorkSteps = d.terrainRuntime.limits.MaxWorkSteps
 	}
 	n, e := base.Apply(writes, limits)
@@ -106,9 +106,9 @@ func (d *Document) nativeDelta(points []TerrainPointChange) (*NativePointDelta, 
 	return &NativePointDelta{before: base, after: n.Next, writes: writes}, nil
 }
 func (d *Document) nativeLimits() water.NativePointLimits {
-	v := water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}
+	v := water.NativePointLimits{MaxWorkSteps: 1 << 24}
 	if d.terrainRuntime != nil {
-		v.MaxOwnedBytes = d.terrainRuntime.limits.MaxOwnedBytes
+
 		v.MaxWorkSteps = d.terrainRuntime.limits.MaxWorkSteps
 	}
 	return v

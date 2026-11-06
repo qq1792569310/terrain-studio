@@ -57,8 +57,8 @@ type terrainRuntime struct {
 }
 
 func terrainLimits(l TerrainRuntimeLimits) error {
-	if l.MaxOwnedBytes == 0 || l.MaxExportBytes == 0 || l.MaxOwnedBytes > cliff.InstanceBudgetBytes || l.MaxExportBytes > cliff.InstanceBudgetBytes || l.MaxWorkSteps == 0 || l.MaxWorkSteps > 1<<24 || l.MaxTraceBytes == 0 || l.MaxTraceBytes > cliff.CandidateBudgetBytes {
-		return fmt.Errorf("%w：运行分支预算无效", ErrInvalidEdit)
+	if l.MaxWorkSteps == 0 || l.MaxWorkSteps > 1<<24 {
+		return fmt.Errorf("%w：运行分支工作量上限无效", ErrInvalidEdit)
 	}
 	return nil
 }
@@ -101,10 +101,6 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 	if maxLayer < 0 || maxLayer > 15 || in.CliffRules.Height.Info().SourceKey == (special.Key{}) {
 		return fmt.Errorf("%w：真实层规则超出已闭域", ErrUnsupported)
 	}
-	owned := in.Surface.Cost().OwnedBytes + in.Blight.Info().Cost.OwnedBytes + n*7 + uint64(unsafe.Sizeof(terrainRuntime{}))
-	if owned > in.Limits.MaxOwnedBytes {
-		return ErrHistoryBudget
-	}
 	// 完整复制和全7B配对仅此冷入口；热路只沿net点更新同步视图。
 	native := d.nativePoints
 	if native == nil && in.Water != nil {
@@ -123,7 +119,7 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 		return ErrInvalidEdit
 	}
 	next.Revision++
-	if _, e := cliff.EstimateHeightUpdate(in.Surface, cliff.UpdateInput{Before: snapshot, Next: next, Limits: cliff.Limits{MaxOwnedBytes: in.Limits.MaxOwnedBytes, MaxExportBytes: in.Limits.MaxExportBytes}}); e != nil {
+	if _, e := cliff.EstimateHeightUpdate(in.Surface, cliff.UpdateInput{Before: snapshot, Next: next, Limits: cliff.Limits{}}); e != nil {
 		return e
 	}
 	r := in.CliffRules
@@ -134,7 +130,7 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 	}
 	if in.ScheduleEnabled && !in.Surface.Scheduled() {
 		var e error
-		in.Surface, e = cliff.ColdSchedule(in.Surface, cliff.Limits{MaxOwnedBytes: in.Limits.MaxOwnedBytes, MaxExportBytes: in.Limits.MaxExportBytes})
+		in.Surface, e = cliff.ColdSchedule(in.Surface, cliff.Limits{})
 		if e != nil {
 			return e
 		}

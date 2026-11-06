@@ -9,10 +9,9 @@ import (
 )
 
 type CliffPrefixInput struct {
-	UniverseKey                   Key
-	Before, After                 *TopologyCatalog
-	BeforeIDs, AfterIDs           []FourCC
-	MaxOwnedBytes, MaxExportBytes uint64
+	UniverseKey         Key
+	Before, After       *TopologyCatalog
+	BeforeIDs, AfterIDs []FourCC
 }
 type CliffPrefixInfo struct {
 	UniverseKey, BeforePaletteKey, AfterPaletteKey Key
@@ -41,13 +40,10 @@ func CliffPaletteKey(ids []FourCC) Key {
 }
 func CompileCliffPrefix(in CliffPrefixInput) (*CliffPrefixTransition, error) {
 	b, a := in.Before, in.After
-	if b == nil || a == nil || in.UniverseKey == (Key{}) || b.info.UniverseKey != in.UniverseKey || a.info.UniverseKey != in.UniverseKey || in.MaxOwnedBytes == 0 || in.MaxExportBytes == 0 || len(in.AfterIDs) < len(in.BeforeIDs) || uint64(len(in.AfterIDs))*4 > CatalogBudgetBytes {
+	if b == nil || a == nil || in.UniverseKey == (Key{}) || b.info.UniverseKey != in.UniverseKey || a.info.UniverseKey != in.UniverseKey || len(in.AfterIDs) < len(in.BeforeIDs) {
 		return nil, fault(IdentityMismatch, "cliff-prefix", "目录或完整头来源无效")
 	}
 	bytes := uint64(unsafe.Sizeof(CliffPrefixTransition{})) + uint64(len(in.AfterIDs))*4
-	if bytes > in.MaxOwnedBytes || uint64(len(in.AfterIDs))*4 > in.MaxExportBytes {
-		return nil, fault(CapacityExceeded, "cliff-prefix", "前缀分配预扣不足")
-	}
 	if !reflect.DeepEqual(in.BeforeIDs, b.cliff) || !reflect.DeepEqual(in.AfterIDs, a.cliff) || !reflect.DeepEqual(in.BeforeIDs, in.AfterIDs[:len(in.BeforeIDs)]) || b.layout.info.Key != a.layout.info.Key || b.profile != a.profile || b.height.Info().Key != a.height.Info().Key || b.special != a.special || b.line != a.line {
 		return nil, fault(IdentityMismatch, "cliff-prefix", "旧头、规则或布局改义")
 	}

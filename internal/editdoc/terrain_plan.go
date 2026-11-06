@@ -327,7 +327,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		}
 		next.Revision++
 	}
-	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Deformation: water.GroundDeformationInactive, Patch: map[uint32][7]byte{}}}, Next: next, Limits: cliff.Limits{MaxOwnedBytes: lim.MaxOwnedBytes, MaxExportBytes: lim.MaxExportBytes}}
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Deformation: water.GroundDeformationInactive, Patch: map[uint32][7]byte{}}}, Next: next, Limits: cliff.Limits{}}
 	nativeDelta, eNative := d.nativeDelta(points)
 	if eNative != nil {
 		return nil, eNative
@@ -410,7 +410,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 					return in.Before.View.Point(q)
 				}
 				return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
-			}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
+			}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps}})
 		}()
 		if e != nil {
 			return nil, e
@@ -461,7 +461,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 				return in.Before.View.Point(q)
 			}
 			return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
-		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
+		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps}})
 		if e != nil {
 			return nil, e
 		}
@@ -473,7 +473,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		p.info.SurfaceCost = p.topology.Info().Cost
 		p.info.NativeMaintenance = p.topology.Info().NativeMaintenance
 		p.info.TraceKey = work.TraceKey
-		p.blight, e = blight.PrepareTopology(r.blight, blight.TopologyUpdateInput{Before: in.Before, Changes: in.Changes, Surface: p.topology, Limits: blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1), MaxOwnedBytes: lim.MaxOwnedBytes, MaxExportBytes: lim.MaxExportBytes}})
+		p.blight, e = blight.PrepareTopology(r.blight, blight.TopologyUpdateInput{Before: in.Before, Changes: in.Changes, Surface: p.topology, Limits: blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1)}})
 		queries = append(queries, work.QualificationPoints...)
 		queries = append(queries, work.PathingPoints...)
 	} else {
@@ -486,7 +486,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 			return nil, e
 		}
 		p.info.SurfaceCost.OwnedBytes = p.surface.Next.Cost().OwnedBytes
-		p.blight, e = blight.Update(r.blight, blight.UpdateInput{Before: in.Before, Changes: in.Changes, Surface: p.surface, Limits: blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1), MaxOwnedBytes: lim.MaxOwnedBytes, MaxExportBytes: lim.MaxExportBytes}})
+		p.blight, e = blight.Update(r.blight, blight.UpdateInput{Before: in.Before, Changes: in.Changes, Surface: p.surface, Limits: blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1)}})
 	}
 	if e != nil {
 		return nil, e
@@ -673,7 +673,7 @@ func toCliffChanges(p []TerrainPointChange, width int) []cliff.PointChange {
 
 func (d *Document) blightLimits() blight.Limits {
 	r := d.terrainRuntime
-	return blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1), MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}
+	return blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1)}
 }
 func (d *Document) completeTerrainIdentity(p *TerrainPlan, meta Meta, work *cliff.TopologyWork) error {
 	r := d.terrainRuntime
@@ -775,7 +775,7 @@ func (d *Document) sealTerrainPlan(p *TerrainPlan) error {
 	if p.surface.Next.Scheduled() {
 		p.schedule.Surface = p.surface
 	}
-	return p.sealMarkerTrace()
+	return d.sealTerrainNativeTrace(p)
 }
 
 func containsCliffChunk(ids []cliff.ChunkID, id cliff.ChunkID) bool {

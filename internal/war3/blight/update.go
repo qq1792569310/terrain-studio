@@ -336,7 +336,7 @@ func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch,
 	next := s.Clone()
 	next.surface = in.Surface.Next
 	next.stamp = in.Surface.Next.Info().GroundStamp
-	next.exportLimit = in.Limits.MaxExportBytes
+
 	next.cost = p.full
 	var copied uint64
 	next.meta, copied = next.meta.apply(p.meta, encodeMeta)

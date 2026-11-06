@@ -109,7 +109,7 @@ func (d *Document) cliffHistoryWork(h *terrainPaletteHistory, redo bool, points 
 	if r == nil || r.catalog != fromCat || !sameGroundIDs(d.terrain.CliffIDs, from) {
 		return nil, fmt.Errorf("%w：历史崖表状态不匹配", ErrInvalidEdit)
 	}
-	t, err := cliff.CompileCliffRewrite(cliff.CliffPrefixInput{UniverseKey: fromCat.Info().UniverseKey, Before: fromCat, After: toCat, BeforeIDs: cliffFourCCs(from), AfterIDs: cliffFourCCs(to), MaxOwnedBytes: cliff.CatalogBudgetBytes, MaxExportBytes: cliff.CatalogBudgetBytes})
+	t, err := cliff.CompileCliffRewrite(cliff.CliffPrefixInput{UniverseKey: fromCat.Info().UniverseKey, Before: fromCat, After: toCat, BeforeIDs: cliffFourCCs(from), AfterIDs: cliffFourCCs(to)})
 	if err != nil {
 		return nil, err
 	}

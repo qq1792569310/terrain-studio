@@ -88,7 +88,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		}
 		return feedback, nil
 	}
-	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing, nil)
+	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{}, consume, consumePathing, nil)
 	if e != nil {
 		return ChangeSet{}, e
 	}

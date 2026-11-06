@@ -17,18 +17,12 @@ func checkedMul(a, b uint64) (uint64, error) {
 	return a * b, nil
 }
 
-// 旧输入保留字段以兼容调用方；内存大小不再参与准入。
-func checkLimits(Limits) error      { return nil }
-func costWithin(Cost, Limits) error { return nil }
 func EstimateCold(in ColdInput) (Cost, error) {
 	var c Cost
 	if in.Selection == nil || in.Layout == nil {
 		return c, fault(InvalidInput, "estimate", "冷输入为空")
 	}
 	if e := validateSnapshot(in.Layout, in.Snapshot); e != nil {
-		return c, e
-	}
-	if e := checkLimits(in.Limits); e != nil {
 		return c, e
 	}
 	r, e := prepareSources(in)
@@ -85,9 +79,6 @@ func EstimateCold(in ColdInput) (Cost, error) {
 				c.NormalLineIndexCount += verts * 2
 			}
 		}
-	}
-	if e := costWithin(c, in.Limits); e != nil {
-		return c, e
 	}
 	return c, nil
 }

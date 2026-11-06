@@ -207,9 +207,6 @@ func (s *State) topologyBytes() uint64 {
 	if s.layerState != nil {
 		b += s.layerState.Info().OwnedBytes
 	}
-	if s.special != nil && s.special.ResourceUniverse() != nil {
-		b += s.special.DynamicOwnedBytes()
-	}
 	return b
 }
 func (s *State) refreshTopologyCost() {
@@ -247,9 +244,6 @@ func bindTopologyNative(before *State, in TopologyBindInput) (*State, error) {
 	if before.catalog != nil {
 		return nil, fault(IdentityMismatch, "topology-bind", "运行目录不能重绑")
 	}
-	if e := checkLimits(in.Limits); e != nil {
-		return nil, e
-	}
 	c := in.Catalog
 	if in.Snapshot.Stamp != before.stamp || c.stamp != before.stamp || c.initialKey != before.selectionKey || c.layout.info.Key != before.layout.info.Key || in.Layers.Info().DefinitionKey != specialDefinitionKey(before.special) {
 		return nil, fault(IdentityMismatch, "topology-bind", "冷目录/作者/激活来源不一致")
@@ -264,7 +258,7 @@ func bindTopologyNative(before *State, in TopologyBindInput) (*State, error) {
 	next.catalog = c
 	next.layerState = in.Layers
 	next.resourceKey = c.info.ResourceKey
-	next.exportLimit = in.Limits.MaxExportBytes
+
 	for _, r := range before.runtime {
 		next.runtimePages = pageSet(next.runtimePages, r.Index, r, runtimeBytes)
 		k := binary.LittleEndian.Uint32(r.ID[:])
@@ -299,9 +293,6 @@ func bindTopologyNative(before *State, in TopologyBindInput) (*State, error) {
 	next.refreshTopologyCost()
 	next.sealTopologySelection()
 	next.seal()
-	if e := costWithin(next.cost, in.Limits); e != nil {
-		return nil, e
-	}
 	return next, nil
 }
 func specialDefinitionKey(d *special.Definition) special.Key {
@@ -363,9 +354,6 @@ func validateTopologyNet(s *State, in UpdateInput) error {
 		return fault(IdentityMismatch, "topology-net", "基底版本/目录不符")
 	}
 	if e := validateSnapshot(s.layout, in.Before); e != nil {
-		return e
-	}
-	if e := checkLimits(in.Limits); e != nil {
 		return e
 	}
 	if !snapshotOverlayCount(in) {
@@ -723,7 +711,7 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 		next.native = before.native
 	}
 	next.layerState = in.Layers
-	next.exportLimit = in.Limits.MaxExportBytes
+
 	if in.Work.PaletteRewrite {
 		next.rewriteRuntime(in.Work.GroundIDs)
 	} else if len(in.Work.GroundIDs) > 0 {
@@ -1226,9 +1214,6 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 	p.info.Cost.ExportBytes = thisExport
 	p.info.CopiedBytes = p.patch.CopiedBytes
 	p.info.PlanBytes = uint64(unsafe.Sizeof(*p)) + uint64(len(p.changes))*uint64(unsafe.Sizeof(PointChange{})) + uint64(len(ids)+len(p.patch.NativeVisits)+len(p.patch.ReverseVisits)+len(p.qualification.QualificationPoints)+len(p.qualification.QualificationCells)+len(p.qualification.QualificationChunks))*4 + uint64(len(p.patch.DisplayDelta))*uint64(unsafe.Sizeof(DisplayTile{})) + uint64(len(p.patch.PointNormals))*uint64(unsafe.Sizeof(PointNormalChange{})) + uint64(len(p.patch.ChangedSurfaceCells))*4
-	if e := costWithin(p.info.Cost, in.Limits); e != nil {
-		return nil, e
-	}
 	return p, nil
 }
 func EstimateTopology(before *State, in TopologyInput) (Cost, error) {
@@ -1256,7 +1241,6 @@ func prepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-order", "前驱未调度或Order非后继")
 	}
 	original := in.Work
-	limits := in.Limits
 	heightSources, heightCopied, e := appendHeightSources(before.schedule.heightSources, in.Changes)
 	if e != nil {
 		return nil, SchedulePatch{}, e
@@ -1368,9 +1352,6 @@ func prepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	n.schedule = &r
 	n.refreshTopologyCost()
 	n.seal()
-	if e := costWithin(n.Cost(), limits); e != nil {
-		return nil, SchedulePatch{}, e
-	}
 	p.info.AfterKey = n.key
 	p.info.RuntimeChanged = n.derived != before.derived
 	p.patch.Next = n

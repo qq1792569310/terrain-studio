@@ -158,7 +158,7 @@ func validateAuthorTerrainPlan(d editdoc.ChangeSet, p *sceneimport.Prepared, rev
 	for _, change := range changes {
 		patch[uint32(change.Index)] = change.After
 	}
-	input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before, Ground: p.Cliffs.Ground, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}
+	input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before, Ground: p.Cliffs.Ground, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: changes, Limits: cliff.Limits{}}
 	if native := plan.NativeAfter(); native != nil {
 		if p.Scene.NativePoints == nil || plan.NativeBefore() == nil || plan.NativeBefore().Info().Key != p.Scene.NativePoints.Info().Key {
 			return editdoc.ErrRevisionConflict
