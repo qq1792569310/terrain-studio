@@ -9,13 +9,13 @@
 | 轮次 | 综合性能第四批：PRE2候选头与单目录粒子槽、普通冻结结果索引复用。前三批九模块保原验证来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式基线21584bb／perf-projection-r2。新构建使用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图8.246 FPS、冷开12.289s、保存1.859s、稳态Private1551MiB，尚未达到综合优秀水平。 |
-| 基线提交 | f505504维护HEAD，产品同21584bb／ecf788e；新诊断f505504仅overlay，不替代正常FPS。 |
+| 基线提交 | 正式对照21584bb／ecf788e；第四批产品8256ce0（含8db055a、7b95c82、b60a891），尚待正式实图。诊断f505504仅overlay，不替代正常FPS。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留；本批计划／接口维护。 |
 | 本批白名单 | A：mdx pre2_runtime.go／pre2_snapshot.go／pre2_sample.go／pre2_publication.go及直接受影响测试；C：app node_runtime.go／scalar_runtime.go／effect_frame.go／shore_runtime.go与直接测试。 |
-| 下一步 | 首段已合入8db055a／7b95c82；沿用两WT完成参数正文延迟复制与来源目录复用，再集中正常实图对照。保完整逻辑摘要字流、同次帧与旧根隔离；不重复前三批无关集合。 |
+| 下一步 | 四段代码已合入，构建新槽perf-state-r3，集中正常实图对照；两WT已清、分支保留。保完整逻辑摘要字流、同次帧与旧根隔离；不重复前三批无关集合。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 固定候选头由逐对象分配改连续正文，live/free共用反向分区目录，可少分配与复制；每Doc不变身份索引复用可减约2MiB/帧。收益须组合实测，不能仅凭采样字节承诺FPS。 |
-| 最近验证 | 首段A十一父／五子、C三父定向CPU通过；根7b95c82组合四父通过，日志combined4-r0.jsonl。尚未构建本批正式EXE；新剖析与两个节点观察只作选题依据，不能冒正常性能。 |
+| 最近验证 | 首段A十一父／五子、C三父通过；后段A十四父／六子、C四父通过；根8256ce0组合四父通过（combined4-r1.jsonl），保旧根／混合发布／岸浪恢复／flight。尚未构建本批正式EXE；剖析及节点观察不冒正常性能。 |
 
 ## 综合性能第四批实施合同（2026-11-07）
 
@@ -39,7 +39,9 @@ C实施：每effectDocument缓存冻结的ordinaryResultIndex（ObjectID→槽�
 
 预算与验收：沿用本批tmp/perf-20261107证据根，新增两WT perf-pre2-pool／perf-ordinary-index，临时证据仍2GiB；原审计helper沿用。各代理只跑最小直接CPU，性能/产品根执行；根正常EXE与上一正式来源同图、同默认机位、相同编辑/保存/冷开及镜头返回。前轮零字节.extract.lock已被自动策略拒绝删除，不重复尝试。
 
-当前实测与原始材料统一见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)顶部及[本批摘要](../tmp/perf-20261107/verification-summary.json)。所有九个本批WT、诊断EXE／DLL和Go工作对象已清，分支、正式程序、图片、副本和必要原件保留；没有产品／测试进程在跑。审计小工具留给同一目标后续验收，不入产品提交。清理例外：零字节.extract.lock被自动审批策略拦截，保留该文件及空父目录，不再扩大删除。旧暂停WT、原图、config与用户未跟踪文件保持。
+第四批实现检查点：A 81415ad8→8db055a、22d3833→8256ce0；C c6c4be4→7b95c82、4022b18→b60a891。后段原件pre2-state-direct-r0.jsonl与ordinary-catalog-cpu-r0.jsonl，根combined4-r1.jsonl为8256ce0产品组合；均实际遥测off，未跑整包。两个WT已清，临时诊断profile-r3／node-census-r3／node-change-r4的EXE、DLL及许可副本已清，仅保留零字节.extract.lock与父目录（沿前轮拒绝规则未尝试删除）。正式构建、真实FPS与保存冷开尚未验收。
+
+前三批实测与原始材料统一见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)及[前三批摘要](../tmp/perf-20261107/verification-summary.json)。前三批九个WT、诊断EXE／DLL和Go工作对象已清，分支、正式程序、图片、副本和必要原件保留。审计小工具留给同一目标后续验收，不入产品提交。清理例外：零字节.extract.lock被自动审批策略拦截，保留该文件及空父目录，不再扩大删除。旧暂停WT、原图、config与用户未跟踪文件保持。
 
 ## 综合性能第三批实施合同（2026-11-07）
 
