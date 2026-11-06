@@ -93,6 +93,11 @@ func (c *Controller) terrainHeldCatalogBytesLocked(roots []editdoc.TerrainBudget
 			}
 		}
 	}
+	for _, delta := range c.strokePending {
+		if e := addPlan(delta.Terrain); e != nil {
+			return 0, e
+		}
+	}
 	for _, credit := range c.terrainBudget.work {
 		if credit != nil {
 			for i := 0; i < credit.retiredN; i++ {

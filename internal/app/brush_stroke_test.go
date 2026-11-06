@@ -157,3 +157,51 @@ func TestBrushStrokeMatchesSeparateCallsAndRollsBack(t *testing.T) {
 		})
 	}
 }
+
+// 整笔已提交未入尾的stamp delta与渲染尾项同额计入地形实例预算；补交时同锁移入尾，总额不变、不两处重计。
+func TestBrushStrokePendingCountsTerrainBudget(t *testing.T) {
+	p, d := r11Fixture(t)
+	c, start := r12NoiseController(t, p, d)
+	start()
+	begin := editdoc.BrushBegin{StrokeID: "s", Tool: editdoc.BrushRaise, Size: 2, Shape: editdoc.BrushCircle, RulesID: p.Rules.ID}
+	job, err := c.Submit(Command{ID: "s-b", DocID: "doc", ExpectedRevision: d.State().Revision, Action: "brush.begin", BrushBegin: &begin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r12NoiseJob(t, c, job.ID)
+	job, err = c.Submit(Command{ID: "s-1", DocID: "doc", ExpectedRevision: d.State().Revision, Action: "brush.stamp", BrushStamp: &editdoc.BrushStamp{StrokeID: "s", Sequence: 1, World: [2]float64{-640, -640}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r12NoiseJob(t, c, job.ID)
+	e := r12NoiseEvent(t, c)
+	measure := func() uint64 {
+		t.Helper()
+		n, err := c.terrainInstanceBytesLocked(c.renderReserved, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	c.mu.Lock()
+	if len(c.renderTail) != 1 || c.renderTail[0].delta != e.delta {
+		c.mu.Unlock()
+		t.Fatal("stamp未进入唯一渲染尾")
+	}
+	inTail := measure()
+	c.renderTail = nil
+	empty := measure()
+	c.strokePending = []*editdoc.ChangeSet{e.delta}
+	pending := measure()
+	c.renderReserved, c.strokeFeeding = 1, true
+	c.mu.Unlock()
+	if pending != inTail || pending <= empty {
+		t.Fatal("待交delta未与渲染尾同额计入预算", empty, pending, inTail)
+	}
+	c.queueRenderDelta(e.job, e.generation, e.delta, true)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.strokePending) != 0 || len(c.renderTail) != 1 || c.renderTail[0].delta != e.delta || c.renderBlocked || measure() != inTail {
+		t.Fatal("待交delta移入渲染尾时重计或遗漏", len(c.strokePending), len(c.renderTail), c.renderBlocked)
+	}
+}

@@ -99,6 +99,7 @@ type Controller struct {
 	renderWake                               chan struct{}
 	renderBlocked                            bool
 	strokeFeeding                            bool
+	strokePending                            []*editdoc.ChangeSet // brush.stroke已提交未入尾的stamp delta（按序），照计地形实例预算
 	terrainBudget                            terrainBudgetLedger
 	history                                  historyBudgetState
 	terrainQueuedOrder, terrainAcceptedOrder uint64
