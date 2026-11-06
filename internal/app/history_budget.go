@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 	"time"
 	"unsafe"
 
@@ -501,8 +502,28 @@ func (c *Controller) historyVectorMatchesLocked(scope *historyAdmissionScope) bo
 	return true
 }
 
+// admissionSpinLimit：admit在Doc锁内等c.mu的上限。owner在owner窗口外持c.mu都不取Doc锁，
+// 梦之神域实测这类持锁均不足1ms；超限仍报准入忙，由外层按historyAdmissionWait整笔重试。
+const admissionSpinLimit = 5 * time.Millisecond
+
+// tryLockForAdmission只用TryLock，不阻塞等c.mu：持c.mu者若在等Doc锁（HTTP读），超限后放弃，
+// 由调用方退出Doc锁解开，不形成死锁。
+func (c *Controller) tryLockForAdmission() bool {
+	if c.mu.TryLock() {
+		return true
+	}
+	started := time.Now()
+	for time.Since(started) < admissionSpinLimit {
+		runtime.Gosched()
+		if c.mu.TryLock() {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Controller) admitHistory(binding *historyBudgetBinding, q editdoc.HistoryBudgetQuote) error {
-	if !c.mu.TryLock() {
+	if !c.tryLockForAdmission() {
 		return editdoc.ErrHistoryAdmissionBusy
 	}
 	defer c.mu.Unlock()
@@ -597,8 +618,8 @@ func (c *Controller) finishHistoryAttempt(scope *historyAdmissionScope, d *editd
 	return err
 }
 
-// historyAdmissionWait：准入忙时宿主重试的总时限。忙来自admitHistory的c.mu.TryLock与owner线程
-// 不足1ms的持锁相撞；每次重试要等owner让出一帧（实测0.3–0.9s），梦之神域census最多连撞6次共2.3s。
+// historyAdmissionWait：准入忙时宿主整笔重试的总时限，兜底admissionSpinLimit内仍等不到c.mu或
+// 向量已变的情形；每次整笔重试比不撞多等约一个owner窗口（梦之神域实测中位0.2–0.3s）。
 const historyAdmissionWait = 5 * time.Second
 
 func waitHistoryRetry(ctx context.Context, attempt int) error {
