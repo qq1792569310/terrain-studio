@@ -448,7 +448,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
-		input.ScalarResults, input.NodePoses = freezeOrdinaryResults(scalarObjects, scalarReadout)
+		input.ScalarResults, input.NodePoses = d.freezeOrdinaryResults(scalarReadout)
 		input.Weather = freezeWeather(d, stamp)
 		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights

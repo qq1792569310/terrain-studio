@@ -67,6 +67,7 @@ type effectDocument struct {
 	events                    *eventState
 	eventGround               *eventGround // R89：SPL/FPT出生时的水位与地表footprints查询；暖恢复随新Prepared替换
 	scalarObjects             map[render.ObjectID]scalarObjectState
+	ordinaryIndex             *ordinaryResultIndex // 首帧冻结后只读；作者提交失效，旧视图继续持有原索引。
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
 	nativeAnchor              time.Time
@@ -686,6 +687,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
 		d.objects, d.scalarObjects = objects, scalarObjects
+		d.ordinaryIndex = nil
 		d.attachments = attachments
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))

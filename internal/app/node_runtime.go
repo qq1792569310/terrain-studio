@@ -128,18 +128,26 @@ func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.C
 	return err
 }
 
-func freezeOrdinaryResults(states map[render.ObjectID]scalarObjectState, scalarReadout map[render.ObjectID]ScalarObservation) (frozenScalarView, frozenNodePoseView) {
-	index := &ordinaryResultIndex{objects: make(map[render.ObjectID]int, len(states)), assets: make([]playbackAsset, len(states))}
-	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(states))}
-	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(states))}
-	at := 0
-	for id, state := range states {
-		index.objects[id], index.assets[at] = at, state.asset
+func (d *effectDocument) freezeOrdinaryResults(scalarReadout map[render.ObjectID]ScalarObservation) (frozenScalarView, frozenNodePoseView) {
+	index := d.ordinaryIndex
+	if index == nil {
+		index = &ordinaryResultIndex{objects: make(map[render.ObjectID]int, len(d.scalarObjects)), assets: make([]playbackAsset, len(d.scalarObjects))}
+		at := 0
+		for id, state := range d.scalarObjects {
+			index.objects[id], index.assets[at] = at, state.asset
+			at++
+		}
+		d.ordinaryIndex = index
+	}
+	// 身份索引只在作者提交后重建；每帧两列独立冻结，不持有可写状态或彼此的结果。
+	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(index.assets))}
+	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(index.assets))}
+	for id, at := range index.objects {
+		state := d.scalarObjects[id]
 		if _, published := scalarReadout[id]; published {
 			scalars.results[at] = state.result
 		}
 		nodes.results[at] = state.nodeResult
-		at++
 	}
 	return scalars, nodes
 }
