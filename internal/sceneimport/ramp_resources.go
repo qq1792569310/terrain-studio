@@ -28,6 +28,8 @@ type PreparedRamp struct {
 	Bindings   []render.TopologyGroundBinding
 	Sources    []RampMaterialSource
 	OwnedBytes uint64
+	// Shadowed：因地图同名成员遮蔽成NULL而未进完整目录的地表行ID（目录账已按行预扣）。
+	Shadowed [][4]byte
 }
 
 func (p *Prepared) RampReady() bool {
@@ -172,6 +174,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	rows := make([]editdoc.GroundMaterialRule, 0, len(table.Rows))
 	sources := make([]RampMaterialSource, 0, len(table.Rows))
 	bindings := make([]render.TopologyGroundBinding, 0, len(table.Rows))
+	var shadowed [][4]byte
 	seen := make(map[[4]byte]bool, len(table.Rows))
 	column := strings.ToLower(table.Columns[1])
 	profile := rampGroundProfileKey(p.Scene.GroundProfile)
@@ -224,6 +227,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 		if errors.Is(e, errRampMapShadowNull) {
 			// 表头行已在开图循环严格加载，到此的只是未在本图地面表的候选；本图无可构造来源，不进完整目录。
 			b.budget.refund(textBytes)
+			shadowed = append(shadowed, id)
 			continue
 		}
 		if e != nil {
@@ -263,7 +267,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	}
 	palette := append([][4]byte(nil), p.Terrain.GroundIDs...)
 	key := rampPaletteKey(palette)
-	p.Ramp = &PreparedRamp{Universe: universe, Bindings: bindings, Sources: sources, OwnedBytes: storage}
+	p.Ramp = &PreparedRamp{Universe: universe, Bindings: bindings, Sources: sources, OwnedBytes: storage, Shadowed: shadowed}
 	known := make([]cliff.FourCC, 0, len(rows))
 	for _, row := range rows {
 		known = append(known, cliff.FourCC(row.ID))

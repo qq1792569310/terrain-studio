@@ -1,7 +1,9 @@
 package sceneimport
 
 import (
+	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -37,5 +39,51 @@ func TestPaletteEdgeAliasAndUnusedGround(t *testing.T) {
 	extra := unusedUnknownGround(seed, []cliff.FourCC{{'C', 'd', 'r', 't'}})
 	if !reflect.DeepEqual(extra, []cliff.FourCC{{'C', 'A', 'c', '2'}}) {
 		t.Fatal("无引用未知地面行登记错误（被引用的Cdrd不应登记）", extra)
+	}
+}
+
+// 崖型所需GroundTile/UpperTile不在完整材质目录（被地图同名成员遮蔽成NULL）：候选不可选并带原因，
+// add/replace报价直接拒绝且不动原目录；其它崖型照常可选可报价。
+func TestPaletteEdgeCliffTileOutsideMaterials(t *testing.T) {
+	cvdi, new1 := [4]byte{'C', 'V', 'd', 'i'}, [4]byte{'N', 'E', 'W', '1'}
+	vdrt := [4]byte{'V', 'd', 'r', 't'}
+	p, _, _, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
+		files[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Vdrt", "shadow", "image", "1", "1", "1", "1"})
+		files[`shadow\image.blp`] = r5WaterTGA(4, 4, []byte{37, 38, 39, 255})
+		files[`terrainart\clifftypes.slk`] = r2SLK([]string{"cliffID", "cliffModelDir", "rampModelDir", "groundTile", "upperTile", "texDir", "texFile"}, []string{"CLIF", "Cliffs", "CliffTrans", "Ldrt", "_", "TerrainArt", "123"}, []string{"NEW1", "Cliffs", "CliffTrans", "Ldrt", "Ldrt", "TerrainArt", "123"}, []string{"CVdi", "Cliffs", "CliffTrans", "Vdrt", "_", "TerrainArt", "123"})
+	})
+	if !p.TopologyReady() || !reflect.DeepEqual(p.Ramp.Shadowed, [][4]byte{vdrt}) {
+		t.Fatal("夹具未到拓扑完整或遮蔽行未登记", p.Cliffs.TopologyPreparation, p.Ramp.Shadowed)
+	}
+	before := p.Cliffs.Topology.Catalog
+	key, ids := before.Info().Key, append([][4]byte(nil), p.Terrain.CliffIDs...)
+	_, choices, err := p.CliffChoicesFor(ids, 0, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[[4]byte]CliffChoice{}
+	for _, c := range choices {
+		got[c.ID] = c
+	}
+	if c := got[cvdi]; c.Selectable || c.Reason != "所需地表行Vdrt被地图同名成员遮蔽，不在完整目录" {
+		t.Fatal("所需地表不在完整目录的崖型仍可选或无原因", c)
+	}
+	if !got[new1].Selectable {
+		t.Fatal("其它崖型被误标不可选", got[new1])
+	}
+	if _, err = p.QuoteCliffPrefix(before, ids, cvdi); !errors.Is(err, editdoc.ErrUnsupported) {
+		t.Fatal("add报价未拒", err)
+	}
+	if _, err = p.CliffPrefix(before, ids, cvdi); !errors.Is(err, editdoc.ErrUnsupported) {
+		t.Fatal("add过渡未拒", err)
+	}
+	if _, err = p.QuoteCliffRewrite(before, [][4]byte{cvdi}); !errors.Is(err, editdoc.ErrUnsupported) {
+		t.Fatal("replace报价未拒", err)
+	}
+	if _, err = p.QuoteCliffPrefix(before, ids, new1); err != nil {
+		t.Fatal("其它崖型报价被拒", err)
+	}
+	if before.Info().Key != key || !slices.Equal(p.Terrain.CliffIDs, ids) {
+		t.Fatal("拒绝改了原目录或表头")
 	}
 }

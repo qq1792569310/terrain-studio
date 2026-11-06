@@ -2,6 +2,7 @@ package sceneimport
 
 import (
 	"fmt"
+	"slices"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -14,6 +15,7 @@ func (p *Prepared) QuoteCliffRewrite(before *cliff.TopologyCatalog, after [][4]b
 		return CliffPrefixQuote{}, fmt.Errorf("%w：完整Cliff资源universe未准备", editdoc.ErrUnsupported)
 	}
 	u := p.Cliffs.Topology.Universe
+	current := before.CliffIDs()
 	for _, id := range after {
 		known := false
 		for _, v := range u.IDs {
@@ -24,6 +26,10 @@ func (p *Prepared) QuoteCliffRewrite(before *cliff.TopologyCatalog, after [][4]b
 		}
 		if why := u.Failures[id]; why != "" {
 			return CliffPrefixQuote{}, fmt.Errorf("%w：CliffTypes[%s]未准备：%s", editdoc.ErrUnsupported, id, why)
+		}
+		// 只核本次新换入的崖型；当前表头已有行的地表已在开图拓扑准备内。
+		if why := p.cliffTileReason(id); why != "" && !slices.Contains(current, cliff.FourCC(id)) {
+			return CliffPrefixQuote{}, fmt.Errorf("%w：CliffTypes[%s]不可选：%s", editdoc.ErrUnsupported, id, why)
 		}
 	}
 	return p.QuoteCliffPrefix(before, after[:len(after)-1], after[len(after)-1])
