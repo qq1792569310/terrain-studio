@@ -11,11 +11,11 @@
 | 阶段 | 继续综合优化；最近正常实图8.246 FPS、冷开12.289s、保存1.859s、稳态Private1551MiB，尚未达到综合优秀水平。 |
 | 基线提交 | f505504维护HEAD，产品同21584bb／ecf788e；新诊断f505504仅overlay，不替代正常FPS。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留；本批计划／接口维护。 |
-| 本批白名单 | A：mdx pre2_runtime.go／pre2_snapshot.go及直接受影响测试；C：app node_runtime.go／effect_frame.go／shore_runtime.go与直接测试，必要scalar_runtime只做该索引接线。 |
-| 下一步 | 两路独立WT实施，根源审／集中实图对照，保完整逻辑摘要字流、同次帧与旧根隔离；不重复前三批无关集合。 |
+| 本批白名单 | A：mdx pre2_runtime.go／pre2_snapshot.go／pre2_sample.go／pre2_publication.go及直接受影响测试；C：app node_runtime.go／scalar_runtime.go／effect_frame.go／shore_runtime.go与直接测试。 |
+| 下一步 | 首段已合入8db055a／7b95c82；沿用两WT完成参数正文延迟复制与来源目录复用，再集中正常实图对照。保完整逻辑摘要字流、同次帧与旧根隔离；不重复前三批无关集合。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 固定候选头由逐对象分配改连续正文，live/free共用反向分区目录，可少分配与复制；每Doc不变身份索引复用可减约2MiB/帧。收益须组合实测，不能仅凭采样字节承诺FPS。 |
-| 最近验证 | 新20.21秒CPU／分配窗口169呈现帧，诊断8.388 FPS；快照仅0.34ms，帧总约116ms。正常基线与完整实图闭环仍见XFSJ顶部，未重跑旧验证。 |
+| 最近验证 | 首段A十一父／五子、C三父定向CPU通过；根7b95c82组合四父通过，日志combined4-r0.jsonl。尚未构建本批正式EXE；新剖析与两个节点观察只作选题依据，不能冒正常性能。 |
 
 ## 综合性能第四批实施合同（2026-11-07）
 
@@ -29,6 +29,13 @@ A实施：
 - 首写只复制粒子与槽目录两个backing，旧根／兄弟／重克隆仍隔离；不原地改旧冻结快照，不池化跨帧正文。Snapshot完整摘要按逻辑free的原底→顶顺序输出，字流仍与旧实现相同；render快照不变。私有布局测试机械适配，不能改出生/死亡/历史expected来凑通过。
 
 C实施：每effectDocument缓存冻结的ordinaryResultIndex（ObjectID→槽、槽的asset/source），帧只新建scalar/node两个结果指针列；不把整个scalarObjects或hint银行挂进只读视图。索引正文发布后不改，旧帧强引用保活。冷建从nil开始，作者目录／来源实际变更提交时失效；帧推进只换结果不失效，暖恢复按同Doc同资源合同复用或重建。不要每帧遍历比较整目录来证明缓存有效，不加generation账本；利用现有作者提交入口，失败不得提前改活索引。
+
+同批后半段继续两个已定位复制点，不另起性能基线：
+
+- A把emitter的参数／轨道hint／随机／矩阵／累计值／池切片头放入私有状态正文，身份与flags仍是候选独占小头。WarmClone只复制小头并标记共享；globalStep仅清0x40／0x80时不复制正文。某个真实写入口首次发现共享正文时，可一次连续复制该候选的状态头并重绑全部emitter，避免退回逐对象堆分配；其后本候选参数写不再复制。粒子和槽backing仍沿既有首写分离。标记必须落在真实emitter头，不能依赖BeginStep临时浅拷贝系统中的布尔量；旧根、兄弟、重克隆、混合RIBB发布、退休与失败候选的隔离照旧。只在实际参数／hint／world／随机／池写边界分离，不改flags清理、逻辑摘要、出生顺序或公开接口。
+- C把ordinaryResultIndex扩成稳定ObjectID槽及每源只读元数据目录：每实例只存小来源索引，每源保存asset/source、node/scalar定义、标量完整定义key、node域和RIBB资格。普通node/scalar准备按同一稳定槽序读取，省去逐帧重建ID列表和逐实例查找／复制ModelAsset。保现有clock来源和fullKey检查，不持有整个ModelAsset或可写scalarObjects根。索引未建时在当前帧局部创建候选，交两种准备与冻结使用；只有完整帧接纳才写入d.ordinaryIndex，作者成功提交仍失效，不为缓存添加代次账本或每帧全目录比对。
+
+选题观察：node-census-r3记录动态普通模型95573个总槽、88324个实际需要槽，压紧矩阵仅少约7.6%，暂缓而非判无效。node-change-r4在7b95c82、热身10秒后观察32帧，110004／211776实例结果BodyKey未变，按实际需要节点加权为1079193／2826368（约38.2%）；这是后续输入不变复用的线索，本批不顺带实现。两个overlay只观察，未进入产品或正常FPS对比。
 
 预算与验收：沿用本批tmp/perf-20261107证据根，新增两WT perf-pre2-pool／perf-ordinary-index，临时证据仍2GiB；原审计helper沿用。各代理只跑最小直接CPU，性能/产品根执行；根正常EXE与上一正式来源同图、同默认机位、相同编辑/保存/冷开及镜头返回。前轮零字节.extract.lock已被自动策略拒绝删除，不重复尝试。
 
