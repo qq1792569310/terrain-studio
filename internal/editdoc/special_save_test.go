@@ -107,7 +107,7 @@ func TestR9SpecialArchiveSaveAndReopen(t *testing.T) {
 	d.saver = savedFunction
 	output := filepath.Join(dir, "saved.w3x")
 	receipt, e := d.SaveAs(output)
-	if e != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.w3e", "war3map.wpm"}) || d.State().Dirty || d.State().DerivedDirty || r8PeekRandom(t, options.Random) != randomBefore {
+	if e != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.w3e"}) || d.State().Dirty || d.State().DerivedDirty || r8PeekRandom(t, options.Random) != randomBefore {
 		t.Fatalf("特殊高度写集/checkpoint/RNG不符：%+v %v", receipt, e)
 	}
 	saved, e := os.ReadFile(output)

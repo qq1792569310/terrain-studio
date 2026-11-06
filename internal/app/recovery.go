@@ -457,6 +457,14 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 			return 0, err
 		}
 	}
+	// 整笔待交delta各自独立、不与尾/退休集重叠，直接累计而不占36项去重目录。
+	for _, delta := range c.strokePending {
+		body, e := terrainDeltaOwned(delta)
+		if e != nil {
+			return 0, e
+		}
+		parts = append(parts, terrainMemoryPart{1, body}, terrainMemoryPart{1, delta.Terrain.Info().RetainedBytes})
+	}
 	catalogHeld, err := c.terrainHeldCatalogBytesLocked(roots)
 	if err != nil {
 		return 0, err
@@ -928,6 +936,10 @@ func (c *Controller) queueRenderDelta(job string, generation uint64, delta *edit
 		c.renderBlocked = true
 	}
 	entry := renderTailEntry{job: job, generation: generation, delta: delta}
+	// 整笔待交delta同锁移入尾，不在两处重计。
+	if len(c.strokePending) != 0 && c.strokePending[0] == delta {
+		c.strokePending = c.strokePending[1:]
+	}
 	if delta.Terrain != nil {
 		info := delta.Terrain.Info()
 		entry.beforeOrder, entry.afterOrder = info.BeforeOrder, info.AfterOrder

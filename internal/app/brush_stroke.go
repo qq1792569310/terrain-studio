@@ -152,8 +152,14 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 		})
 		return
 	}
+	dropPending := func() {
+		c.mu.Lock()
+		c.strokePending = nil
+		c.mu.Unlock()
+	}
 	abort := func(err error) {
 		err = errors.Join(err, doc.AbortBrushStroke())
+		dropPending()
 		c.releaseRenderReservation()
 		c.fail(item.job, err)
 	}
@@ -171,7 +177,9 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 		abort(err)
 		return
 	}
+	// 预分配保证各delta地址稳定：待交项登记后即计入地形实例预算，后续stamp准入照此基线。
 	deltas := make([]editdoc.ChangeSet, 0, len(stroke.Points))
+	var pending []int
 	for n, point := range stroke.Points {
 		v, _, err := step(Command{Action: "brush.stamp", BrushStamp: &editdoc.BrushStamp{StrokeID: id, Sequence: uint64(n + 1), World: point.World, Shift: point.Shift}})
 		if err != nil {
@@ -179,6 +187,12 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 			return
 		}
 		deltas = append(deltas, v.Change)
+		if terrainNeedsRender(v.Change) {
+			pending = append(pending, n)
+			c.mu.Lock()
+			c.strokePending = append(c.strokePending, &deltas[n])
+			c.mu.Unlock()
+		}
 	}
 	end, committed, err := step(Command{Action: "brush.end", BrushEnd: &editdoc.BrushEnd{StrokeID: id, LastSequence: uint64(len(stroke.Points))}})
 	if !committed {
@@ -188,17 +202,12 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 	postCommitErr := err
 	receipt, err := doc.CommitBrushStroke(meta, end)
 	if err != nil {
+		dropPending()
 		c.releaseRenderReservation()
 		c.fail(item.job, err)
 		return
 	}
 	merged := mergeStrokeDeltas(receipt.Change, deltas)
-	var pending []int
-	for n := range deltas {
-		if terrainNeedsRender(deltas[n]) {
-			pending = append(pending, n)
-		}
-	}
 	var jobCredit *terrainWorkspaceCredit
 	copyDelta := deltaSize(merged) <= 256
 	if copyDelta && deltaSize(merged) != 0 && prepared.RampReady() {
@@ -249,6 +258,8 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 	}
 	c.mu.Lock()
 	c.strokeFeeding = false
+	// 补交中断时未入尾的delta随本函数返回而释放，不再留账。
+	c.strokePending = nil
 	if err := c.refreshTerrainDocumentLocked(); err != nil {
 		c.renderBlocked = true
 	}

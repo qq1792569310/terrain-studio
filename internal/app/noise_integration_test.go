@@ -142,16 +142,19 @@ func TestR12ControllerNoiseBackpressureAndRecoveryKeepAuthorState(t *testing.T) 
 	first := r11Maintain(t, p, d, "noise-initial", 1)
 	r11Publish(t, p, first)
 	c, start := r12NoiseController(t, p, d)
-	if _, err = d.BeginBrush(editdoc.Meta{CommandID: "noise-b", ExpectedRevision: 1}, editdoc.BrushBegin{StrokeID: "noise", Tool: editdoc.BrushNoise, RulesID: p.Rules.ID, Size: 2, Shape: editdoc.BrushSquare}); err != nil {
+	start()
+	// 历史预算政策须在任何笔画前绑定（同产品Open）；笔画经唯一队列开始，不在Doc上直接Begin。
+	begin, err := c.Submit(Command{ID: "noise-b", DocID: "doc", ExpectedRevision: 1, Action: "brush.begin", BrushBegin: &editdoc.BrushBegin{StrokeID: "noise", Tool: editdoc.BrushNoise, RulesID: p.Rules.ID, Size: 2, Shape: editdoc.BrushSquare}})
+	if err != nil {
 		t.Fatal(err)
 	}
+	r12NoiseJob(t, c, begin.ID)
 	for n := 0; n < maxRenderTail; n++ {
 		if err = c.reserveRenderSlot(c.ctx, "doc", 1); err != nil {
 			t.Fatal(err)
 		}
 	}
 	before := d.State()
-	start()
 	stamp, err := c.Submit(Command{ID: "noise-s", DocID: "doc", ExpectedRevision: 1, Action: "brush.stamp", BrushStamp: &editdoc.BrushStamp{StrokeID: "noise", Sequence: 1, World: [2]float64{-512, -512}}})
 	if err != nil {
 		t.Fatal(err)

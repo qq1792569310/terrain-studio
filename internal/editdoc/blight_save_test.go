@@ -98,16 +98,15 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 		if got, err := d.ReadPathing(3, [4]int{0, 0, 23, 23}); err != nil || !bytes.Equal(got.Cells, r8ExpectedWPM(24, 24, 3, 3, false)[16:]) {
 			t.Fatal("clear后完整576格不是40", err)
 		}
-		// 派生回到打开基线，原WPM全0字节原样保留。
-		want := r2WPM(24, 24, make([]byte, 576))
+		// 派生回到打开基线，WPM与原包逐字节相同，保存不写该成员。
 		if d.State().Dirty || d.State().DerivedDirty || d.State().CanUndo || d.originalDiff != 0 {
 			t.Fatal("作者净0后仍报dirty")
 		}
 		state := d.State()
 		failure := errors.New("首份WPM发布失败")
 		d.saver = func(_, _ string, writes map[string][]byte, _ mpq.SaveChecks, _ mpq.Logf) error {
-			if len(writes) != 1 || !bytes.Equal(writes["war3map.wpm"], want) {
-				t.Fatal("作者净0未保留原WPM字节或错误写W3E/DOO")
+			if len(writes) != 0 {
+				t.Fatal("作者净0写了与原包相同的成员", len(writes))
 			}
 			return failure
 		}
@@ -120,10 +119,10 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 				return err
 			}
 			saved = writes
-			*checks.PublishedSHA256 = fmt.Sprintf("%x", sha256.Sum256(want))
+			*checks.PublishedSHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte("v14")))
 			return nil
 		}
-		if receipt, err := d.SaveAs(filepath.Join(dir, "success.w3x")); err != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.wpm"}) || len(saved) != 1 || !bytes.Equal(saved["war3map.wpm"], want) || d.State().Dirty || d.State().DerivedDirty || !d.State().PathingTouched {
+		if receipt, err := d.SaveAs(filepath.Join(dir, "success.w3x")); err != nil || len(receipt.WrittenMembers) != 0 || len(saved) != 0 || d.State().Dirty || d.State().DerivedDirty || !d.State().PathingTouched {
 			t.Fatal("完整WPM成功checkpoint不符", err)
 		}
 	})
