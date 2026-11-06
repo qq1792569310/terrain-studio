@@ -332,7 +332,7 @@ func r9CheckRealPositions(t *testing.T) {
 	stamp := p.Cliffs.State.Info().GroundStamp
 	next := stamp
 	next.Revision++
-	patch, err := cliff.HeightUpdate(p.Cliffs.State, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: 17, Height: 17, Points: p.Scene.Terrain.Points, Patch: map[uint32][7]byte{180: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: 180, Before: before, After: after}}, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	patch, err := cliff.HeightUpdate(p.Cliffs.State, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: 17, Height: 17, Points: p.Scene.Terrain.Points, Patch: map[uint32][7]byte{180: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: 180, Before: before, After: after}}, Limits: cliff.Limits{}})
 	if err != nil {
 		t.Fatal(err)
 	}

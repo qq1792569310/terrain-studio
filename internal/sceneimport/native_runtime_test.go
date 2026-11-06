@@ -40,7 +40,7 @@ func TestR14SceneImportNativeRequiredFieldsAndDormantResources(t *testing.T) {
 	}
 	unknown := record
 	unknown.KnownMask[0] &^= 0x3fff
-	patch, err := old.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: record, After: unknown}}, water.NativePointLimits{MaxOwnedBytes: 32 << 20, MaxWorkSteps: 100})
+	patch, err := old.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: record, After: unknown}}, water.NativePointLimits{MaxWorkSteps: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestR14SceneImportNativeRequiredFieldsAndDormantResources(t *testing.T) {
 		}
 		after := r
 		after.KnownMask[3] &^= 0x10
-		bad, e := patch.Next.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: r, After: after}}, water.NativePointLimits{MaxOwnedBytes: 32 << 20, MaxWorkSteps: 100})
+		bad, e := patch.Next.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: r, After: after}}, water.NativePointLimits{MaxWorkSteps: 100})
 		if e != nil {
 			t.Fatal(e)
 		}

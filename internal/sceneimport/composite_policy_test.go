@@ -34,7 +34,7 @@ func r25SceneCompositeFixture(t *testing.T, policy func(*Prepared, editdoc.Terra
 		column := len(row) + 2
 		files[`terrainart\water.slk`] = []byte(body + fmt.Sprintf("C;X%d;Y1;K\"impassable\"\nC;X%d;Y2;K\"0\"\nE\n", column, column))
 		files[`ui\miscdata.txt`] = append(files[`ui\miscdata.txt`], []byte("\n[Water]\nMinDepth=0\nMaxDepth=128\nDeepLevel=64\n")...)
-		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(r10TerrainBody(p)), Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: p.Terrain.CenterX, CenterY: p.Terrain.CenterY, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(r10TerrainBody(p)), Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: p.Terrain.CenterX, CenterY: p.Terrain.CenterY, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 		if err != nil {
 			t.Fatal(err)
 		}
