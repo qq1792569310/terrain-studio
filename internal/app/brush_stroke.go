@@ -42,7 +42,8 @@ func (c *Controller) brushStrokeStep(item work, sub Command, doc *editdoc.Docume
 	meta := editdoc.Meta{CommandID: sub.ID, ExpectedRevision: sub.ExpectedRevision}
 	var receipt editdoc.BrushReceipt
 	var err error
-	for attempt := 0; attempt < 3; attempt++ {
+	admissionStart := time.Now()
+	for attempt := 0; ; attempt++ {
 		item.command = sub
 		if err = cloneBrushCommand(&item.command); err != nil {
 			return receipt, false, err
@@ -87,7 +88,7 @@ func (c *Controller) brushStrokeStep(item work, sub Command, doc *editdoc.Docume
 			return receipt, true, cleanupErr
 		}
 		err = historyAttemptError(err, cleanupErr)
-		if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && attempt < 2 {
+		if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && time.Since(admissionStart) < historyAdmissionWait {
 			if err = waitHistoryRetry(item.ctx, attempt); err != nil {
 				return receipt, false, err
 			}
@@ -95,7 +96,6 @@ func (c *Controller) brushStrokeStep(item work, sub Command, doc *editdoc.Docume
 		}
 		return receipt, false, err
 	}
-	return receipt, false, err
 }
 
 // 同原brush.begin：借短锁下的不可变资源视图做水/坡道前缀准备。

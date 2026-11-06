@@ -123,7 +123,8 @@ func r24StartHistoryWorker(t *testing.T, c *Controller) {
 
 func r24AwaitJob(t *testing.T, c *Controller, id string) Job {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	// 准入忙时宿主最多等historyAdmissionWait再报失败。
+	deadline := time.Now().Add(historyAdmissionWait + 5*time.Second)
 	for time.Now().Before(deadline) {
 		job, ok := c.Job(id)
 		if ok && job.Status != "queued" && job.Status != "running" {
@@ -374,10 +375,12 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 		r24CheckActualSettlement(t, c, d)
 	})
 
-	t.Run("End三次耗尽保已提交stroke且同ID可重试", func(t *testing.T) {
+	t.Run("End等满准入时限仍忙则失败，保已提交stroke且同ID可重试", func(t *testing.T) {
 		var c *Controller
 		var d *editdoc.Document
 		var ends, stamps, badSlots atomic.Int32
+		var persist atomic.Bool
+		persist.Store(true)
 		readers := make(chan struct{}, 4)
 		c, d, p, _ := r24HistoryController(t, false, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
 			if q.CommandID == "r24-stroke-stamp" && q.Ordinal == 1 {
@@ -391,8 +394,14 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 					return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 				}
 			}
-			if q.CommandID == "r24-end-retry" && q.Ordinal == 1 && ends.Add(1) <= 3 {
-				return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
+			if q.CommandID == "r24-end-retry" && q.Ordinal == 1 {
+				// 前三次走真实锁反转，之后持续忙到宿主时限用尽。
+				if ends.Add(1) <= 3 {
+					return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
+				}
+				if persist.Load() {
+					return editdoc.ErrHistoryAdmissionBusy
+				}
 			}
 			return actual()
 		})
@@ -409,10 +418,14 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 		beforeTail := len(c.renderTail)
 		c.mu.RUnlock()
 		cmd := Command{ID: "r24-end-retry", Action: "brush.end", DocID: before.DocID, ExpectedRevision: before.Revision, BrushEnd: &editdoc.BrushEnd{StrokeID: "r24-stroke", LastSequence: 1}}
+		started := time.Now()
 		failed := r24Submit(t, c, cmd)
-		if failed.Status != "failed" || ends.Load() != 3 || d.State() != beforeState || r24Snapshot(t, d) != before || !failed.AuthorCommittedUTC.IsZero() {
-			t.Fatal("End耗尽损坏已发表笔画/lease/memo", failed, ends.Load())
+		waited := time.Since(started)
+		if failed.Status != "failed" || ends.Load() <= 3 || waited < historyAdmissionWait || d.State() != beforeState || r24Snapshot(t, d) != before || !failed.AuthorCommittedUTC.IsZero() {
+			t.Fatal("End等满准入时限后损坏已发表笔画/lease/memo", failed, ends.Load(), waited)
 		}
+		failedEnds := ends.Load()
+		persist.Store(false)
 		for i := 0; i < 4; i++ {
 			select {
 			case <-readers:
@@ -421,7 +434,7 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 			}
 		}
 		completed := r24Submit(t, c, cmd)
-		if completed.Status == "failed" || completed.Replayed || d.State().ActiveStrokeID != "" || ends.Load() != 4 || r24Snapshot(t, d).HistoryTransferLeaseBytes != 0 {
+		if completed.Status == "failed" || completed.Replayed || d.State().ActiveStrokeID != "" || ends.Load() != failedEnds+1 || r24Snapshot(t, d).HistoryTransferLeaseBytes != 0 {
 			t.Fatal("原失败ID不能合法结束原stroke或重复记历史", completed, ends.Load())
 		}
 		c.mu.RLock()
