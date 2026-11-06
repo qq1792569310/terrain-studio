@@ -12,7 +12,7 @@
 | 基线提交 | 第三批接续8cbc81a产品；文档维护不替换EXE构建来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本记录维护。 |
 | 本批白名单 | B：mdx pre2_snapshot.go及定向测试，新增按模型选择的渲染投影入口；C：app effect_frame.go／scalar_runtime.go／playback.go、render doodad_visibility.go／pre2_derived.go及直接受影响测试，消费既有普通对象声明盒结果。 |
-| 下一步 | 两路独立WT实施，root源审、串行集成和集中实际地图验收；补切换视角返回及暖恢复，确认屏外效果没有重启。 |
+| 下一步 | 两路已源审串合，两个WT已清理；构建正式EXE并集中实图验收，新增切换机位返回及完整运行态观察。 |
 | 禁做项 | 不停屏外模拟，不改节点、PRE2随机／步进／RIBB／附件／事件／灯的更新；不恢复1:1或内存准入，不做大矩阵、GUI编辑、游戏脚本。原图、config、FW/libs、用户文件及旧暂停WT保持；不push/tag或改历史。 |
 | 待证假设 | 前两批后仍给大量不提交的普通模型复制Live并建draw；按相同声明盒结果只投影实际消费者，能减少帧分配与准备工作。未知收益不预填，不假定GPU瓶颈。 |
 | 最近验证 | 8cbc81a正式正常EXE西方世界三类编辑／历史、recover、三成员保存审计、新PID冷开逐点相同均通过；两个机位未见明显差异。CPU保各分支及b469648组合来源，未跑全仓或独立GPU矩阵。 |
@@ -25,6 +25,8 @@
 - C把renderer当前普通DOO声明盒的culled集合传给`publishEffectsForScope`（新参数置于scopeReady后，既有非renderer调用传nil）；普通drawModels只保未剔除对象，所有derived／shore／附件／PREM提交集合保持。仅存在普通剔除集时改用B选择入口；重送按同相机同作者bundle的已选drawModels再次冻结，不重新推进。renderer `appendObjectPRE2`对当前f.culled在要求提交目录前直接跳过；正常可见对象仍验证同源同代，完整stamp与旧flight/lease门保持。nil或无普通剔除时可以保原全render入口，不引入模式开关或复杂缓存。
 - 选择只作用于render快照：所有普通模型仍照常节点／标量准备与PublishParams，globalStep、retired回收、RIBB与独立灯／事件／子实例不裁。相机移回时取得完整持续演化的最新粒子；不能通过暂停、清空或重建屏外系统提速。
 - Render.PRE2快照／Collected计数随实际冻结集合变化，不冒全系统运行规模；完整Runtime计数保持原域。选择变化自然进入同render摘要字流；不改作者数据、保存成员或HTTP字段形状。
+
+第三批代码已合入：B aea2b29e→cb28a33，C b2c19d4合入后续主线；两个WT清理，分支保留。B选择入口三父通过；含B接口的C分支app五父／render五父分来源通过，日志 `pre2-selection-direct-r0.log` 与 `pre2-scope-{app,render}-r*.log`。首轮render夹具仍把已剔对象列入可信提交集，与新合同冲突；只改夹具目录和统计，不放宽finish消费者门。另新增公开查询在实际未Open状态出现scene空指针，已按空场景返回nil集合修复，保原publish错误路径；该失败原件保留且定向复验通过。未跑整包，根不重复同一CPU集合，正式实图尚待。
 
 两WT `tmp/wt/perf-pre2-selection`（B沿用）与`perf-pre2-scope`（C具体跨app/render接线），不交叉文件；B接口先合入，再供C编译。根已确认该接口及白名单，无需另行审批。根继续复用同一正常实图脚本，追加默认→另一机位→返回的可画粒子和完整Runtime观察；保存冷开仍同进程流程。不为旧统计数保持而建立屏外伪draw，不新增防御或预算体系。
 
