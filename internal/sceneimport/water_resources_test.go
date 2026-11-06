@@ -283,7 +283,7 @@ func TestR5SceneImportWaterRulesOriginsCatalogAndUnsafeDomains(t *testing.T) {
 			t.Fatal("无防御数值域被默认", input)
 		}
 	}
-	for _, entry := range [][2]string{{"texrate", "0"}, {"cells", "0"}, {"numtex", "-1"}, {"numtex", "2147483647"}, {"smin_r", "256"}, {"minx", "300"}} {
+	for _, entry := range [][2]string{{"texrate", "0"}, {"cells", "0"}, {"numtex", "0"}, {"numtex", "-1"}, {"numtex", "2147483648"}, {"smin_r", "256"}, {"minx", "300"}} {
 		row := r5WaterRow()
 		row[entry[0]] = entry[1]
 		files = r5WaterFiles()
@@ -294,6 +294,39 @@ func TestR5SceneImportWaterRulesOriginsCatalogAndUnsafeDomains(t *testing.T) {
 		}
 	}
 }
+
+// 最大合法帧数只测字段解析；完整资源准备沿下面513槽夹具，不物化二十亿个声明槽。
+func TestWaterTextureCountInt32Boundary(t *testing.T) {
+	for _, tc := range []struct {
+		raw string
+		bad bool
+	}{{"2147483647", false}, {"2147483648", true}} {
+		t.Run(tc.raw, func(t *testing.T) {
+			row := r5WaterRow()
+			row["numtex"] = tc.raw
+			i, _ := r5WaterImporter(resourceMap{`terrainart\water.slk`: r5WaterSLK(map[string]map[string]string{"YSha": row}, "")})
+			table, err := i.table(`TerrainArt\Water.slk`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fields []WaterFieldSource
+			reader := waterRowReader{table: table, row: table.Row("YSha"), id: "YSha", source: i.source(`TerrainArt\Water.slk`), fields: &fields}
+			count, err := reader.integer("numTex")
+			if len(fields) != 1 || fields[0].Raw != tc.raw || fields[0].Field != "numtex" || fields[0].Source != "map" || fields[0].SHA256 == "" {
+				t.Fatal("帧数字段解析丢失真实原值或来源", fields)
+			}
+			if tc.bad {
+				var invalid *WaterResourceError
+				if !errors.As(err, &invalid) || invalid.Field.State != "invalid-value" {
+					t.Fatal("int32溢出未保字段错误", err)
+				}
+			} else if err != nil || count != 2147483647 || fields[0].State != "present" {
+				t.Fatal("合法int32最大值被当作字节额度拒绝", count, err)
+			}
+		})
+	}
+}
+
 func TestR5SceneImportWaterHeightGateKeepsActualUnsupportedConsumers(t *testing.T) {
 	seed := editdoc.SceneSeed{DocID: "doc", Revision: 1, Terrain: editdoc.TerrainSeed{Width: 13, Height: 13, Points: make([]byte, 13*13*7), GroundIDs: [][4]byte{{'A', 'A', 'A', 'A'}}}}
 	for n := 0; n < 13*13; n++ {
@@ -332,9 +365,15 @@ func TestR5SceneImportWaterDeclared513SlotsRemainWhole(t *testing.T) {
 	if len(frames) != 513 || len(p.Water.Manifest.Frames) != 513 || p.Water.Manifest.FallbackSlots != 511 || p.Water.Manifest.Frames[512].Requested != `Water\Frame512` {
 		t.Fatal("完整N被512查看器旧上限截断", len(frames), p.Water.Manifest.FallbackSlots)
 	}
+	if len(i.textures) != 3 {
+		t.Fatal("两个真实纹理与同内容NULL常量未按物理身份去重", len(i.textures))
+	}
 	for n, frame := range p.Water.Manifest.Frames {
 		if frame.Index != n || frame.Requested != fmt.Sprintf(`Water\Frame%02d`, n) {
 			t.Fatal("声明序或十进制槽名被压缩", n, frame)
+		}
+		if n >= 2 && (frames[n].Profile != render.WaterSlotNullFallbackV2 || frames[n].Texture != frames[2].Texture || len(frame.Attempts) != 2 || frame.Attempts[0].Stage != "missing" || frame.Attempts[1].Stage != "missing") {
+			t.Fatal("逐槽缺失事实或共享常量纹理身份不符", n, frame)
 		}
 	}
 }
