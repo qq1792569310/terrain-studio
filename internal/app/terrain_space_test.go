@@ -57,7 +57,7 @@ func r6AppPrepared(t *testing.T, w, h int, origin [2]float32) *sceneimport.Prepa
 	surfaceBytes := nodes*80 + cells*8 + 128
 	catalogBytes := surfaceBytes + 64 + 256
 	key := render.AssetKey{91}
-	p.Cliffs = &sceneimport.PreparedCliffs{CatalogHash: key, State: state, Ground: ground, CatalogBytes: catalogBytes, SurfaceIndexBytes: surfaceBytes, SurfaceNodeCapacity: uint32(nodes)}
+	p.Cliffs = &sceneimport.PreparedCliffs{CatalogHash: key, State: state, Ground: ground, SurfaceNodeCapacity: uint32(nodes)}
 	p.Scene.Cliffs = &render.CliffSource{Key: key, State: state, Ground: ground, ColdCatalogBytes: catalogBytes, Profile: render.DefaultCliffProfile(), RuntimeGround: append([]render.GroundTexture(nil), p.Scene.Ground...), RuntimeGroundObjects: []cliff.TextureObjectKey{{2}}}
 	return p
 }

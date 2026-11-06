@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"testing"
 	"time"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -249,110 +248,6 @@ func TestR25ControllerCompositeCloneGrantAndAtomicHistory(t *testing.T) {
 }
 
 func TestR25ControllerCompositeRecoveryOwnerWindowAndBudget(t *testing.T) {
-	t.Run("36holder真实身份与独立正文目录", func(t *testing.T) {
-		var directory terrainPlanAccountingWorkspace
-		if terrainPlanHolderLimit != maxRenderTail*(len(terrainBudgetLedger{}.work)+1) {
-			t.Fatal("holder上界不再覆盖八阶段各四条和现尾四条")
-		}
-		if terrainPlanHolderLimit != 36 {
-			t.Fatal("holder固定目录上界必须为36")
-		}
-		wantSize := uint64(2*36)*uint64(unsafe.Sizeof(uintptr(0))) + 2*uint64(unsafe.Sizeof(int(0)))
-		if uint64(unsafe.Sizeof(directory)) != wantSize || unsafe.Sizeof(uintptr(0)) == 8 && wantSize != 592 {
-			t.Fatal("固定目录未按真实ABI计量", unsafe.Sizeof(directory), wantSize)
-		}
-		for n := 0; n < 36; n++ {
-			if fresh, err := directory.addPlan(new(editdoc.TerrainPlan)); err != nil || !fresh {
-				t.Fatal(n, err)
-			}
-			if fresh, err := directory.addDelta(new(editdoc.ChangeSet)); err != nil || !fresh {
-				t.Fatal(n, err)
-			}
-		}
-		if _, err := directory.addPlan(new(editdoc.TerrainPlan)); !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("第37个Plan没有拒绝", err)
-		}
-		if _, err := directory.addDelta(new(editdoc.ChangeSet)); !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("第37份正文没有拒绝", err)
-		}
-		directory.clear()
-		if directory != (terrainPlanAccountingWorkspace{}) {
-			t.Fatal("清理仍保有正文强引用")
-		}
-		p, d := r14WaterAppFixture(t)
-		delta := r25DirectComposite(t, p, d, "r25-cost", &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampNothing}}, [2]float64{0, 0})
-		c := &Controller{prepared: p, doc: d, jobs: map[string]Job{}}
-		c.terrainBudget.baseRoot = terrainPreparedRoot(p)
-		base, err := c.terrainInstanceBytesLocked(0, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		c.renderTail = []renderTailEntry{{delta: &delta}}
-		one, err := c.terrainInstanceBytesLocked(0, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, err := terrainDeltaOwned(&delta)
-		if err != nil || one-base != body+delta.Terrain.Info().RetainedBytes {
-			t.Fatal("首Plan-R或其真实正文漏账", one, base, body, err)
-		}
-		for n := range c.terrainBudget.work {
-			credit := &terrainWorkspaceCredit{retiredN: 4}
-			for j := range credit.retired {
-				credit.retired[j].delta = &delta
-			}
-			c.terrainBudget.work[n] = credit
-		}
-		c.renderTail = []renderTailEntry{{delta: &delta}, {delta: &delta}, {delta: &delta}, {delta: &delta}}
-		shared, err := c.terrainInstanceBytesLocked(0, 0)
-		if err != nil || shared != one {
-			t.Fatal("同Plan与同正文跨retired/tail重复计费", shared, one, err)
-		}
-		copyDelta := delta
-		copyDelta.Points = append([]editdoc.TerrainPointChange(nil), delta.Points...)
-		c.terrainBudget.work[0].retired[0].delta = &copyDelta
-		copyBytes, err := terrainDeltaOwned(&copyDelta)
-		if err != nil {
-			t.Fatal(err)
-		}
-		separate, err := c.terrainInstanceBytesLocked(0, 0)
-		if err != nil || separate != one+copyBytes {
-			t.Fatal("相同Plan下独立公开正文被错误去重", separate, one, copyBytes, err)
-		}
-		without, err := terrainPreparedResident(p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		with, err := terrainPreparedResident(p, true)
-		if err != nil || with-without != wantSize {
-			t.Fatal("唯一Controller固定目录没有另计C账", with, without, wantSize, err)
-		}
-		for _, bad := range []struct {
-			name     string
-			reserved int
-			mutate   func()
-		}{
-			{"负槽", -1, func() {}}, {"多槽", 5, func() {}}, {"retired越界", 0, func() { c.terrainBudget.work[0].retiredN = 5 }},
-		} {
-			t.Run(bad.name, func(t *testing.T) {
-				bad.mutate()
-				c.terrainBudget.accounting.plans[0] = delta.Terrain
-				c.terrainBudget.accounting.planN = 1
-				if _, err := c.terrainInstanceBytesLocked(bad.reserved, 0); err == nil {
-					t.Fatal("非法边界通过")
-				}
-				if c.terrainBudget.accounting != (terrainPlanAccountingWorkspace{}) {
-					t.Fatal("错误return延寿Plan/正文")
-				}
-			})
-		}
-		c.prepared = nil
-		c.terrainBudget.accounting.deltas[0] = &delta
-		c.terrainBudget.accounting.deltaN = 1
-		if _, err := c.terrainInstanceBytesLocked(0, 0); err != nil || c.terrainBudget.accounting != (terrainPlanAccountingWorkspace{}) {
-			t.Fatal("无prepared早退未清引用", err)
-		}
-	})
 
 	t.Run("真实三CP四外层尾保M与逻辑P来源", func(t *testing.T) {
 		p, d := r14WaterAppFixture(t)
@@ -438,8 +333,8 @@ func TestR25ControllerCompositeRecoveryOwnerWindowAndBudget(t *testing.T) {
 		if err = prepareRenderRecovery(p, r10Clone(fresh), p.Scene.Revision, shadow, tail[:3], last); err == nil {
 			t.Fatal("漏最后单Replay仍冒最终Order")
 		}
-		if _, err = terrainRecoveryTailWorkspace(p, append(append([]renderTailEntry(nil), tail...), tail[3])); !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("第五条外层tail不拒绝", err)
+		if err = prepareRenderRecovery(p, r10Clone(fresh), p.Scene.Revision, shadow, append(append([]renderTailEntry(nil), tail...), tail[3]), last); err == nil {
+			t.Fatal("重复外层恢复尾被接纳", err)
 		}
 		bad := r10Clone(fresh)
 		bad.Scene.DocID = "other"

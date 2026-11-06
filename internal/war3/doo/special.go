@@ -37,7 +37,7 @@ func BuildSpecial(entries []SpecialDoodad) ([]byte, error) {
 	}
 	return EncodeSpecialProjection(uint32(len(entries)), func(i uint32) (SpecialDoodad, error) {
 		return entries[i], nil
-	}, uint64(8)+uint64(len(entries))*16)
+	})
 }
 
 // CountSpecial validates the version-0 special terrain doodad tail. Unlike

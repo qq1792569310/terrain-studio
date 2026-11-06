@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
-	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -42,7 +41,7 @@ func r11UnbuiltFixture(sizes ...int) *sceneimport.Prepared {
 	surfaceBytes := nodes*80 + cells*8 + 128
 	catalogBytes := surfaceBytes + 64 + 256
 	key := render.AssetKey{91}
-	p.Cliffs = &sceneimport.PreparedCliffs{CatalogHash: key, CatalogBytes: catalogBytes, SurfaceIndexBytes: surfaceBytes, SurfaceNodeCapacity: uint32(nodes)}
+	p.Cliffs = &sceneimport.PreparedCliffs{CatalogHash: key, SurfaceNodeCapacity: uint32(nodes)}
 	p.Scene.Cliffs = &render.CliffSource{Key: key, ColdCatalogBytes: catalogBytes, Profile: render.DefaultCliffProfile(), RuntimeGround: append([]render.GroundTexture(nil), p.Scene.Ground...), RuntimeGroundObjects: []cliff.TextureObjectKey{{2}}}
 	return p
 }
@@ -245,21 +244,6 @@ func TestR11ControllerRampQueueBridgeAndAcceptedPublication(t *testing.T) {
 			t.Fatal("独立三点/深拷贝错误", point)
 		}
 	}
-	workspace, err := terrainBridgeWorkspace(*e.delta, p)
-	if err != nil || workspace < 2*e.delta.Terrain.Info().ExportBytes {
-		t.Fatal("规范E/真实发布表未在getter前计入", err)
-	}
-	if _, err = c.acquireTerrainWorkspace(cliff.InstanceBudgetBytes); !errors.Is(err, editdoc.ErrHistoryBudget) || p.Cliffs.State != before || len(c.renderTail) != 1 {
-		t.Fatal("超额桥接先构造或截断canonical尾", err)
-	}
-	credit, err := c.acquireTerrainWorkspace(workspace, terrainPreparedRoot(p))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer credit.release()
-	if err = c.retainTerrainPrefix(credit, c.renderTail); err != nil {
-		t.Fatal(err)
-	}
 	converted, err := bridgeDelta(*e.delta, p, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -276,20 +260,9 @@ func TestR11ControllerRampQueueBridgeAndAcceptedPublication(t *testing.T) {
 	if _, err = attachQueuedPlan(converted, tail.binding); err != nil {
 		t.Fatal(err)
 	}
-	second, err := c.acquireTerrainWorkspace(workspace)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer second.release()
 	copy, err := bridgeDelta(*e.delta, p, 1)
 	if err != nil || copy.TerrainPlan != converted.TerrainPlan || copy.TerrainMaterials == converted.TerrainMaterials {
 		t.Fatal("第二并存bundle未自有/借同体Plan", err)
-	}
-	c.mu.Lock()
-	withBoth, err := c.terrainInstanceBytesLocked(0, 0)
-	c.mu.Unlock()
-	if err != nil || withBoth < workspace*2 {
-		t.Fatal("只扣一次E许可重复并存", err)
 	}
 	r11Publish(t, p, *e.delta)
 	if p.Cliffs.State != e.delta.Terrain.AfterSurface() || p.Scene.TerrainMaterials.PaletteKey != p.Cliffs.State.PaletteKey() {
@@ -298,12 +271,11 @@ func TestR11ControllerRampQueueBridgeAndAcceptedPublication(t *testing.T) {
 	c.mu.Lock()
 	c.mirrorRevision = e.delta.Revision
 	c.renderAppliedLocked(*e.delta)
-	if c.terrainBudget.baseRoot.Surface != before || len(c.renderTail) != 0 {
+	if len(c.renderTail) != 0 || c.terrainAcceptedOrder != e.delta.Terrain.Info().AfterOrder {
 		c.mu.Unlock()
-		t.Fatal("出队早于handler最后使用就重基")
+		t.Fatal("接纳没有消费完整渲染前缀")
 	}
 	c.mu.Unlock()
-	c.commitTerrainCredit(credit, p, render.TerrainRecoveryQuote{})
 }
 
 func TestR11ControllerRampPaletteOnlyKeepsExecutedCaches(t *testing.T) {

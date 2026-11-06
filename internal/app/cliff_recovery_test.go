@@ -102,7 +102,7 @@ func TestR6ControllerCliffRecoveryRejectsCatalogOrCheckpointDrift(t *testing.T) 
 	for _, tc := range []struct {
 		name   string
 		change func(*sceneimport.Prepared)
-	}{{"catalog", func(p *sceneimport.Prepared) { p.Cliffs.CatalogHash[0]++ }}, {"ledger", func(p *sceneimport.Prepared) { p.Cliffs.CatalogBytes++ }}, {"source", func(p *sceneimport.Prepared) { p.Scene.DocID = "other" }}, {"modelbase", func(p *sceneimport.Prepared) { p.Scene.ModelRecovery = nil }}} {
+	}{{"catalog", func(p *sceneimport.Prepared) { p.Cliffs.CatalogHash[0]++ }}, {"source", func(p *sceneimport.Prepared) { p.Scene.DocID = "other" }}, {"modelbase", func(p *sceneimport.Prepared) { p.Scene.ModelRecovery = nil }}} {
 		t.Run(tc.name, func(t *testing.T) {
 			bad := r6ClonePrepared(fresh)
 			tc.change(bad)
