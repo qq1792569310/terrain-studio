@@ -247,3 +247,37 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 		t.Fatal("预算未在消费者前拒绝", e, called)
 	}
 }
+
+// 物理0100寻路块信用不足时留待下一笔：已执行块清位，余块保留0100且本笔不再取，下一笔续做。
+func TestScheduledPathingDeferredToNextPass(t *testing.T) {
+	rect := [4]float32{-4096, -4096, 8192, 8192}
+	s, snap, _ := r11ScheduledFixture(t)
+	s = r11ScheduleMaintain(t, s, snap, rect).Next
+	s = r21ScheduleChunk(r21ScheduleChunk(s, 5, 0x0100, true), 6, 0x0100, true)
+	snap.Stamp = s.stamp
+	var done []ChunkID
+	calls := 0
+	p, e := PrepareSchedulePathingConsumed(s, r11ScheduleInput(s, rect), snap, rlimits(), nil, func(step ScheduleExecution) (SchedulePathingResult, error) {
+		calls++
+		if !step.Deferrable {
+			t.Fatal("物理寻路块未标可延后")
+		}
+		if calls > 1 {
+			return SchedulePathingResult{Deferred: true}, nil
+		}
+		done = append(done, step.Chunk)
+		return r21SchedulePathingReference(step)
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	left := ChunkID(5 + 6 - done[0])
+	if calls != 2 || len(p.PathingChunks) != 1 || p.PathingChunks[0] != done[0] || pageGet(p.Next.schedule.chunks, uint32(done[0])).Dirty&0x0100 != 0 || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 == 0 {
+		t.Fatal("延后块被计为已执行、丢0100或未停取后续块", calls, p.PathingChunks)
+	}
+	snap.Stamp = p.Next.stamp
+	p, e = PrepareSchedulePathingConsumed(p.Next, r11ScheduleInput(p.Next, rect), snap, rlimits(), nil, r21SchedulePathingReference)
+	if e != nil || len(p.PathingChunks) != 1 || p.PathingChunks[0] != left || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 != 0 {
+		t.Fatal("下一笔未续做延后块", e, p.PathingChunks)
+	}
+}

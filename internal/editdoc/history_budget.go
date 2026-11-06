@@ -2,6 +2,7 @@ package editdoc
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"slices"
 	"unsafe"
@@ -185,24 +186,34 @@ func (a *historyBudgetAttempt) hold(n uint64) error {
 	}
 	v, e := historyAdd(a.live, n)
 	if e != nil || v > a.quote.WorkspaceCeilingBytes {
-		return ErrHistoryBudget
+		return fmt.Errorf("%w：历史工作区需%d字节，剩%d（上限%d）", ErrHistoryBudget, n, a.quote.WorkspaceCeilingBytes-min(a.live, a.quote.WorkspaceCeilingBytes), a.quote.WorkspaceCeilingBytes)
 	}
 	if v > a.peak {
 		if a.quote.Ordinal >= a.quote.WorkspaceCeilingBytes {
 			return ErrHistoryBudget
 		}
+		// 增长按historyGrowthGrain整档准入：逐点小额hold（整湖床抬升约10万点）不逐次进宿主政策。
+		admitted := v
+		if r := v % historyGrowthGrain; r != 0 && v <= math.MaxUint64-(historyGrowthGrain-r) {
+			admitted = v + historyGrowthGrain - r
+		}
+		admitted = min(admitted, a.quote.WorkspaceCeilingBytes)
 		q := a.quote
-		q.Phase, q.Ordinal, q.HPeakAbsolute = HistoryBudgetGrowth, q.Ordinal+1, v
+		q.Phase, q.Ordinal, q.HPeakAbsolute = HistoryBudgetGrowth, q.Ordinal+1, admitted
 		if p := a.d.historyBudget.policy; p != nil {
 			if e = p(q); e != nil {
 				return e
 			}
 		}
-		a.quote, a.peak = q, v
+		a.quote, a.peak = q, admitted
 	}
 	a.live = v
 	return nil
 }
+
+// historyGrowthGrain：增长准入的档宽；准入峰值最多多报一档。
+const historyGrowthGrain uint64 = 1 << 20
+
 func (a *historyBudgetAttempt) release(n uint64) {
 	if a != nil && a.quote.Mutation != HistoryBudgetEnd {
 		a.live -= min(a.live-a.before.HistoryManagedBytes, n)
