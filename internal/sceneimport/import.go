@@ -114,6 +114,8 @@ type Prepared struct {
 	waterWarmCreated     *bool
 	// R89：按W3E地表序的Terrain.slk footprints列（显式0为false）；FPT地表门用（原76E7D0所用列待原生证）。
 	GroundFootprints []bool
+	// cliffAlias：崖表头缺CliffTypes行的ID→取行替身ID（见cliffRowAlias），由崖表目录构造时登记。
+	cliffAlias map[[4]byte]string
 }
 
 type importer struct {
@@ -463,8 +465,21 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	cliffCold.manifest.GroundRulesID = p.Rules.ID
 	cliffCold.manifest.MaxHeightBits = math.Float32bits(p.Rules.MaxHeight)
 	p.GroundFootprints = make([]bool, len(t.GroundIDs))
+	used := groundIndexUsed(t.Points)
 	for index, id := range t.GroundIDs {
 		row := ground.Row(string(id[:]))
+		if row == nil && (index >= 16 || !used[index]) {
+			// 无点引用的未知表行：不读真实纹理/足迹，槽位用stock0占位（与表外下标同一绘制源）；保存仍写回原表头字节。
+			stock, err := cliffCold.stock(0, true)
+			if err != nil {
+				return nil, err
+			}
+			n := binary.LittleEndian.Uint32(id[:])
+			p.Scene.Terrain.GroundTiles[index] = n
+			p.Scene.Ground[index] = render.GroundTexture{TileID: n, Texture: stock.texture, Columns: 4, SourceMip: stock.sourceMip}
+			cliffCold.baseGroundObjects[index] = stock.object
+			continue
+		}
 		if row == nil {
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}

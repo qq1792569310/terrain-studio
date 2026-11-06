@@ -85,6 +85,10 @@ func (b *cliffBuilder) appendPooledCliffModel(out *cliff.Resources, request clif
 	if uint64(request.CliffTypeIndex) < uint64(len(b.prepared.Terrain.CliffIDs)) {
 		id = b.prepared.Terrain.CliffIDs[request.CliffTypeIndex]
 	}
+	if alias, ok := b.prepared.cliffAlias[id]; ok {
+		// 缺CliffTypes行的表头ID沿替身崖型的已封模型（同cliffRowAlias取行）。
+		copy(id[:], alias)
+	}
 	model, ok := u.pool.Models[cliffUniverseModelKey{id, universePath(request.RequestedPath)}]
 	if !ok || model.Source == nil {
 		return fmt.Errorf("%w：真实Selection请求%s/%s不在已封固定池", editdoc.ErrUnsupported, id, request.RequestedPath)

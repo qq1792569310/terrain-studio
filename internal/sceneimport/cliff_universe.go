@@ -720,6 +720,7 @@ func (i *importer) prewarmSpecialOrdinaryPool(p *Prepared, b *cliffBuilder, heig
 			}
 		}
 	}
+	u.GroundIDs = append(u.GroundIDs, unusedUnknownGround(p.Terrain, u.GroundIDs)...)
 	for _, stock := range []struct {
 		index  uint32
 		ground bool
@@ -966,6 +967,9 @@ func (p *Prepared) CliffChoicesFor(ids [][4]byte, offset, limit int) (uint32, []
 		if f, ok := first[id]; ok {
 			v.FirstPaletteIndex = f
 			v.StoredType = uint8(f) & 15
+			if _, aliased := p.cliffAlias[id]; aliased && v.Selectable {
+				v.Selectable, v.Reason = false, "表头ID不在CliffTypes，仅按首个真实崖型显示"
+			}
 		} else {
 			appendAt := uint32(len(ids))
 			v.ExpectedAppendIndex = &appendAt

@@ -27,6 +27,8 @@ type cliffCatalog struct {
 	table    *slk.Table
 	resource ResourceSource
 	fields   []CliffFieldSource
+	// alias：表头行ID缺CliffTypes行时取行的替身ID（见cliffRowAlias）；字段来源仍记原表头ID。
+	alias map[[4]byte]string
 }
 
 func (c *cliffCatalog) text(index uint32, id cliff.FourCC, key string) (string, error) {
@@ -40,7 +42,11 @@ func (c *cliffCatalog) textValue(index uint32, id cliff.FourCC, key string, empt
 		c.fields = append(c.fields, f)
 		return "", &CliffFieldError{f, reason}
 	}
-	if c.table == nil || c.table.Row(f.ID) == nil {
+	row := f.ID
+	if alias, ok := c.alias[[4]byte(id)]; ok {
+		row = alias
+	}
+	if c.table == nil || c.table.Row(row) == nil {
 		return fail("实际消费行缺失")
 	}
 	f.State = "missing-column"
@@ -48,12 +54,12 @@ func (c *cliffCatalog) textValue(index uint32, id cliff.FourCC, key string, empt
 		return fail("实际消费列未声明")
 	}
 	f.State = "omitted"
-	meta, ok := c.table.Cell(f.ID, key)
+	meta, ok := c.table.Cell(row, key)
 	if !ok {
 		return fail("实际消费单元省略")
 	}
 	f.Cell = meta
-	f.Raw = c.table.Get(f.ID, key)
+	f.Raw = c.table.Get(row, key)
 	f.State = "invalid-type"
 	if meta.MalformedQuote {
 		f.State = "malformed-quote"

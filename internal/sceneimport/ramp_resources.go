@@ -250,7 +250,15 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	palette := append([][4]byte(nil), p.Terrain.GroundIDs...)
 	key := rampPaletteKey(palette)
 	p.Ramp = &PreparedRamp{Universe: universe, Bindings: bindings, Sources: sources, OwnedBytes: storage}
-	p.Scene.TerrainMaterials = &render.TerrainMaterialState{Universe: universe, PaletteKey: key, GroundIDs: palette, Bindings: bindings}
+	known := make([]cliff.FourCC, 0, len(rows))
+	for _, row := range rows {
+		known = append(known, cliff.FourCC(row.ID))
+	}
+	var unbound [][4]byte
+	for _, id := range unusedUnknownGround(p.Terrain, known) {
+		unbound = append(unbound, [4]byte(id))
+	}
+	p.Scene.TerrainMaterials = &render.TerrainMaterialState{Universe: universe, PaletteKey: key, GroundIDs: palette, Bindings: bindings, Unbound: unbound}
 	bindRampPathingRules(p, rows)
 	return nil
 }
