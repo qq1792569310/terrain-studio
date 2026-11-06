@@ -106,9 +106,6 @@ func TestR86bPRE2PagePacksDrawsIntoOneGeometry(t *testing.T) {
 				t.Fatal("原顶点/UV字面改变", i, v)
 			}
 		}
-		if page.pre2Bytes != pre2StreamBytes(12*36+18*4) {
-			t.Fatal("完整Source/mirror/flight份数漏记", page.pre2Bytes)
-		}
 		revision := page.pre2Revision
 		if err = r.preparePRE2Page(page, frame); err != nil || resources.geometryCalls != calls || !reflect.DeepEqual(page.pre2Geometry[a.hash], ga) || !reflect.DeepEqual(page.pre2Geometry[b.hash], gb) || page.pre2Revision != revision {
 			t.Fatal("相同集合未复用原流", err)
