@@ -324,6 +324,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		}
 		e.nodeDomain = input.NodeDomain
 		e.visibilityDomain = input.VisibilityDomain
+		s.detachEmitterState(e)
 		if err = e.publishProperties(input); err != nil {
 			return err
 		}
@@ -342,6 +343,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 
 // 两条发布入口只共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
 func (s *PRE2System) publishNodeRuntime(e *pre2Emitter, world ClassicMatrix48, center [3]float32, delta float32) error {
+	s.detachEmitterState(e)
 	e.world, e.sortCenter = world, center
 	if math.Abs(float64(delta)) < math.Ldexp(1, -22) {
 		e.flags |= 0x80

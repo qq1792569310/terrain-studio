@@ -59,6 +59,8 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	for id, e := range candidate.emitters {
 		emitterRefs[id] = e
 		value := *e
+		state := *e.pre2EmitterState
+		value.pre2EmitterState = &state
 		if e.particles != nil {
 			value.particles = make([]PRE2Particle, len(e.particles), cap(e.particles))
 			copy(value.particles, e.particles)

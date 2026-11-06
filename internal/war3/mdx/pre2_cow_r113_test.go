@@ -79,6 +79,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			t.Fatal("公开输入未得到事前池/slot预期", e.live, free)
 		}
 		oldPool := r113PRE2Pool(e)
+		oldState := e.pre2EmitterState
 		before := r113PRE2Snapshot(t, source)
 		frozen, err := before.BorrowEmitter(0)
 		if err != nil || len(frozen.Live) != 4 {
@@ -94,23 +95,30 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			t.Fatal(err)
 		}
 		if first.emitters[id] == e || second.emitters[id] == e || first.models[key] == source.models[key] ||
-			r113PRE2Pool(first.emitters[id]) != oldPool || r113PRE2Pool(second.emitters[id]) != oldPool {
-			t.Fatal("克隆未保独立可写头与共享两个backing")
+			r113PRE2Pool(first.emitters[id]) != oldPool || r113PRE2Pool(second.emitters[id]) != oldPool ||
+			first.emitters[id].pre2EmitterState != oldState || second.emitters[id].pre2EmitterState != oldState {
+			t.Fatal("克隆未保独立小头、共享参数正文及两个backing")
 		}
-		if err = first.Step(.125); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool {
-			t.Fatal("全局40跳过仍复制或改写了粒子池", err)
+		if err = first.Step(.125); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool || first.emitters[id].pre2EmitterState != oldState {
+			t.Fatal("全局40跳过仍复制了参数正文或改写了粒子池", err)
 		}
 		tiny := r13Publish(1, float32(math.Ldexp(1, -23)))
 		if err = first.PublishParams(key, tiny); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool {
 			t.Fatal("微小delta的头发布仍复制了粒子池", err)
 		}
+		for emitterID, current := range first.emitters {
+			if current.stateShared || current.pre2EmitterState == source.emitters[emitterID].pre2EmitterState {
+				t.Fatal("首次参数写没有一次分离本候选全部状态头", emitterID)
+			}
+		}
+		ownedState := first.emitters[id].pre2EmitterState
 		if err = first.Step(0); err != nil {
 			t.Fatal("Step0有live必须真实进入写门", err)
 		}
 		r113PRE2Detached(t, first.emitters[id], oldPool)
 		firstPool := r113PRE2Pool(first.emitters[id])
-		if err = first.Step(0); err != nil || r113PRE2Pool(first.emitters[id]) != firstPool {
-			t.Fatal("独占池的后续写又复制", err)
+		if err = first.Step(0); err != nil || r113PRE2Pool(first.emitters[id]) != firstPool || first.emitters[id].pre2EmitterState != ownedState {
+			t.Fatal("独占参数正文或池的后续写又复制", err)
 		}
 		r113PRE2Unchanged(t, source, before)
 		r113PRE2Unchanged(t, second, before)
@@ -147,6 +155,31 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			t.Fatal("系统分支写回了旧冻结消费者", err)
 		}
 	})
+	t.Run("empty_step_and_budget_shallow_clone", func(t *testing.T) {
+		source := r13System(t)
+		key := PRE2ModelKey{"doc", 1, 1}
+		r13Construct(t, source, r13PRE2Definition(t, 1, "", "", nil), key)
+		id := source.models[key].emitters[0]
+		oldState := source.emitters[id].pre2EmitterState
+		// 显式预算使BeginStep经系统临时浅拷贝，真实emitter上的共享位仍须约束源根。
+		candidate, err := source.BeginStep(source.stamp, source.options.Budget)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := candidate.emitters[id]
+		e.flags |= 0xc0
+		if err = candidate.globalStepEmitter(e, 0); err != nil || e.flags&0xc0 != 0 || e.pre2EmitterState != oldState {
+			t.Fatal("仅清flags分离了参数正文", err)
+		}
+		if err = candidate.stepEmitter(e, 0); err != nil || e.pre2EmitterState != oldState {
+			t.Fatal("空池仅flags步进分离了参数正文", err)
+		}
+		before := r113PRE2Snapshot(t, candidate)
+		if err = source.PublishParams(key, r13Publish(1, 0)); err != nil || source.emitters[id].pre2EmitterState == oldState || e.pre2EmitterState != oldState {
+			t.Fatal("临时浅拷贝路径未隔离源根的后续参数写", err)
+		}
+		r113PRE2Unchanged(t, candidate, before)
+	})
 	t.Run("real_model_node_publication", func(t *testing.T) {
 		body := r16MixedSource(true)
 		model := r16New(t, r16Compile(t, body))
@@ -158,6 +191,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			id := source.models[key].emitters[0]
 			before := r113PRE2Snapshot(t, source)
 			pool := r113PRE2Pool(source.emitters[id])
+			oldState := source.emitters[id].pre2EmitterState
 			c := r16Candidate(t, model, uint64(serial+1), 1)
 			if err := c.AdvanceAnimation(ModelAnimationInput{AnimationCurrentMS: &tick}); err != nil {
 				t.Fatal(err)
@@ -167,6 +201,9 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			}
 			if len(candidate.emitters[id].live) != (serial+1)*2 {
 				t.Fatal("rate8乘两次.25的事前出生数改变", len(candidate.emitters[id].live))
+			}
+			if candidate.emitters[id].pre2EmitterState == oldState || source.emitters[id].pre2EmitterState != oldState {
+				t.Fatal("混合Ribbon同步参数发布未隔离状态正文")
 			}
 			if serial != 0 {
 				r113PRE2Detached(t, candidate.emitters[id], pool)

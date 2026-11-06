@@ -186,7 +186,7 @@ func TestR13PRE2LocalRandomTableAndAllSixDraws(t *testing.T) {
 			}
 		}
 	}
-	e := &pre2Emitter{random: newPRE2Random(0x18be6784), parameters: pre2Parameters{speed: 2, variation: .25, latitude: 0, life: 2}, world: classicIdentity48(), flags: 0x200}
+	e := &pre2Emitter{pre2EmitterState: &pre2EmitterState{random: newPRE2Random(0x18be6784), parameters: pre2Parameters{speed: 2, variation: .25, latitude: 0, life: 2}, world: classicIdentity48()}, flags: 0x200}
 	before := e.random
 	reference := r13ReferenceRandomNew(before.value)
 	words := [6]uint32{}

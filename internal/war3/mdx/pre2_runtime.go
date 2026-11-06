@@ -11,7 +11,7 @@ type pre2Parameters struct {
 	speed, variation, latitude, longitude, gravity, rate, life, width, length float32
 }
 type pre2Emitter struct {
-	modelTrackCache  [8]int
+	*pre2EmitterState
 	id               uint64
 	definition       *PRE2Definition
 	ordinal          uint32
@@ -20,12 +20,17 @@ type pre2Emitter struct {
 	model            PRE2ModelKey
 	prototype        PRE2PrototypeID
 	flags            uint32
-	random           pre2Random
-	parameters       pre2Parameters
-	accumulator      float32
-	world            ClassicMatrix48
-	sortCenter       [3]float32
-	particles        []PRE2Particle
+	stateShared      bool
+}
+
+type pre2EmitterState struct {
+	modelTrackCache [8]int
+	random          pre2Random
+	parameters      pre2Parameters
+	accumulator     float32
+	world           ClassicMatrix48
+	sortCenter      [3]float32
+	particles       []PRE2Particle
 	// slots前缀为live，后缀依次保存free栈顶到栈底；live只借同一目录。
 	live, slots []uint32
 	poolShared  bool
@@ -163,8 +168,8 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	emitterHeads := make([]pre2Emitter, len(s.emitters))
 	i = 0
 	for id, e := range s.emitters {
-		// 双方都标共享，使旧根后续写入和候选首写遵守同一分离门。
-		e.poolShared = true
+		// 只改真实小头的共享位，flags清理不写共享正文。
+		e.stateShared = true
 		emitterHeads[i] = *e
 		out.emitters[id] = &emitterHeads[i]
 		i++
@@ -172,8 +177,27 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	return &out, nil
 }
 
+// 首次参数写连续分离本系统的状态头；旧根与兄弟仍持有原正文和池。
+func (s *PRE2System) detachEmitterState(e *pre2Emitter) {
+	if !e.stateShared {
+		return
+	}
+	states := make([]pre2EmitterState, len(s.emitters))
+	i := 0
+	for _, current := range s.emitters {
+		states[i] = *current.pre2EmitterState
+		if current.stateShared && (current.particles != nil || current.slots != nil) {
+			states[i].poolShared = true
+		}
+		current.pre2EmitterState = &states[i]
+		current.stateShared = false
+		i++
+	}
+}
+
 // 首次写共享池时只复制粒子和槽目录，保留实际容量与live前缀。
-func (e *pre2Emitter) detachPool() {
+func (s *PRE2System) detachPool(e *pre2Emitter) {
+	s.detachEmitterState(e)
 	if !e.poolShared {
 		return
 	}
@@ -249,7 +273,7 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 	if d.plan.nodes[d.plan.groups[ordinal][0]].flags&0x20000 == 0 {
 		parameters.longitude = p2store(p2add(p2f(math.Float32frombits(0x40490fdb)), p2f(math.Float32frombits(0x40490fdb))))
 	}
-	e := &pre2Emitter{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype, flags: source.public.NativeFlags, random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}
+	e := &pre2Emitter{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype, flags: source.public.NativeFlags, pre2EmitterState: &pre2EmitterState{random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}}
 	// M18每节点cursor冷初始化未闭；显式sentinel保既有冷F1公开兼容边界。
 	e.modelTrackCache[7] = -1
 	s.emitters[e.id] = e
@@ -482,6 +506,7 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 		return err
 	}
 	oldLen := len(e.particles)
+	s.detachEmitterState(e)
 	s.removeEmitterSums(e)
 	defer s.addEmitterSums(e)
 	pool := make([]PRE2Particle, int(desired), int(capacity))
@@ -503,7 +528,7 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 func (s *PRE2System) spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32, error) {
 	var spawned uint32
 	if len(e.live) < len(e.slots) && count != 0 {
-		e.detachPool()
+		s.detachPool(e)
 	}
 	for len(e.live) < len(e.slots) && count != 0 {
 		count--
@@ -539,6 +564,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		e.flags &^= 0x20
 	}
 	if e.flags&3 == 3 && e.flags&0x180 == 0 {
+		s.detachEmitterState(e)
 		rateDT := float32(e.parameters.rate * dt)
 		// 密度乘加用binary64中间值，累计仍在原位置落f32，并保留非有限值传播。
 		value := float64(float64(s.options.Density) * float64(rateDT))
@@ -552,7 +578,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 	}
 	definition := e.definition.emitters[e.ordinal].public
 	if len(e.live) > 0 {
-		e.detachPool()
+		s.detachPool(e)
 	}
 	for i := 0; i < len(e.live); {
 		slot := e.live[i]
@@ -573,12 +599,15 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		i++
 	}
 	if len(e.live) == 0 && uint64(s.aux.next())*32>>32 == 0 {
-		s.removeEmitterSums(e)
-		e.particles = nil
-		e.live = nil
-		e.slots = nil
-		e.poolShared = false
-		s.addEmitterSums(e)
+		if e.particles != nil || e.slots != nil {
+			s.detachEmitterState(e)
+			s.removeEmitterSums(e)
+			e.particles = nil
+			e.live = nil
+			e.slots = nil
+			e.poolShared = false
+			s.addEmitterSums(e)
+		}
 	}
 	e.flags &^= 1
 	return nil

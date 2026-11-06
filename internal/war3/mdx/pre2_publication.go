@@ -40,6 +40,7 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 			return err
 		}
 	}
+	s.detachEmitterState(e)
 	source := m.definition.emitters[ord]
 	p := source.properties
 	values := [8]float32{e.parameters.speed, e.parameters.variation, p.Latitude, e.parameters.gravity, e.parameters.rate, e.parameters.length, e.parameters.width, 0}
