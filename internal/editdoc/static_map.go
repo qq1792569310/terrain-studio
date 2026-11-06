@@ -294,6 +294,7 @@ func (d *Document) loadStaticMembers() {
 		}
 	}
 	loadStaticTable(&d.regions, raw, readErr, version, regions, tail, parseErr)
+	d.loadRegionSounds()
 	d.loadUnits()
 	raw, readErr = d.reader.read("war3map.w3c")
 	var cameras []w3c.Camera
@@ -581,6 +582,12 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 				value.WeatherID = *update.WeatherID
 			}
 			if update.AmbientSound != nil {
+				// 只校验作者改成的新值；原区域已有的环境音保原字节，不追溯。
+				if *update.AmbientSound != value.AmbientSound {
+					if err = d.regionSounds.check(*update.AmbientSound); err != nil {
+						return nil, err
+					}
+				}
 				value.AmbientSound = *update.AmbientSound
 			}
 			if update.ColorBGRA != nil {
@@ -606,6 +613,9 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 			}
 			if !validRegion(value) {
 				return nil, ErrInvalidEdit
+			}
+			if err = d.regionSounds.check(value.AmbientSound); err != nil {
+				return nil, err
 			}
 			if err = plan.add(value); err != nil {
 				return nil, err

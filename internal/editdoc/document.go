@@ -75,6 +75,7 @@ type documentStateView struct {
 
 type Document struct {
 	regions       staticTable[w3r.Region]
+	regionSounds  regionSounds
 	cameras       staticTable[w3c.Camera]
 	units         unitDomain
 	pendingStatic *staticPlan
