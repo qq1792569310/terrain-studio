@@ -3,11 +3,9 @@ package sceneimport
 import (
 	"bytes"
 	"errors"
-	"math"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/render"
-	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/slk"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -17,7 +15,7 @@ func TestR7BlightCatalogLogicalIdentity(t *testing.T) {
 	var manifests [2]BlightManifest
 	for n, name := range []string{"x", "y"} {
 		i, _, _ := r6CliffImporter(resourceMap{name + ".tga": r5WaterTGA(1, 1, []byte{1, 2, 3, 255})})
-		m, levels, e := i.loadBlight(name, r7BlightProfile(), newCliffBudget(1<<20))
+		m, levels, e := i.loadBlight(name, r7BlightProfile(), &terrainPreparation{})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -49,7 +47,7 @@ func TestR7BlightCatalogLogicalIdentity(t *testing.T) {
 		}
 	}
 }
-func TestR7BlightBudgetPreflightAtomicity(t *testing.T) {
+func TestBlightResourceIdentityAndAtomicity(t *testing.T) {
 	t.Run("同Native唯一读取及所需已知位", func(t *testing.T) {
 		for _, logical := range []bool{false, true} {
 			for _, requiredUnknown := range []bool{false, true} {
@@ -126,36 +124,30 @@ func TestR7BlightBudgetPreflightAtomicity(t *testing.T) {
 			case "different-source":
 				p.Scene.NativePoints = mustR7Native(t, p, cliff.Key{92})
 			}
-			reads, remaining := len(i.doc.(*r6CliffMap).reads), b.budget.remaining
+			reads := len(i.doc.(*r6CliffMap).reads)
 			err := i.prepareBlight(p, b, nil)
-			if !errors.Is(err, render.ErrConflict) || len(i.doc.(*r6CliffMap).reads) != reads || b.budget.remaining != remaining || p.Blight != nil || p.Scene.Blight != nil {
+			if !errors.Is(err, render.ErrConflict) || len(i.doc.(*r6CliffMap).reads) != reads || p.Blight != nil || p.Scene.Blight != nil {
 				t.Fatal("错Native未在冷读取前拒绝", mode, err)
 			}
 		}
 	})
-	t.Run("Native旧根先付信用且不混联合冷目录", func(t *testing.T) {
+	t.Run("Native构造不改变资源目录身份", func(t *testing.T) {
 		var catalog render.AssetKey
-		var directory, increment uint64
 		for n, native := range []bool{false, true} {
 			i, p, b := r7BlightColdFixture(t, true, native)
-			if e := i.prepareBlight(p, b, nil); e != nil {
-				t.Fatal(e)
+			if err := i.prepareBlight(p, b, nil); err != nil {
+				t.Fatal(err)
 			}
-			if native && (p.Scene.NativePoints == nil || b.budget.nativeRootBytes != p.Scene.NativePoints.Info().OwnedBytes || p.Cliffs.State.NativePoints() != p.Scene.NativePoints) {
-				t.Fatal("真实Native根没有先付信用或脱离Surface")
-			}
-			spent := b.budget.limit - b.budget.remaining
-			if p.Cliffs.CatalogBytes != b.budget.catalogBytes(0) || spent-p.Cliffs.CatalogBytes != b.budget.nativeRootBytes+b.budget.specialRootBytes {
-				t.Fatal("动态根被冷目录重复计费", spent, p.Cliffs.CatalogBytes, b.budget.nativeRootBytes, b.budget.specialRootBytes)
+			if native && (p.Scene.NativePoints == nil || p.Cliffs.State.NativePoints() != p.Scene.NativePoints) {
+				t.Fatal("真实Native根脱离Surface")
 			}
 			if n == 0 {
-				catalog, directory, increment = p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes, p.Blight.CatalogIncrementBytes
-			} else if p.Cliffs.CatalogHash != catalog || p.Cliffs.CatalogBytes != directory || p.Blight.CatalogIncrementBytes != increment {
-				t.Fatal("同源目录受Native构造/借入方式污染")
+				catalog = p.Cliffs.CatalogHash
+			} else if p.Cliffs.CatalogHash != catalog {
+				t.Fatal("同源目录受Native构造方式污染")
 			}
 		}
 	})
-	var increment uint64
 	for _, tc := range []struct {
 		name   string
 		marked bool
@@ -186,70 +178,22 @@ func TestR7BlightBudgetPreflightAtomicity(t *testing.T) {
 					t.Fatal("实际冷准备改变作者点", n)
 				}
 			}
-			if p.Blight.CatalogIncrementBytes == 0 || p.Cliffs.CatalogBytes != b.budget.limit-b.budget.remaining || p.Scene.Cliffs.ColdCatalogBytes != p.Cliffs.CatalogBytes || p.Scene.Cliffs.Key != p.Cliffs.CatalogHash {
-				t.Fatal("R6/R7联合目录没有按真实准备发布")
-			}
-			if tc.marked {
-				increment = p.Blight.CatalogIncrementBytes
-			}
-		})
-	}
-	if increment == 0 {
-		t.Fatal("没有取得有效完整冷准备的目录账")
-	}
-	for _, tc := range []struct {
-		name string
-		less uint64
-	}{{"联合目录恰好容纳", 0}, {"联合目录差一字节", 1}} {
-		t.Run(tc.name, func(t *testing.T) {
-			i, p, b := r7BlightColdFixture(t, true)
-			before := bytes.Clone(p.GroundBytes)
-			catalog, directory, textureCount := p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes, len(i.textures)
-			remaining := increment - tc.less
-			b.budget.limit -= b.budget.remaining - remaining
-			b.budget.remaining = remaining
-			err := i.prepareBlight(p, b, nil)
-			if tc.less == 0 {
-				if err != nil || p.Blight == nil || p.Blight.State.Cost().QuadCount != 16 || b.budget.remaining != 0 {
-					t.Fatal("恰好预算未通过真实冷入口", err)
-				}
-				return
-			}
-			var budget *CliffBudgetError
-			if !errors.As(err, &budget) || p.Blight != nil || p.Scene.Blight != nil || len(i.textures) != textureCount || p.Cliffs.CatalogHash != catalog || p.Cliffs.CatalogBytes != directory || p.Scene.Cliffs.Key != catalog || p.Scene.Cliffs.ColdCatalogBytes != directory || p.Scene.Environment.ShowBlight || !bytes.Equal(before, p.GroundBytes) || !bytes.Equal(before, p.Terrain.Points) {
-				t.Fatal("真实冷入口超额发布半资源/目录或改变作者", err)
+			if p.Scene.Cliffs.Key != p.Cliffs.CatalogHash {
+				t.Fatal("联合目录身份未保全")
 			}
 		})
 	}
 	t.Run("拒绝canonical与真实布局不符", func(t *testing.T) {
 		i, p, b := r7BlightColdFixture(t, true)
-		catalog, directory, textureCount := p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes, len(i.textures)
+		catalog, textureCount := p.Cliffs.CatalogHash, len(i.textures)
 		p.Scene.Terrain.Points = p.Scene.Terrain.Points[:24]
 		err := i.prepareBlight(p, b, nil)
 		var cold *BlightColdError
-		if !errors.As(err, &cold) || cold.Stage != "estimate" || p.Blight != nil || p.Scene.Blight != nil || len(i.textures) != textureCount || p.Cliffs.CatalogHash != catalog || p.Cliffs.CatalogBytes != directory || p.Scene.Cliffs.Key != catalog || p.Scene.Cliffs.ColdCatalogBytes != directory || p.Scene.Environment.ShowBlight {
+		if !errors.As(err, &cold) || cold.Stage != "compile" || p.Blight != nil || p.Scene.Blight != nil || len(i.textures) != textureCount || p.Cliffs.CatalogHash != catalog || p.Scene.Cliffs.Key != catalog || p.Scene.Environment.ShowBlight {
 			t.Fatal("不一致canonical被接纳或发布半态", err)
 		}
 	})
-	i, m, _ := r6CliffImporter(resourceMap{"x.tga": r5WaterTGA(2, 2, []byte{1, 2, 3, 255})})
-	b := newCliffBudget(0)
-	started := 0
-	b.started = func(string) { started++ }
-	_, _, e := i.loadBlight("x", r7BlightProfile(), b)
-	var budget *CliffBudgetError
-	if !errors.As(e, &budget) || started != 0 || len(m.probes) != 0 || len(i.textures) != 0 {
-		t.Fatal("预算在I/O/解码后才拒绝", e)
-	}
-	if _, e = blightJointInstanceBytes(cliff.Cost{}, blight.Cost{VertexCount: math.MaxUint64}); e == nil {
-		t.Fatal("联合乘法溢出未拒绝")
-	}
-	if _, e = blightJointInstanceBytes(cliff.Cost{OwnedBytes: math.MaxUint64}, blight.Cost{OwnedBytes: 1}); e == nil {
-		t.Fatal("联合加法溢出未拒绝")
-	}
-	cost, e := blightJointInstanceBytes(cliff.Cost{OwnedBytes: 100, ExportBytes: 20}, blight.Cost{OwnedBytes: 40, ExportBytes: 8, VertexCount: 4, IndexCount: 6})
-	if e != nil || cost != 624 {
-		t.Fatal("共享Surface重复计费或stride错误", cost, e)
-	}
+
 }
 
 // 先走真实R6冷准备，再由被测入口读取字段、构造资源、编译并安装荒芜。
@@ -278,12 +222,12 @@ func r7BlightColdFixture(t *testing.T, marked bool, native ...bool) (*importer, 
 		}
 	}
 	i, _, _ := r6CliffImporter(files)
-	b, e := newCliffBuilder(i, p, 1<<20)
+	b, e := newCliffBuilder(i, p)
 	if e != nil {
 		t.Fatal(e)
 	}
 	if len(native) > 0 && native[0] {
-		if e = i.prepareNativePoints(p, b.budget); e != nil {
+		if e = i.prepareNativePoints(p); e != nil {
 			t.Fatal(e)
 		}
 	}

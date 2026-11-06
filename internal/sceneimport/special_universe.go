@@ -499,9 +499,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		m.choice.ChoiceKey = specialChoiceKey(m.choice)
 		u.choices = append(u.choices, m.choice)
 	}
-	if err = u.sealPool(p, b); err != nil {
-		return err
-	}
+	u.sealPool(p, b)
 	w := cliffHashWriter{sha256.New()}
 	w.text("R15/special-fixed-source-metadata/1")
 	w.fixed(id)
@@ -584,7 +582,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 }
 
 // 池键只哈希真实已备源、纹理/flags和失败事实；2x2枚举几何不冒真实地图。
-func (u *PreparedSpecialUniverse) sealPool(p *Prepared, b *cliffBuilder) error {
+func (u *PreparedSpecialUniverse) sealPool(p *Prepared, b *cliffBuilder) {
 	w := cliffHashWriter{sha256.New()}
 	w.text("R15/fixed-cliff-special-resources/1")
 	w.fixed(p.Scene.NativePoints.Info().SourceSHA)
@@ -630,5 +628,4 @@ func (u *PreparedSpecialUniverse) sealPool(p *Prepared, b *cliffBuilder) error {
 	}
 	copy(u.pool.Key[:], w.h.Sum(nil))
 	u.sealed = true
-	return nil
 }

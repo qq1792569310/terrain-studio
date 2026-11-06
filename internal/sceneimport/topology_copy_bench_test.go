@@ -18,7 +18,7 @@ func BenchmarkR86aiTopologyModelFork(b *testing.B) {
 	i := &importer{textures: map[render.AssetKey]render.TextureAsset{}, sources: map[string]ResourceSource{}}
 	p := r6CliffPrepared()
 	p.Cliffs, p.Scene.Cliffs = &PreparedCliffs{}, &render.CliffSource{}
-	builder, err := newCliffBuilder(i, p, 512<<20)
+	builder, err := newCliffBuilder(i, p)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -54,14 +54,10 @@ func BenchmarkR86aiTopologyModelFork(b *testing.B) {
 				var fi *importer
 				var fp *Prepared
 				var fb *cliffBuilder
-				var err error
 				if delta {
-					fi, fp, fb, _, err = forkFixedModel(i, p, builder)
+					fi, fp, fb = forkFixedModel(i, p, builder)
 				} else {
-					fi, fp, fb, err = forkTopology(i, p, builder)
-				}
-				if err != nil {
-					b.Fatal(err)
+					fi, fp, fb = forkTopology(i, p, builder)
 				}
 				runtime.KeepAlive(fi)
 				runtime.KeepAlive(fp)

@@ -13,12 +13,12 @@ import (
 
 func TestR9SpecialMaxHeightUsesActualSources(t *testing.T) {
 	i, original, _ := r6CliffImporter(resourceMap{`ui\miscdata.txt`: []byte("[Terrain]\nMaxHeight=1536\n")})
-	a, base, err := i.specialHeight(newCliffBudget(1 << 20))
+	a, base, err := i.specialHeight()
 	if err != nil {
 		t.Fatal(err)
 	}
 	original.files["war3mapmisc.txt"] = []byte("[Terrain]\nMaxHeight=1536\n")
-	b, mapped, err := i.specialHeight(newCliffBudget(1 << 20))
+	b, mapped, err := i.specialHeight()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,18 +27,18 @@ func TestR9SpecialMaxHeightUsesActualSources(t *testing.T) {
 	}
 	for _, value := range []string{"", "NaN", "garbage"} {
 		original.files["war3mapmisc.txt"] = []byte("[Terrain]\nMaxHeight=" + value + "\n")
-		if _, _, err := i.specialHeight(newCliffBudget(1 << 20)); err == nil {
+		if _, _, err := i.specialHeight(); err == nil {
 			t.Fatal("空/坏配置被默认值掩盖", value)
 		}
 	}
 	delete(original.files, "war3mapmisc.txt")
 	original.bad = map[string]error{"war3mapmisc.txt": errors.New("CRC")}
-	if _, _, err := i.specialHeight(newCliffBudget(1 << 20)); err == nil {
+	if _, _, err := i.specialHeight(); err == nil {
 		t.Fatal("坏map覆盖变absent")
 	}
 	delete(original.bad, "war3mapmisc.txt")
 	original.files[`ui\miscdata.txt`] = []byte("[Terrain]\nMinHeight=-128\n")
-	if _, _, err := i.specialHeight(newCliffBudget(1 << 20)); err == nil {
+	if _, _, err := i.specialHeight(); err == nil {
 		t.Fatal("MaxHeight缺字段被8191/15替代")
 	}
 }
@@ -47,7 +47,7 @@ func TestR9SpecialRuntimeCompilesOnceBeforePathingAndSelection(t *testing.T) {
 	files, p := r9ColdFiles(t, r9DefaultRaw())
 	i, b, ground, table := r9ColdSetup(t, files, p)
 	count := 0
-	b.budget.started = func(stage string) {
+	b.preparation.started = func(stage string) {
 		if stage == "special-runtime-compile" {
 			count++
 		}

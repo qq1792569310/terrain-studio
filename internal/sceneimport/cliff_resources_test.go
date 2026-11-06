@@ -220,7 +220,5 @@ func TestR6SceneImportCliffErrorsKeepTypedSourceChain(t *testing.T) {
 	if !errors.As(e, &field) || field.Field.Resource.Source != "patch" || field.Field.State != "missing-row" {
 		t.Fatal("行错误没有真实表来源", e)
 	}
-	if cliffCatalogIdentity(CliffManifest{CatalogBytes: 1}) == cliffCatalogIdentity(CliffManifest{CatalogBytes: 2}) {
-		t.Fatal("声明账本未绑定恢复目录")
-	}
+
 }

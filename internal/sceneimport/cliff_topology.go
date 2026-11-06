@@ -89,29 +89,8 @@ func (i *importer) topologyCliffTable(b *cliffBuilder, stage string) (*cliffCata
 	return c, nil
 }
 
-func (b *cliffBuilder) topologyGroundPool(table *slk.Table, ids []cliff.FourCC) ([]render.TopologyGroundBinding, error) {
-	b.preparation.step("topology-ground-pool")
-	pool := make([]render.TopologyGroundBinding, 0, len(ids))
-	for _, id := range ids {
-		row := table.Row(string(id[:]))
-		if row == nil {
-			return nil, fmt.Errorf("%w：完整目录地表%s缺行", editdoc.ErrUnsupported, id)
-		}
-		texture, object, err := b.ground([4]byte(id), row["dir"], row["file"])
-		if err != nil {
-			return nil, err
-		}
-		binding, err := b.topologyGroundObject(object, texture.Texture)
-		if err != nil {
-			return nil, err
-		}
-		pool = append(pool, render.TopologyGroundBinding{Ground: texture, ObjectKey: object, SourceKey: binding.SourceKey})
-	}
-	return pool, nil
-}
-
 // 分叉拥有所有可变目录，纹理与GEOS正文只读共享。
-func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepared, *cliffBuilder, error) {
+func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepared, *cliffBuilder) {
 	fi, fp, fb := *i, *p, *b
 	preparation := *b.preparation
 	fb.preparation = &preparation
@@ -168,7 +147,7 @@ func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepar
 	if fp.Special != nil {
 		fb.manifest.SpecialRuntime = &fp.Special.Manifest
 	}
-	return &fi, &fp, &fb, nil
+	return &fi, &fp, &fb
 }
 
 // 候选没有GPU或外部句柄；断开全部自有目录／根后再进预览，绝不保留半份表或Grant。
@@ -239,10 +218,7 @@ func (i *importer) prepareTerrainCold(p *Prepared, ground *slk.Table, b *cliffBu
 }
 
 func (i *importer) tryLogicalTerrainCold(p *Prepared, ground *slk.Table, b *cliffBuilder, progress func(string)) (fact TopologyPreparationFact, err error) {
-	fi, fp, fb, err := forkTopology(i, p, b)
-	if err != nil {
-		return topologyFailureFact(err), err
-	}
+	fi, fp, fb := forkTopology(i, p, b)
 	defer func() {
 		if err != nil {
 			discardTopologyCandidate(fi, fp, fb)
@@ -274,13 +250,11 @@ func (i *importer) prepareOptionalTopology(p *Prepared, ground *slk.Table, b *cl
 		p.Cliffs.TopologyPreparation = TopologyPreparationFact{State: "unavailable", Stage: "recovery-preview-only", Reason: "原文档完整作者包未安装；恢复保持原能力"}
 		return
 	}
-	fi, fp, fb, err := forkTopology(i, p, b)
-	if err == nil {
-		if progress != nil {
-			progress("准备完整坡道、材质及层级作者有限可达资源包")
-		}
-		err = fi.compileTopology(fp, ground, fb, initial, selection)
+	fi, fp, fb := forkTopology(i, p, b)
+	if progress != nil {
+		progress("准备完整坡道、材质及层级作者有限可达资源包")
 	}
+	err := fi.compileTopology(fp, ground, fb, initial, selection)
 	if err != nil {
 		p.Cliffs.TopologyPreparation = topologyFailureFact(err)
 		discardTopologyCandidate(fi, fp, fb)
@@ -473,23 +447,18 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		universe = p.SpecialUniverse.pool
 		universeErr = nil
 	} else {
-		var fi *importer
-		var fp *Prepared
-		var fb *cliffBuilder
-		fi, fp, fb, universeErr = forkTopology(i, p, b)
+		fi, fp, fb := forkTopology(i, p, b)
+		universe, universeErr = fi.prepareCliffUniverse(fp, fb, catalogInput, step.Selection, resources, ids)
 		if universeErr == nil {
-			universe, universeErr = fi.prepareCliffUniverse(fp, fb, catalogInput, step.Selection, resources, ids)
-			if universeErr == nil {
-				originalModels := b.manifest.Models
-				*b = *fb
-				b.importer, b.prepared, b.manifest.Models = i, p, originalModels
-				// 此分叉只新增Cliff资源；当前完整Special仍由父Prepared唯一持有。
-				if p.Special != nil {
-					b.manifest.SpecialRuntime = &p.Special.Manifest
-				}
-				i.textures, i.sources = fi.textures, fi.sources
-				compiled, universeErr = cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{UniverseKey: universe.Key, Resources: resources, GroundIDs: ids, SourceKey: source})
+			originalModels := b.manifest.Models
+			*b = *fb
+			b.importer, b.prepared, b.manifest.Models = i, p, originalModels
+			// 此分叉只新增Cliff资源；当前完整Special仍由父Prepared唯一持有。
+			if p.Special != nil {
+				b.manifest.SpecialRuntime = &p.Special.Manifest
 			}
+			i.textures, i.sources = fi.textures, fi.sources
+			compiled, universeErr = cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{UniverseKey: universe.Key, Resources: resources, GroundIDs: ids, SourceKey: source})
 		}
 	}
 	if universeErr != nil {

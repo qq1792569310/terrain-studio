@@ -238,10 +238,7 @@ func (i *importer) prepareCliffUniverse(p *Prepared, b *cliffBuilder, input clif
 }
 
 func (i *importer) warmCliffUniverseRow(p *Prepared, b *cliffBuilder, input cliff.TopologyCatalogInput, id [4]byte, u *PreparedCliffUniverse) error {
-	fi, fp, fb, err := forkTopology(i, p, b)
-	if err != nil {
-		return err
-	}
+	fi, fp, fb := forkTopology(i, p, b)
 	ids := append(append([]cliff.FourCC(nil), input.Initial.CliffIDs...), cliff.FourCC(id))
 	fp.Terrain.CliffIDs = make([][4]byte, len(ids))
 	for n, q := range ids {
@@ -485,18 +482,14 @@ func (i *importer) prewarmSpecialOrdinaryPool(p *Prepared, b *cliffBuilder, heig
 			}
 			seenGround[id] = true
 			u.GroundIDs = append(u.GroundIDs, cliff.FourCC(id))
-			fi, fp, fb, e := forkTopology(i, p, b)
-			if e != nil {
-				continue
-			}
-			_, _, e = fb.ground(id, row["dir"], row["file"])
+			fi, _, fb := forkTopology(i, p, b)
+			_, _, e := fb.ground(id, row["dir"], row["file"])
 			if e == nil {
 				oldModels := b.manifest.Models
 				*b = *fb
 				b.importer, b.prepared = i, p
 				b.manifest.Models = oldModels
 				i.textures, i.sources = fi.textures, fi.sources
-				_ = fp
 			}
 		}
 	}

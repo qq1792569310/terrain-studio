@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
-	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/gamedata"
@@ -149,7 +148,7 @@ func TestR6SceneImportCliffTextureConstructionAndPostDecodeStayDistinct(t *testi
 	}
 }
 func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
-	t.Run("地表调色板尾像素退账后解持且不改同源普通崖", func(t *testing.T) {
+	t.Run("地表调色板尾像素解持且不改同源普通崖", func(t *testing.T) {
 		raw := fixtureMips()
 		before := bytes.Clone(raw)
 		b, _, _ := r6CliffBuilder(t, resourceMap{"palette.blp": raw})
@@ -168,10 +167,10 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 		if encoded != nil || len(asset.Levels) != 1 || cap(asset.Levels) < 3 || ground.sourceMip != 0 || ground.texture != nativeGroundIdentity(want, 0, b.prepared.Scene.GroundProfile) || !reflect.DeepEqual(asset.Levels, want) {
 			t.Fatal("合法调色板未到达完整原链截尾后的RGBA地表分支", ground, asset)
 		}
-		// 读取实际asset backing仅观测本次已退账的强引用，不写只读资产或借用正文。
+		// 读取实际asset backing仅观测本次已释放的强引用，不写只读资产或借用正文。
 		for i, level := range asset.Levels[:cap(asset.Levels)][1:] {
 			if level.Width != 0 || level.Height != 0 || level.Pixels != nil {
-				t.Fatal("地表隐藏尾描述符仍持有已退账正文", i+1, level)
+				t.Fatal("地表隐藏尾描述符仍持有无需保留的正文", i+1, level)
 			}
 		}
 		object := b.manifest.Objects[len(b.manifest.Objects)-1]
@@ -220,9 +219,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				client := r86xGroundClient(t, resourceMap{selected: tc.raw, `terrain\alias.blp`: tc.raw})
 				b, _, _ := r6CliffBuilder(t, nil)
 				b.importer.game = client
-				b.budget.remaining += cliff.CatalogBudgetBytes - b.budget.limit
-				b.budget.limit = cliff.CatalogBudgetBytes
-				b.budget.fixedInputs = tc.mip == 1
+				b.preparation.fixedInputs = tc.mip == 1
 				b.importer.record(selected, client.Paths()[0], tc.raw)
 				originalSource := b.importer.source(selected)
 				ground, object, err := b.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
@@ -236,7 +233,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				headerEnd := uint64(160) + uint64(binary.LittleEndian.Uint32(tc.raw[156:]))
 				offset, scan := binary.LittleEndian.Uint32(tc.raw[28+tc.mip*4:]), binary.LittleEndian.Uint32(tc.raw[92+tc.mip*4:])
 				compactBytes := headerEnd + uint64(scan)
-				whole := render.TakeGroundJPEGTexture(plain, tc.raw, tc.mip, asset.ModelBLP1DecodeWorkspace())
+				whole := render.TakeGroundJPEGTexture(plain, tc.raw, tc.mip, 0)
 				_, wholeBytes := whole.ModelBLP1Allocation()
 				if identity == nil || owned != wholeBytes-uint64(cap(tc.raw))+compactBytes || compactBytes >= uint64(len(tc.raw)) || ground.SourceMip != tc.mip || ground.Texture != nativeGroundIdentity(plain.Levels, tc.mip, b.prepared.Scene.GroundProfile) || len(asset.Levels) != 1 || asset.Levels[0].Pixels != nil {
 					t.Fatal("真实客户端未紧凑或改变旧原级/像素身份", owned, compactBytes, ground)
@@ -272,8 +269,6 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				badClient := r86xGroundClient(t, resourceMap{selected: broken})
 				bad, _, _ := r6CliffBuilder(t, nil)
 				bad.importer.game = badClient
-				bad.budget.remaining += cliff.CatalogBudgetBytes - bad.budget.limit
-				bad.budget.limit = cliff.CatalogBudgetBytes
 				_, _, err = bad.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				var cold *CliffColdError
 				if !errors.As(err, &cold) || cold.Stage != "selected-decode" || len(bad.importer.textures) != 0 || len(bad.manifest.Objects) != 0 {
@@ -293,9 +288,6 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				before := bytes.Clone(tc.raw)
 				b, _, _ := r6CliffBuilder(t, resourceMap{selected: tc.raw, `terrain\alias.blp`: tc.raw})
 				if tc.mip == 1 {
-					// 封顶夹具保完整级并存，局部沿生产目录额度，保留已付目录信用。
-					b.budget.remaining += cliff.CatalogBudgetBytes - b.budget.limit
-					b.budget.limit = cliff.CatalogBudgetBytes
 				}
 				ground, object, err := b.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				if err != nil {
@@ -307,14 +299,6 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				identity, owned := asset.ModelBLP1Allocation()
 				if ground.SourceMip != tc.mip || ground.Columns != 4 || ground.Texture != nativeGroundIdentity(oldLevels, tc.mip, b.prepared.Scene.GroundProfile) || identity == nil || owned < uint64(len(tc.raw)) || len(asset.Levels) != 1 || asset.Levels[0].Width != tc.size || asset.Levels[0].Height != tc.size || asset.Levels[0].Pixels != nil || asset.ModelSampler || asset.Sampling != render.SamplingNativeGroundSingleLevel || asset.NativeSamplerFlags != 0 {
 					t.Fatal("地表编码丢原级、旧像素身份或原采样", ground, asset)
-				}
-				q, err := modelTextureHeaderQuote(selected, tc.raw, int(tc.mip))
-				if err != nil {
-					t.Fatal(err)
-				}
-				wantWorkspace := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + q.Retained + q.Workspace + 256
-				if asset.ModelBLP1DecodeWorkspace() != wantWorkspace {
-					t.Fatal("未报价实选原级解码峰值", asset.ModelBLP1DecodeWorkspace(), wantWorkspace)
 				}
 				entry := b.manifest.Objects[0]
 				if entry.Object != object || normalizedResource(entry.Selected) != selected || entry.Source != b.importer.source(selected) || entry.Source.SHA256 == "" || len(entry.Levels) != 1 || entry.Levels[0].Level != tc.mip || entry.Levels[0].SourceSHA256 != entry.Source.SHA256 {
@@ -329,8 +313,6 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				copy(padded, tc.raw)
 				eager, _, _ := r6CliffBuilder(t, resourceMap{selected: padded})
 				if tc.mip == 1 {
-					eager.budget.remaining += cliff.CatalogBudgetBytes - eager.budget.limit
-					eager.budget.limit = cliff.CatalogBudgetBytes
 				}
 				old, _, err := eager.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				plain := eager.importer.textures[old.Texture]
@@ -342,8 +324,6 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				binary.LittleEndian.PutUint32(broken[28+2*4:], 0)
 				bad, _, _ := r6CliffBuilder(t, resourceMap{selected: broken})
 				if tc.mip == 1 {
-					bad.budget.remaining += cliff.CatalogBudgetBytes - bad.budget.limit
-					bad.budget.limit = cliff.CatalogBudgetBytes
 				}
 				_, _, err = bad.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				var cold *CliffColdError
@@ -404,7 +384,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 		}
 		asset := b.importer.textures[loaded.texture]
 		identity, owned := asset.ModelBLP1Allocation()
-		if identity == nil || asset.Levels[0].Pixels != nil || asset.ModelBLP1DecodeWorkspace() == 0 {
+		if identity == nil || asset.Levels[0].Pixels != nil {
 			t.Fatal("真实Doc未进入经济编码分支")
 		}
 		if err = document.Close(); err != nil {
@@ -418,24 +398,24 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 	before := bytes.Clone(raw)
 	i, _, _ := r6CliffImporter(nil)
 	i.record("original.blp", "map", raw)
-	levels, sources, e := i.cliffTextureLevels("original.blp", raw, newCliffBudget(1<<20), false)
+	levels, sources, e := i.cliffTextureLevels("original.blp", raw, &terrainPreparation{}, false)
 	if e != nil || levels[0].Width != 512 || levels[0].Height != 256 || sources[0].Level != 1 || sources[0].SourceSHA256 == "" || levels[len(levels)-1].Width != 1 || !bytes.Equal(before, raw) {
 		t.Fatal(sources, e)
 	}
 	bad := bytes.Clone(raw)
 	binary.LittleEndian.PutUint32(bad[28+2*4:], 0)
-	if _, _, e = i.cliffTextureLevels("broken.blp", bad, newCliffBudget(1<<20), false); e == nil {
+	if _, _, e = i.cliffTextureLevels("broken.blp", bad, &terrainPreparation{}, false); e == nil {
 		t.Fatal("坏原mip被截断")
 	}
 	i, _, _ = r6CliffImporter(resourceMap{"test_mip1.tga": r5WaterTGA(2, 2, []byte{7, 8, 9, 200})})
 	base := r5WaterTGA(4, 4, []byte{100, 100, 100, 255})
 	i.record("test.tga", "map", base)
-	levels, sources, e = i.cliffTextureLevels("test.tga", base, newCliffBudget(4096), false)
+	levels, sources, e = i.cliffTextureLevels("test.tga", base, &terrainPreparation{}, false)
 	if e != nil || sources[1].Kind != "external" || sources[2].Kind != "V2-generated" || sources[2].Path != "test_mip1.tga" || !reflect.DeepEqual(levels[2].Pixels, []byte{7, 8, 9, 200}) {
 		t.Fatal(sources, e)
 	}
 	i, _, _ = r6CliffImporter(resourceMap{"test_mip1.tga": r5WaterTGA(1, 1, []byte{1, 2, 3, 4})})
-	if _, _, e = i.cliffTextureLevels("test.tga", base, newCliffBudget(4096), false); e == nil {
+	if _, _, e = i.cliffTextureLevels("test.tga", base, &terrainPreparation{}, false); e == nil {
 		t.Fatal("坏外挂被生成掩盖")
 	}
 	// base相同而真实sidecar不同，完整对象/source身份必须变，不能只hash首级。
