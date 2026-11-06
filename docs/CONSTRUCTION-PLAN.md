@@ -6,16 +6,29 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第五批已验：普通节点输入不变时复用矩阵、PRE2发射器身份目录复用；前四批保原来源。 |
+| 轮次 | 综合性能第六批：普通状态／查询连续列、可见性摘要固定域复用；前五批保正式实图来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c7b51e4／perf-node-index-r4。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图9.596 FPS、冷开11.986s、保存1.873s、稳态Private1528MiB。小笔画较第四批0.419→0.517s，综合优秀目标未完成。 |
 | 基线提交 | 第五批产品fbc9895（含fed4988），正式构建及后续诊断c7b51e4；正常与采样结果分列，维护HEAD不替换真实来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第五批产品白名单已收口；当前只维护本轮结果／后续选题，下一批产品范围须先落盘审定。 |
-| 下一步 | 优先审定普通state/readout沿已冻结身份索引改用连续值列，消除逐实例map值分配；另处理模型帧摘要反复构造同一域短数组。粒子池复制仍待后续存储设计，不改逻辑原子性或停屏外模拟。两WT已清。 |
+| 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、shore_runtime.go、effect_frame.go、playback_clock.go、playback_query.go、event_runtime.go、local_light_runtime.go、frame_parallel.go，必要私有连续列helper及直接测试；B：render/model_snapshot.go。公开HTTP／render接口、mdx及PRE2布局不改。 |
+| 下一步 | 两WT perf-ordinary-columns／perf-visible-domain实施，根审查并组合正常实图对照c7b51e4。粒子池复制留后续存储设计，不改逻辑原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
 | 最近验证 | 第五批节点12父、PRE2目录14父分源及根fbc9895六父通过；c7b51e4正常实图三类编辑／历史／恢复、三成员审计、冷开全点和镜头返回通过。独立20秒采样187帧、26自然GC／0强制GC；非最终全仓、未测独立GPU时间。 |
+
+## 综合性能第六批实施合同（2026-11-07）
+
+依据上批r5剖析及当前源码：prepareOrdinaryNodes返回map每次分配约300万个大值，prepareOrdinaryScalars查询map约325万个；同一稳定对象索引已存在，当前仍先写临时数组再逐个写入map。根已核作者入口、查询、重送以及灯／事件消费者，按下列闭合范围实施，不重测该选题。沿用tmp/perf-20261107证据根及2GiB范围，正式性能由根串行运行。
+
+- C将普通运行状态改为冻结身份布局＋独立连续scalarObjectState值列，布局复用现ordinaryResultIndex的ObjectID→槽、源目录，槽按Slot／Generation排序。每帧节点准备直接新建候选值列，标量准备在本帧候选列内续写；成功帧接纳时才替换活状态。失败不得改旧列／hint／结果，不把仍由旧帧使用的值列池化复写。两种只读renderer结果视图仍各自只持结果指针列和身份布局，不能持整个运行状态列。
+- 冷构造与成功作者事务形成对应布局；纯世界矩阵／透明度等值更新可复用布局，真实增删、资格或完整来源变化才重建。作者候选内可以借既有map流程构造新目录，但热帧不能通过转map继续分配。现d.ordinaryIndex的延迟缓存可并入状态表，替代第四批首帧才建目录的私有策略；失败保留原活状态／布局，旧冻结视图继续保旧来源。clock来源和scalar fullKey门保留。
+- scalarPublished改为独立只读观测列，ObjectID经布局解析。布局可预排仅scalar定义存在者的观测槽，避免对纯节点对象持大段零值；一帧成功才发布完整列，不另建逐帧可用性map。原查询缺项／已发布值语义和JSON字段保持。重送只复制并更新观测Frame，不推进LogicalPoseSerial、hint或模拟；旧查询列不变。
+- 灯与事件保原普通Slot／Generation顺序和原派生顺序，可直接沿排序后的冻结槽迭代，省每帧名单排序。源目录可冻结现Lights指针及Events/EventResources非空资格，避免全量筛选时重复复制ModelAsset；实际事件visit、越键、随机、局部灯采样和派生逻辑不改，不把整个资源或可写状态根塞进目录。
+- 删除上述热路径已不需要的frameScratch中间状态／观测槽，不删其它消费者仍用的reuseSlot或并行执行器。只做实际布局迁移，不建通用容器、额外代次／预算／完整性检查。直接私有测试按新布局机械适配并注明来源，保持真实输出、错误、未来hint、作者提交／回滚与冻结视图所有权断言。
+- B只消除modelFrameDigest.doodadVisibility的固定域字符串→[]byte分配：先沿原u64写域长度，copy固定字符串到writer自有word并写真实长度，再写原Slot、Generation、visible。word仍48字节，域29字节可容纳；不改其它摘要域、字段、长度、次序或hash类型，不加全局可写缓存。沿现TestR108RendererDoodadDeclaredVisibility父验证，不为该局部同字流改动另造框架或测试矩阵。
+
+C最小直接CPU：TestStaticOrdinaryFrameReuse、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR80LocalLightRuntimeSampling、TestR84EventCrossingSpawnSplatPauseSeekHideReframe六父；沿原测试补新列独立、纯节点缺观测、作者增删／来源换与重送只改Frame的必要断言，避免逐布局细节堆测试。根合并后集中最小生命周期消费者与正式实图（编辑／历史／保存审计／冷开／镜头返回），不重跑前五批无关集合。
 
 ## 综合性能第五批实施合同（2026-11-07）
 
