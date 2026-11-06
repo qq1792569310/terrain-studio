@@ -101,5 +101,5 @@
 - 工具层会把`\\`压成`\`：Python里的Windows路径用`chr(92)`拼，脚本写文件用`newline='\n'`。
 - 文件含NUL字节时，grep要加`-a`。
 - worktree里普通`git status`会因kaiju目录联接报错，要加`--ignore-submodules=all`。
-- 子代理可能被服务方内容过滤或网络断开打断。用SendMessage让它从中断处继续即可，上下文还在。续派后TaskStop无效，要停只能发消息。
+- 子代理可能被服务方内容过滤或网络断开打断，优先用SendMessage续接。2026-11-06再次恢复时，四个原ID均返回“找不到活动任务”；已用ReadSessionContext恢复编辑路径、地形调度和区域环境音的交接，模型帧一路恢复超时，按现有brief接续。保留原worktree、分支与未提交改动，由四个接续代理实施；实际状态以施工表和当前工具回报为准，旧metadata的running不代表任务仍存活。
 - 施工表“下一步”行写的就是合入条件；每合入一项，就更新施工表对应段落与状态行。
