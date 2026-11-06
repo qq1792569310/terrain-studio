@@ -12,9 +12,9 @@
 | 基线提交 | 第二批从2854a32产品状态接续；本次维护不替换第一批构建来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本报告维护。 |
 | 本批白名单 | A：mdx native_node_ieee.go、ribbon_ring.go及直接测试；B：mdx pre2_snapshot.go及直接测试；C：app node_runtime.go／scalar_runtime.go与mdx node_pose.go的静态资格只读API及直接测试；D：editdoc pathing_terrain.go／pathing_terrain_cold.go与直接测试。根维护文档与tmp工具。 |
-| 下一步 | 依下方第二批合同实施，根检查组合CPU并复用西方世界相同正常测量／保存冷开；前一批作直接对照，不重复原始m30全流程。 |
+| 下一步 | 第二批四模块已合入，四WT已清；根组合CPU五父通过。构建正式EXE后复用西方世界正常测量／保存冷开，前一批作直接对照，不重复m30全流程。 |
 | 禁做项 | 不恢复1:1、内存额度、原机取证、大矩阵、GUI编辑、游戏脚本／运行时。原图只读，config不读改移删；FW／libs固定，不推送、打标签、改历史或清旧暂停WT。 |
-| 待证假设 | 新剩余热点可组合继续降低帧长与分配；未知收益不预填。尚未独立优化开图／保存，也未测GPU时间。 |
+| 待证假设 | 新剩余热点可组合继续降低帧长与分配；未知收益不预填。冷开复用已实现待实图，保存未独立优化；GPU时间未测。 |
 | 最近验证 | 第一批24父分支定向通过，4749f9b根app四父集成通过；2854a32正常实图编辑历史、恢复、SaveAs三成员审计与新PID冷开通过，两个机位未见明显视觉差异。完整原件见XFSJ报告。 |
 
 ## 综合性能第二批实施合同（2026-11-07）
@@ -26,6 +26,8 @@
 - C新派app实施：普通节点静态资格由NodePoseDefinition既有staticBody独立决定，静态scalar仍用ClassicDefinition.StaticPose；只排除走RIBB publication的对象，不因模型带PRE2／PREM／附件／事件／灯而禁止其不变节点或scalar复用。效果本身仍逐帧更新。World／opacity变化、源／实例变化、播放锚／global修订按原失效路径处理；旧冻结结果不改，动态节点／标量保原采样。
 
 追加D新代理只做冷寻路冻结点复用：第一批诊断EXE的冷开窗口13.12s／22.46 CPU秒中，rebuildAllTerrainCold约3.36 CPU秒、flags约3.31秒；源审确认flags的两槽只活一次寻路格，而同一地形点在16子格及邻域反复Project。rebuildTerrainRows仅供冷开，pointPlan在该调用期不可变；每带可复用现有点值／错误缓存机制，缓存不外泄到可变作者核，不改六类许可、顺序和失败传播。不扩大为全部cliff调度缓存（另有冻结阶段差异，未审定）。该模块与三路独立，根整合一次实图对照，不单跑一套基线。冷开证据：`tmp/perf-20261107/profile/xfsj-load-r0/load.profile.json`与`profile-load-cum-r0.txt`；入口只读，未重复旧稳态剖析。
+
+第二批实施已串合：A 9eeff99e→13b0f46，B 4b5fde7d→bef54cd，C b86b932b→b469648，D d62b67cb已合入后续主线。源审无跨白名单改动；四WT清理，分支保留。A九父、B五父、D两父首轮通过；C六父分源通过（r0五父，新增PRE2父r3通过）。C的r0漏Game VisibilityDomain，r1/r2在真实出生delta尚未到来时过早观察，是夹具问题；按现有0→250→500ms时钟顺序修正，未改产品或回填expected，原日志保留。根在b469648跑app三父+render两父全部通过（`combined2-r0.jsonl`），覆盖混合RIBB／PRE2、岸浪恢复、嵌套PREM和帧／flight；此集先于仅editdoc冷寻路改动，不冒最终全仓结果。
 
 四个独立tmp worktree分时实施（最多同时三个子代理）；仅CPU编译和各模块最小直接正确性由实施者做，性能仍由根在无编译窗口集中测量。无产品模式开关、无新增额度或防御机制。第二批仍用同一tmp根和现行报告，最终不另造版本归档。
 
