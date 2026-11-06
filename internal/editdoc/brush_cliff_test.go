@@ -3,7 +3,6 @@ package editdoc
 import (
 	"bytes"
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -287,17 +286,9 @@ func TestR10CliffStrokeAtomicLimitsAndHistory(t *testing.T) {
 		t.Fatal("memo持大Plan或重放消费")
 	}
 }
-func TestR10CliffSupportDomainAndNativeTail(t *testing.T) {
-	for _, flag := range []byte{0x10, 0x40} {
-		d := r10Fixture(t, 17, 17, 8192, false)
-		d.pointPages[0][(6*17+6)*7+4] |= flag
-		d.terrainRuntime.author[6*17+6][4] |= flag
-		r10Begin(t, d, "gate", CliffRaiseOne, 1)
-		before := d.State()
-		if _, e := d.StampBrush(command(d, "gate-stamp"), BrushStamp{StrokeID: "gate", Sequence: 1, World: pointWorld(d, 8, 8)}); !errors.Is(e, ErrUnsupported) || d.State() != before || r8PeekRandom(t, d.random) != 41 {
-			t.Fatal("原完整尾水/坡读取门未原子拒绝", flag, e)
-		}
-	}
+
+// 原“传播域包含坡道／原水修复尾尚未开放”两道拒绝门已由5866728（0.15.0深浅水作者）有意开放，只保留Native尾验证。
+func TestR10CliffNativeTail(t *testing.T) {
 	d := r10Fixture(t, 17, 17, 8192, false)
 	r10Begin(t, d, "tail", CliffRaiseOne, 1)
 	r := r10Stamp(t, d, "tail", 1, 8, 8)
