@@ -141,7 +141,6 @@ type importer struct {
 	blightRulesEvidence *BlightBrushRulesEvidence
 	topologyDisabled    bool
 	logicalCold         bool
-	rampTableParseBytes uint64
 	rampTerrainSource   ResourceSource
 	specialCliffTable   *cliffCatalog
 }
@@ -369,18 +368,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, errors.New("地形格点正文长度无效")
 	}
 	progress("准备地表贴图")
-	cliffCold, err := newCliffBuilder(i, p, 256<<20)
+	cliffCold, err := newCliffBuilder(i, p)
 	if err != nil {
 		return nil, err
 	}
-	mirrorBytes, err := rampColdMirrorBytes(seed)
-	if err != nil {
-		return nil, err
-	}
-	if err = cliffCold.budget.reserve("ramp-cold-author-mirrors", "", mirrorBytes); err != nil {
-		return nil, err
-	}
-	cliffCold.budget.step("ramp-cold-author-mirrors")
+	cliffCold.preparation.step("ramp-cold-author-mirrors")
 	p.GroundBytes = append([]byte(nil), seed.Terrain.Points...)
 	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
 	for _, v := range seed.Placements {
@@ -406,14 +398,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			}
 			p.Scene.NativePoints = native
 		}
-		if p.Scene.NativePoints != nil {
-			n := p.Scene.NativePoints.Info().OwnedBytes
-			if err = cliffCold.budget.reserve("native-warm-borrowed-root", "", n); err != nil {
-				return nil, err
-			}
-			cliffCold.budget.nativeRootBytes = n
-		}
-	} else if err = i.prepareNativePoints(p, cliffCold.budget); err != nil {
+	} else if err = i.prepareNativePoints(p); err != nil {
 		return nil, err
 	}
 	p.Scene.Ground = make([]render.GroundTexture, len(t.GroundIDs))
@@ -425,10 +410,6 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if len(memo.ground) == 0 {
 		memo.prefetch = startGroundPrefetch(ctx, game, groundPrefetchNames(ground, t.GroundIDs), p.Scene.GroundProfile)
 		defer memo.stopPrefetch()
-	}
-	// 作者工具规则也读Terrain表：与已解析Master并存的第二份parse工作区先扣。
-	if err = cliffCold.budget.reserve("ramp-tool-rules-terrain-copy", "TerrainArt/Terrain.slk", i.rampTableParseBytes); err != nil {
-		return nil, err
 	}
 	p.Rules, err = i.brushRules()
 	if err != nil {
@@ -460,7 +441,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}
 		p.GroundFootprints[index] = strings.TrimSpace(row["footprints"]) != "0"
-		texture, object, err := cliffCold.rampPreviewGround(id, row["dir"], row["file"])
+		texture, object, err := cliffCold.ground(id, row["dir"], row["file"])
 		if err != nil {
 			return nil, fmt.Errorf("地表%s：%w", id, err)
 		}
@@ -589,7 +570,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Special = previous.Special
 		p.SpecialUniverse = previous.SpecialUniverse
 		if p.SpecialUniverse != nil && p.SpecialUniverse.classKey != (special.Key{}) {
-			key, e := i.specialClassC(cliffCold.budget)
+			key, e := i.specialClassC()
 			if e != nil || key != p.SpecialUniverse.classKey {
 				return nil, fmt.Errorf("恢复编辑器全局C分类来源漂移：%w", errors.Join(e, errSpecialSourceIdentity))
 			}

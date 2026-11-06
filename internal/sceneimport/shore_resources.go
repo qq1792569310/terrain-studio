@@ -175,7 +175,7 @@ func (i *importer) prepareWaterAndShoreWithMode(p *Prepared, progress func(strin
 
 	private := *p
 	private.Water, private.Scene.Water = nil, nil
-	if err := n.prepareWaterBudgetMode(&private, progress, waterColdBudget, true); err != nil {
+	if err := n.prepareWaterMode(&private, progress, true); err != nil {
 		p.WaterPreparation = PreparationFact{State: "unavailable", Stage: "water-resource", Reason: err.Error()}
 		if created {
 			return err

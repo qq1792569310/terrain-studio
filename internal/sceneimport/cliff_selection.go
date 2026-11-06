@@ -135,7 +135,7 @@ func cliffProbeAttempts(probes []CliffPresenceSource) []CliffTextureAttempt {
 	}
 	return out
 }
-func (i *importer) cliffSelect(plan *cliff.SelectionPlan, rows []cliff.CliffTypeRow, budget *cliffBudget) (*cliff.Selection, []CliffPresenceSource, error) {
+func (i *importer) cliffSelect(plan *cliff.SelectionPlan, rows []cliff.CliffTypeRow) (*cliff.Selection, []CliffPresenceSource, error) {
 	step, e := cliff.BeginSelection(plan, rows)
 	var probes []CliffPresenceSource
 	for e == nil && step.Selection == nil {
@@ -143,9 +143,6 @@ func (i *importer) cliffSelect(plan *cliff.SelectionPlan, rows []cliff.CliffType
 			return nil, probes, errors.New("选择器没有唯一有序probe")
 		}
 		p := step.Probes[0]
-		if e = budget.reserve("presence-directory", p.Path, uint64(48+len(p.Path))); e != nil {
-			return nil, probes, cliffFailure("presence-directory", p.Path, "", ResourceSource{Path: p.Path}, cliffProbeAttempts(probes), e)
-		}
 		present, source, err := i.cliffPresence(p.Path)
 		if err != nil {
 			return nil, probes, cliffFailure("presence", p.Path, "", ResourceSource{Path: p.Path, Source: source}, cliffProbeAttempts(probes), err)

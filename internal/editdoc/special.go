@@ -38,12 +38,10 @@ type SpecialCatalogQuoteInput struct {
 	Before          *cliff.TopologyCatalog
 	CliffIDs        []cliff.FourCC
 	MaxRuntimeCount uint32
-	MaxOwnedBytes   uint64
 }
 type SpecialCatalogQuote struct {
 	Key, ResourceUniverseKey, BeforeCatalogKey, CliffPaletteKey cliff.Key
 	MaxRuntimeCount                                             uint32
-	MetadataOwnedUpper, WorkspacePeakUpper                      uint64
 }
 type SpecialCatalogInput struct {
 	Before, Base        *cliff.TopologyCatalog

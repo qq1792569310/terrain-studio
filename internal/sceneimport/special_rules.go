@@ -25,15 +25,14 @@ type SpecialImageSource struct {
 }
 
 type SpecialCatalogManifest struct {
-	DefinitionKey                   special.Key
-	Identity                        special.Identity
-	Height                          SpecialHeightSource
-	Raw                             []special.RawInfo
-	Runtime                         []special.RuntimeInfo
-	Fields                          []SpecialFieldSource
-	Images                          []SpecialImageSource
-	ModelRules                      []special.ModelRule
-	DefinitionBytes, DirectoryBytes uint64
+	DefinitionKey special.Key
+	Identity      special.Identity
+	Height        SpecialHeightSource
+	Raw           []special.RawInfo
+	Runtime       []special.RuntimeInfo
+	Fields        []SpecialFieldSource
+	Images        []SpecialImageSource
+	ModelRules    []special.ModelRule
 }
 
 type PreparedSpecial struct {
@@ -104,8 +103,6 @@ func writeSpecialManifest(w cliffHashWriter, m SpecialCatalogManifest) {
 		w.fixed(r.FileSourceKey)
 		w.fixed(r.NumVarSourceKey)
 	}
-	w.fixed(m.DefinitionBytes)
-	w.fixed(m.DirectoryBytes)
 }
 
 // 原序、源与准入事实完整比较；不以指针或热revision代替资源语义。
@@ -127,7 +124,6 @@ func sameSpecialResources(a, b *Prepared) bool {
 
 // 初次只编译一体；恢复临时重核等价后，在创建新selection/State前复用原体。
 func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *PreparedSpecial) error {
-	start := b.budget.remaining
 	body, err := i.doc.ReadOriginalMember(doo.FileName)
 	if errors.Is(err, editdoc.ErrMemberNotFound) {
 		if previous != nil {
@@ -138,15 +134,6 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 	if err != nil {
 		return &SpecialResourceError{Stage: "doo-read", Cause: err}
 	}
-	// 包括解析器私有条目/尾副本，先保守预留再Parse；退出释放临时输入。
-	parseBytes, err := cliffArrayBytes(uint64(len(body)), 4)
-	if err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-doo-input", doo.FileName, parseBytes); err != nil {
-		return err
-	}
-	defer b.budget.refund(parseBytes)
 	parsed, err := doo.Parse(body)
 	if err != nil {
 		return &SpecialResourceError{Stage: "doo-parse", Cause: err}
@@ -161,16 +148,6 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 		}
 		return nil
 	}
-	directory, err := cliffArrayBytes(uint64(count), 1024)
-	if err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-raw-directory", doo.FileName, directory); err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-bounded-facts", "", 128<<10); err != nil {
-		return err
-	}
 	raw, err := doo.ParseSpecial(parsed.Special)
 	if err != nil {
 		return err
@@ -183,7 +160,7 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 	i.record("war3map.w3e", "map", w3e)
 	wsha, tsha := sha256.Sum256(w3e), sha256.Sum256(parsed.Special)
 	id := special.Identity{DocumentID: seed.DocID, W3ESHA: special.Key(wsha), DOOTailSHA: special.Key(tsha), Width: uint32(seed.Terrain.Width), Height: uint32(seed.Terrain.Height)}
-	height, hs, err := i.specialHeight(b.budget)
+	height, hs, err := i.specialHeight()
 	if err != nil {
 		return &SpecialResourceError{Stage: "maxheight", Cause: err}
 	}
@@ -192,8 +169,6 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 	fields := map[[4]byte]special.FootprintInput{}
 	images := map[string]special.FootprintInput{}
 	imageSources := map[string]SpecialImageSource{}
-	var pixelBytes uint64
-	defer func() { b.budget.refund(pixelBytes) }()
 	for n, r := range raw {
 		if err = i.ctx.Err(); err != nil {
 			return err
@@ -201,7 +176,7 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 		in.Records[n] = special.RawRecord{TypeID: special.FourCC(r.TypeID), DiskValue: r.Variation, X: r.X, Y: r.Y}
 		fp, ok := fields[r.TypeID]
 		if !ok {
-			f, e := i.specialField(table, mods, r.TypeID, "pathTex", b.budget)
+			f, e := i.specialField(table, mods, r.TypeID, "pathTex")
 			if e != nil {
 				return e
 			}
@@ -215,19 +190,14 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 					fp.FieldSourceKey = f.Key
 					imageSource = imageSources[cache]
 				} else {
-					var held uint64
-					fp, imageSource, held, e = i.specialImage(uint32(n), r.TypeID, f, b.budget)
+					fp, imageSource, e = i.specialImage(uint32(n), r.TypeID, f, b.preparation)
 					if e != nil {
 						return e
 					}
-					pixelBytes += held
 					images[cache] = fp
 					imageSources[cache] = imageSource
 				}
 				imageSource.TypeID, imageSource.Field, imageSource.Requested = r.TypeID, f, f.StringValue
-				if e = b.budget.reserve("special-image-source-directory", f.StringValue, uint64(len(imageSource.Attempts))*128); e != nil {
-					return e
-				}
 				imageSource.Attempts = append([]CliffTextureAttempt(nil), imageSource.Attempts...)
 				s.Manifest.Images = append(s.Manifest.Images, imageSource)
 			}
@@ -235,30 +205,14 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 		}
 		in.Footprints[n] = fp
 	}
-	if b.budget.remaining == 0 {
-		return &CliffBudgetError{Stage: "special-definition", Required: 1}
-	}
-	in.Limits = special.Limits{MaxRecords: uint64(count), MaxImagePixels: max(1, b.budget.limit/4), MaxValidationPoints: max(1, b.budget.limit/16), MaxOwnedBytes: b.budget.remaining}
-	cost, err := special.Estimate(in)
-	if err != nil {
-		return &SpecialResourceError{Stage: "runtime-estimate", Cause: err}
-	}
-	if err = b.budget.reserve("special-definition", "", cost.OwnedBytes); err != nil {
-		return err
-	}
-	if previous != nil { // 旧体仍在Doc中，临时核验候选须另计峰值。
-		if err = b.budget.reserve("special-recovery-candidate", "", cost.OwnedBytes); err != nil {
-			return err
-		}
-		defer b.budget.refund(cost.OwnedBytes)
-	}
-	b.budget.step("special-runtime-compile")
+	in.Limits = special.Limits{MaxValidationPoints: 16777216}
+	b.preparation.step("special-runtime-compile")
 	s.Definition, err = special.Compile(in)
 	if err != nil {
 		return &SpecialResourceError{Stage: "runtime-compile", Cause: err}
 	}
 	info := s.Definition.Info()
-	s.Manifest.DefinitionKey, s.Manifest.DefinitionBytes = info.Key, cost.OwnedBytes
+	s.Manifest.DefinitionKey = info.Key
 	for n := uint32(0); n < info.RawCount; n++ {
 		v, e := s.Definition.Raw(n)
 		if e != nil {
@@ -274,11 +228,11 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 		s.Manifest.Runtime = append(s.Manifest.Runtime, v)
 	}
 	for _, typ := range s.Definition.ActiveTypes() {
-		file, e := i.specialField(table, mods, [4]byte(typ), "file", b.budget)
+		file, e := i.specialField(table, mods, [4]byte(typ), "file")
 		if e != nil {
 			return e
 		}
-		num, e := i.specialField(table, mods, [4]byte(typ), "numVar", b.budget)
+		num, e := i.specialField(table, mods, [4]byte(typ), "numVar")
 		if e != nil {
 			return e
 		}
@@ -293,12 +247,6 @@ func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, tab
 		s.Manifest.Fields = append(s.Manifest.Fields, file, num)
 		s.Manifest.ModelRules = append(s.Manifest.ModelRules, rule)
 	}
-	// 目录不计临时解析、RGBA和恢复候选，最终只保A唯一RGBA体。
-	temporary := parseBytes + pixelBytes
-	if previous != nil {
-		temporary += cost.OwnedBytes
-	}
-	s.Manifest.DirectoryBytes = start - b.budget.remaining - temporary - cost.OwnedBytes
 	if previous != nil {
 		if !equalSpecial(previous, s) {
 			return errors.New("特殊地形恢复定义/原序/字段或实际源改变")

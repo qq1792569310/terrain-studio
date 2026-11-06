@@ -23,18 +23,10 @@ func waterTGAInput(raw []byte) []byte {
 	}
 	return raw
 }
-func (i *importer) waterTextureLevels(name string, raw []byte) ([]rendering.TextureMipRGBA, []WaterMipSource, error) {
-	return i.waterTextureLevelsBudget(name, raw, &waterDecodeBudget{remaining: waterColdBudget})
-}
-
 func (i *importer) waterMipFailure(name, stage string, err error) error {
 	resource := i.source(name)
 	if resource.Path == "" {
 		resource.Path = name
-	}
-	var capacity *WaterBudgetError
-	if errors.As(err, &capacity) {
-		stage = "budget-preflight"
 	}
 	return waterColdFailure(stage, resource, nil, err)
 }
@@ -46,8 +38,8 @@ func waterTGAHeader(name string, raw []byte) (uint64, uint64, error) {
 	return uint64(binary.LittleEndian.Uint16(raw[12:])), uint64(binary.LittleEndian.Uint16(raw[14:])), nil
 }
 
-// 只预留实际待解码级；坏外挂仍返回失败，不因预算或可生成而换来源。
-func (i *importer) waterDecodeTGA(name string, raw []byte, level uint32, stage string, budget *waterDecodeBudget, wantWidth, wantHeight uint64) (*blp.Image, error) {
+// 校验实际待解码级；坏外挂仍返回失败，不因可生成而换来源。
+func (i *importer) waterDecodeTGA(name string, raw []byte, level uint32, stage string, wantWidth, wantHeight uint64) (*blp.Image, error) {
 	width, height, err := waterTGAHeader(name, raw)
 	if err != nil {
 		return nil, i.waterMipFailure(name, stage, err)
@@ -55,7 +47,7 @@ func (i *importer) waterDecodeTGA(name string, raw []byte, level uint32, stage s
 	if wantWidth != 0 && (width != wantWidth || height != wantHeight) {
 		return nil, i.waterMipFailure(name, stage, fmt.Errorf("水外挂mip%s尺寸%d×%d，应为%d×%d", name, width, height, wantWidth, wantHeight))
 	}
-	bytes, err := budget.reserveRGBA(stage, name, level, width, height)
+	bytes, err := waterRGBABytes(width, height)
 	if err != nil {
 		return nil, i.waterMipFailure(name, stage, err)
 	}
@@ -64,15 +56,12 @@ func (i *importer) waterDecodeTGA(name string, raw []byte, level uint32, stage s
 		return nil, i.waterMipFailure(name, stage, err)
 	}
 	if uint64(image.Width) != width || uint64(image.Height) != height || uint64(len(image.Pix)) != bytes {
-		return nil, i.waterMipFailure(name, stage, errors.New("水TGA实际正文与预留尺寸不符"))
+		return nil, i.waterMipFailure(name, stage, errors.New("水TGA实际正文与声明尺寸不符"))
 	}
 	return image, nil
 }
 
-func (i *importer) waterGeneratedLevel(source *blp.Image, name string, level uint32, width, height int, budget *waterDecodeBudget) (*blp.Image, error) {
-	if _, err := budget.reserveRGBA("generated-mip", name, level, uint64(width), uint64(height)); err != nil {
-		return nil, i.waterMipFailure(name, "generated-mip", err)
-	}
+func (i *importer) waterGeneratedLevel(source *blp.Image, name string, level uint32, width, height int) (*blp.Image, error) {
 	image, err := waterGeneratedTGAMip(source, width, height)
 	if err != nil {
 		return nil, i.waterMipFailure(name, "generated-mip", err)
@@ -80,11 +69,11 @@ func (i *importer) waterGeneratedLevel(source *blp.Image, name string, level uin
 	return image, nil
 }
 
-func (i *importer) waterTextureLevelsBudget(name string, raw []byte, budget *waterDecodeBudget) ([]rendering.TextureMipRGBA, []WaterMipSource, error) {
+func (i *importer) waterTextureLevels(name string, raw []byte) ([]rendering.TextureMipRGBA, []WaterMipSource, error) {
 	if strings.EqualFold(path.Ext(name), ".blp") {
-		return i.waterBLPMips(name, raw, budget)
+		return i.waterBLPMips(name, raw)
 	}
-	first, err := i.waterDecodeTGA(name, raw, 0, "base-decode", budget, 0, 0)
+	first, err := i.waterDecodeTGA(name, raw, 0, "base-decode", 0, 0)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -107,7 +96,7 @@ func (i *importer) waterTextureLevelsBudget(name string, raw []byte, budget *wat
 			} else if e != nil {
 				return nil, nil, waterColdFailure("external-read", waterFailedReadSource(sidecar, e), nil, e)
 			} else {
-				current, e = i.waterDecodeTGA(sidecar, data, level, "external-decode", budget, uint64(width), uint64(height))
+				current, e = i.waterDecodeTGA(sidecar, data, level, "external-decode", uint64(width), uint64(height))
 				if e != nil {
 					return nil, nil, e
 				}
@@ -119,7 +108,7 @@ func (i *importer) waterTextureLevelsBudget(name string, raw []byte, budget *wat
 			}
 		}
 		if current == nil {
-			current, err = i.waterGeneratedLevel(last, lastPath, level, width, height, budget)
+			current, err = i.waterGeneratedLevel(last, lastPath, level, width, height)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -129,7 +118,7 @@ func (i *importer) waterTextureLevelsBudget(name string, raw []byte, budget *wat
 	}
 	return levels, sources, nil
 }
-func (i *importer) waterBLPMips(name string, raw []byte, budget *waterDecodeBudget) ([]rendering.TextureMipRGBA, []WaterMipSource, error) {
+func (i *importer) waterBLPMips(name string, raw []byte) ([]rendering.TextureMipRGBA, []WaterMipSource, error) {
 	if len(raw) < 156 || string(raw[:4]) != "BLP1" {
 		return nil, nil, errors.New("水BLP1头无效")
 	}
@@ -176,7 +165,7 @@ func (i *importer) waterBLPMips(name string, raw []byte, budget *waterDecodeBudg
 		if level != 0 {
 			width, height = max(uint32(1), width/2), max(uint32(1), height/2)
 		}
-		bytes, err := budget.reserveRGBA("blp-decode", name, uint32(start+level), uint64(width), uint64(height))
+		bytes, err := waterRGBABytes(uint64(width), uint64(height))
 		if err != nil {
 			return nil, nil, i.waterMipFailure(name, "blp-decode", err)
 		}
@@ -185,11 +174,10 @@ func (i *importer) waterBLPMips(name string, raw []byte, budget *waterDecodeBudg
 			return nil, nil, i.waterMipFailure(name, "blp-decode", err)
 		}
 		if uint32(image.Width) != width || uint32(image.Height) != height || uint64(len(image.Pix)) != bytes {
-			return nil, nil, i.waterMipFailure(name, "blp-decode", fmt.Errorf("BLP mip%d实际尺寸或正文与预留不符", start+level))
+			return nil, nil, i.waterMipFailure(name, "blp-decode", fmt.Errorf("BLP mip%d实际尺寸或正文与声明不符", start+level))
 		}
-		// 原表的重复1×1仍校验，GPU不保留冗余级，退回该次临时预留。
+		// 原表的重复1×1仍校验，GPU不保留冗余级。
 		if terminalTail {
-			budget.remaining += bytes
 			continue
 		}
 		levels = append(levels, rendering.TextureMipRGBA{Width: width, Height: height, Pixels: image.Pix})
