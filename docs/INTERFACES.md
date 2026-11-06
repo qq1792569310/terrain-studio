@@ -27,7 +27,7 @@
 - Doc锁、进程FIFO、GPU Completion／Lease、Native端点、来源／快照／发布身份仍保留。单位／对象资格在宿主读锁内取资源，进入Doc前释放宿主锁；不再包围整个Tick等待预算窗口。
 - 实际格式／索引／RGBA尺寸和输入长度校验、既有独立数量／工作量策略继续适用；由字节额度换算的数量门同样删除。资源缺失、坏读和真实GPU失败仍按各自语义返回。
 - `Renderer.TerrainIdentity()`和`ColdTerrainIdentity(InitialScene)`返回`TerrainRuntimeIdentity`，只描述真实根身份；`Renderer.TerrainApplyIdentity(ChangeSet)`返回前后身份。它们取代恢复／Apply内存报价，不再扫描CPU／GPU正文计费。
-- 静态模型复用要求无有效时间轨道、无全局序列及相机依赖，实例世界矩阵和透明度不变，且无须持续模拟的附属效果。共享冻结正文、更新当前发布头；作者改动及动态效果仍沿原准备和发布链。
+- 普通节点与标量独立判断静态资格：节点沿NodePoseDefinition.StaticBody，标量沿ClassicDefinition.StaticPose；实例世界矩阵和透明度变化走原失效路径，RIBB publication对象不走独立静态复用。附带PRE2／PREM／附件／事件／灯不排除不变的节点或标量正文，其效果仍逐帧更新。共享冻结正文、更新当前发布头，作者与时钟变更沿既有准备链。
 - `special.Limits`／`LayerLimits`仅保留`MaxValidationPoints`，`water.NativePointLimits`仅保留`MaxWorkSteps`，`blight.Limits`仅保留`MaxPoints`／`MaxQuads`；`cliff.Limits`暂保空参数形状。独立工作量字段的0表示不设该额度，正值限制实际访问工作。`CheckTerrainPlanBudget`暂保旧名，当前只校验真实计划终点与身份。
 - `doo.EncodeSpecialProjection(count, reader)`与`MeasureSpecialProjection(count, reader)`不再接收字节上限，仍核真实数量、输出长度与记录格式；失败不返回半份特殊尾。少量冷Info统计、旧字节Quote／visitor及零值兼容字段尚在，不将本轮改动表述为全源码零计量。
 - 同一Plan／View中的重复资格格只在完整消费者与岸线检查成功后复用结果；每次调用和每个组合叶前缀独立，Undo／Redo重新检查。冻结维护Stage可复用该阶段点投影，动态作者核不缓存；维护净变化与Dirty在安装前从COW源页比对，最终WPM键按页封存。真实错误、旧根与执行身份保持，维护完成时机不因这项优化推迟。
