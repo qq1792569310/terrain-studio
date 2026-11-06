@@ -2,7 +2,6 @@ package sceneimport
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"reflect"
 	"strings"

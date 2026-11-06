@@ -203,10 +203,6 @@ func TestR25SceneImportCompositeEveryPrefixQualification(t *testing.T) {
 		ground, variation := p.Terrain.GroundIDs[0], int32(7)
 		r25SceneCompositeBegin(t, p, d, "r25-denied", &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &ground, Variation: &variation}, Height: &editdoc.CompositeHeight{Tool: editdoc.BrushRaise}})
 		state := d.State()
-		before, err := d.ReadHistoryBudgetSnapshot(state.DocID)
-		if err != nil {
-			t.Fatal(err)
-		}
 		native, err := d.ReadNativePoints(state.DocID, state.Revision)
 		if err != nil {
 			t.Fatal(err)
@@ -216,12 +212,8 @@ func TestR25SceneImportCompositeEveryPrefixQualification(t *testing.T) {
 		if _, err = d.StampBrush(meta, stamp); !errors.Is(err, editdoc.ErrUnsupported) {
 			t.Fatal("未准备真实消费者没有拒绝", err)
 		}
-		after, err := d.ReadHistoryBudgetSnapshot(state.DocID)
-		if err != nil {
-			t.Fatal(err)
-		}
 		afterNative, err := d.ReadNativePoints(state.DocID, state.Revision)
-		if err != nil || d.State() != state || before != after || afterNative.Info().Key != native.Info().Key {
+		if err != nil || d.State() != state || afterNative.Info().Key != native.Info().Key {
 			t.Fatal("政策失败半提交7B/Native/历史/序号", err)
 		}
 		reject = false

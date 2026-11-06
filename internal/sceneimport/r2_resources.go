@@ -42,8 +42,8 @@ func (i *importer) r2Image(name string) (*blp.Image, string, error) {
 		if err != nil {
 			return nil, "", fmt.Errorf("派生图像%s：%w", actual, err)
 		}
-		if image.Width <= 0 || image.Height <= 0 || uint64(image.Width)*uint64(image.Height) > 16<<20 || uint64(len(image.Pix)) != uint64(image.Width)*uint64(image.Height)*4 {
-			return nil, "", fmt.Errorf("派生图像%s尺寸/正文无效或超过16Mi像素预算", actual)
+		if image.Width <= 0 || image.Height <= 0 || uint64(len(image.Pix)) != uint64(image.Width)*uint64(image.Height)*4 {
+			return nil, "", fmt.Errorf("派生图像%s尺寸/正文无效", actual)
 		}
 		sum := sha256.Sum256(body)
 		return image, hex.EncodeToString(sum[:]), nil
@@ -53,7 +53,7 @@ func (i *importer) r2Image(name string) (*blp.Image, string, error) {
 
 func fixedShadowFromImage(image *blp.Image, sourceSHA string) (render.FixedShadowMask, error) {
 	var out render.FixedShadowMask
-	if image == nil || image.Width <= 0 || image.Height <= 0 || uint64(image.Width)*uint64(image.Height) > 16<<20 || uint64(len(image.Pix)) != uint64(image.Width)*uint64(image.Height)*4 {
+	if image == nil || image.Width <= 0 || image.Height <= 0 || uint64(len(image.Pix)) != uint64(image.Width)*uint64(image.Height)*4 {
 		return out, errors.New("固定影子图像正文无效")
 	}
 	out.Width, out.Height = uint32(image.Width), uint32(image.Height)
