@@ -395,48 +395,12 @@ func EstimateLogicalCold(in ColdInput) (Cost, error) {
 	if b != in.Selection.plan.bound || m != in.Selection.plan.minimum {
 		return Cost{}, fault(IdentityMismatch, "logical-cold", "规则身份不一致")
 	}
-	n, e := checkedMul(uint64(in.Layout.info.Width)*uint64(in.Layout.info.Height), 384)
-	if e != nil {
-		return Cost{}, e
-	}
-	extra, e := logicalScheduleBytes(uint64(in.Layout.info.ChunkWidth) * uint64(in.Layout.info.ChunkHeight))
-	if e != nil {
-		return Cost{}, e
-	}
-	palette, e := checkedMul(uint64(len(in.Selection.plan.ground)), 64)
-	if e != nil {
-		return Cost{}, e
-	}
-	for _, part := range []uint64{extra, palette, uint64(unsafe.Sizeof(State{}))} {
-		n, e = checkedAdd(n, part)
-		if e != nil {
-			return Cost{}, e
-		}
-	}
-	cost := Cost{OwnedBytes: n}
-	if e = costWithin(cost, in.Limits); e != nil {
-		return Cost{}, e
-	}
+	cost := Cost{}
 	return cost, nil
 }
 
 // 冷资源只核info和绑定身份，不Export源数组，更不构造模型实例。
 func logicalResourceKey(in ColdInput) (Key, error) {
-	modelBytes, e := checkedMul(uint64(len(in.Resources.Models)), 64)
-	if e != nil {
-		return Key{}, e
-	}
-	textureBytes, e := checkedMul(uint64(len(in.Resources.Textures)), 80)
-	if e != nil {
-		return Key{}, e
-	}
-	directory, e := checkedAdd(modelBytes, textureBytes)
-	if e != nil {
-		return Key{}, e
-	}
-	if directory > CatalogBudgetBytes {
-		return Key{}, fault(CapacityExceeded, "logical-source", "资源身份临时目录分配前超额")
-	}
 	models := map[ModelID]bool{}
 	h := sha256.New()
 	for _, m := range in.Resources.Models {
@@ -505,9 +469,6 @@ func logicalColdSurface(l *GridLayout, snapshot GroundSnapshot, ids []FourCC, pr
 		return nil, e
 	}
 	n := uint64(l.info.Width) * uint64(l.info.Height)
-	if n > limits.MaxOwnedBytes/384 {
-		return nil, fault(CapacityExceeded, "logical-surface", "冷元数据分配前超额")
-	}
 	bound, minimum, e := ruleIdentity(snapshot.Ground)
 	if e != nil {
 		return nil, e

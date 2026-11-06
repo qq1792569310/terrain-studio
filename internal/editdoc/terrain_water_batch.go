@@ -170,14 +170,6 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 	outer.waterInfo = &TerrainWaterPlanInfo{Origin: TerrainWaterOriginDeepShallow, CatalogKey: b.CatalogKey, DefinitionKey: b.DefinitionKey, BeforeNativeKey: originalNative.Info().Key, AfterNativeKey: outer.nativeAfter.Info().Key, BeforeCreated: originalRuntime.waterCreated, AfterCreated: a.created, CliffID: d.stroke.begin.Water.CliffID, FullCliffIndex: int32(a.typ), StoredCliffType: uint8(a.typ) & 15}
 	finalNativeKey := outer.nativeAfter.Info().Key
 	outer.info.TraceKey = sha256.Sum256(append([]byte("R14/5F0510/1"), finalNativeKey[:]...))
-	outer.budgetBefore = first.budgetBefore
-	outer.budgetAfter = first.budgetAfter
-	outer.budgetAfter.SurfaceOwnedBytes = last.budgetAfter.SurfaceOwnedBytes
-	outer.budgetAfter.BlightOwnedBytes = last.budgetAfter.BlightOwnedBytes
-	outer.budgetAfter.NativeOwnedBytes = last.budgetAfter.NativeOwnedBytes
-	if len(last.palette.AfterGroundIDs) > len(first.palette.AfterGroundIDs) {
-		outer.budgetAfter.DocumentOwnedBytes += uint64(len(last.palette.AfterGroundIDs)-len(first.palette.AfterGroundIDs)) * 4
-	}
 	mergeWaterStagePatches(outer)
 	// display真追加Ground头也属持久作者净变；仅重新规划纯派生，不重跑作者/RNG。
 	if !changed && len(outer.palette.Appended) > 0 {
@@ -190,13 +182,6 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		combinedPath = nil
 		batch = nil
 		return d.planWaterTerrain(meta, a, true)
-	}
-	savedRuntime := d.terrainRuntime
-	d.terrainRuntime = originalRuntime
-	renderErr := d.sealTerrainRenderBudget(outer)
-	d.terrainRuntime = savedRuntime
-	if renderErr != nil {
-		return nil, nil, renderErr
 	}
 	sealTerrainStages(outer)
 	return outer, combinedPath, nil

@@ -260,10 +260,6 @@ func bindTopologyNative(before *State, in TopologyBindInput) (*State, error) {
 	if len(in.Snapshot.View.Patch) != 0 {
 		return nil, fault(InvalidInput, "topology-bind", "初冷不接受overlay")
 	}
-	upper := in.Snapshot.View.PointCount()*16 + uint64(len(before.runtime))*64 + in.Layers.Info().OwnedBytes
-	if upper > in.Limits.MaxOwnedBytes || before.cost.OwnedBytes > in.Limits.MaxOwnedBytes-upper {
-		return nil, fault(CapacityExceeded, "topology-bind", "完整运行元数据预检失败")
-	}
 	next := before.Clone()
 	next.catalog = c
 	next.layerState = in.Layers
@@ -679,26 +675,6 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 			return nil, e
 		}
 	}
-	if check != nil {
-		upper, e := topologyWorkspaceUpper(before, in)
-		if e != nil {
-			return nil, e
-		}
-		seal = func(s *State) error { return s.sealWithUpper(upper, check) }
-		metadata, e := checkedAdd(upper, freezeMemoryUpper(before))
-		if e != nil {
-			return nil, e
-		}
-		if e := check(metadata, 0); e != nil {
-			return nil, e
-		}
-		if in.Prefix != nil || in.Catalog != nil && in.Catalog.info.Key != before.TopologyCatalogKey() {
-			// 前缀小头仍走原raw封存；其有限八MiB窗口在构造前一并付清。
-			if e := check(metadata, OwnedUnionWorkspaceBytes); e != nil {
-				return nil, e
-			}
-		}
-	}
 	originalBefore := before
 	var specialMetadata []ChunkID
 	if in.Prefix != nil {
@@ -725,9 +701,7 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 	plans := map[ChunkID][]slotPlan{}
 	reasonUpdates := map[uint32]GroundSkipReason{}
 	var models []ModelID
-	ownedUpper := before.cost.OwnedBytes
-	var exportUpper uint64
-	// 在任何实例复制前，先按每个真实新槽的源info核最坏正文预算。
+	// 真实槽规划保留模型存在性校验，不再计算复制预算。
 	for _, id := range in.Work.DirtyRebuildChunks {
 		old := pageGet(before.chunks, uint32(id))
 		p, r, e := in.Catalog.chunkPlans(in.Before, id, old)
@@ -738,43 +712,12 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 		for cell, reason := range r {
 			reasonUpdates[uint32(cell)] = reason
 		}
-		if old != nil {
-			ownedUpper -= chunkOwned(old)
-		}
 		for _, sp := range p {
-			m, ok := in.Catalog.models[sp.model]
-			if !ok {
+			if _, ok := in.Catalog.models[sp.model]; !ok {
 				return nil, fault(MissingResource, "topology-plan", "真实模型缺失")
-			}
-			n, e := checkedMul(m.Source.Info().RetainedBytes, 8)
-			if e != nil {
-				return nil, e
-			}
-			n, e = checkedAdd(n, 2048)
-			if e != nil {
-				return nil, e
-			}
-			ownedUpper, e = checkedAdd(ownedUpper, n)
-			if e != nil {
-				return nil, e
-			}
-			n, e = checkedMul(m.Source.Info().RetainedBytes, 4)
-			if e != nil {
-				return nil, e
-			}
-			n, e = checkedAdd(n, 1024)
-			if e != nil {
-				return nil, e
-			}
-			exportUpper, e = checkedAdd(exportUpper, n)
-			if e != nil {
-				return nil, e
 			}
 			models = appendUnique(models, sp.model)
 		}
-	}
-	if ownedUpper > in.Limits.MaxOwnedBytes || exportUpper > in.Limits.MaxExportBytes {
-		return nil, fault(CapacityExceeded, "topology-preflight", "完整候选实例或导出复制上界超预算")
 	}
 	sources, e := in.Catalog.instanceSources(models)
 	if e != nil {

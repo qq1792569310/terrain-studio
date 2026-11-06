@@ -208,20 +208,6 @@ func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recove
 		return nil, err
 	}
 	w.lastPhase = append([]WaterPhaseState(nil), source.Phase.Types...)
-	if s.terrainMaterials != nil {
-		total := s.terrain.state.Cost().OwnedBytes
-		for _, n := range []uint64{uint64(s.terrain.columns) * uint64(s.terrain.rows) * (uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + 8), func() uint64 {
-			if s.blight != nil {
-				return s.blight.source.State.Cost().OwnedBytes
-			}
-			return 0
-		}()} {
-			if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
-				return nil, ErrUnsupported
-			}
-			total += n
-		}
-	}
 	w.chunks = make([]*waterChunk, s.terrain.columns*s.terrain.rows)
 	if s.terrainMaterials != nil {
 		if len(recovery) != 1 {
@@ -531,19 +517,10 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 			}
 		}
 	} else {
-		if e := checkCliffCheckpointBudget(cp.state, cp.blight, len(cp.points), cp.materials, cp.waterBody); e != nil {
-			return nil, e
-		}
-		total := uint64(0)
 		for i, c := range cp.waterBody {
 			if c == nil || c.index != i || len(c.geometry) != len(w.types) {
 				return nil, ErrConflict
 			}
-			n := waterBodyBytes(c)
-			if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
-				return nil, ErrUnsupported
-			}
-			total += n
 			for _, g := range c.geometry {
 				if len(g.indices) != int(g.count) || len(g.baseColors) != len(g.vertices) || g.count != 0 && len(g.vertices) == 0 {
 					return nil, ErrConflict
@@ -633,9 +610,6 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 		t.native = afterNative
 		prefix := *s
 		prefix.terrain = &t
-		if e := w.checkScheduledWaterBudget(nil, &prefix, patch, build, delta.TerrainPlan.Info().SurfaceCost, delta.TerrainPlan.Info().BlightCost); e != nil {
-			return nil, e
-		}
 		ids := make([]int, 0, len(build))
 		for id := range build {
 			ids = append(ids, id)
@@ -682,80 +656,6 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 	return w, nil
 }
 
-// 在候选实际顶点分配前计算真实湿格数；不把当前作者全图冒已执行water缓存。
-func (w *waterData) checkScheduledWaterBudget(r *Renderer, s *sceneData, points map[uint32][7]byte, ids map[int]bool, cost cliff.Cost, extra blight.Cost) error {
-	total := uint64(0)
-	add := func(n uint64) error {
-		if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
-			return fmt.Errorf("%w：水执行缓存/旧prepared/候选联合实例预算", ErrUnsupported)
-		}
-		total += n
-		return nil
-	}
-	joint, e := jointTerrainInstanceBytes(cost, extra)
-	if e != nil {
-		return e
-	}
-	if e = add(joint); e != nil {
-		return e
-	}
-	if e = add(uint64(len(s.terrain.source.Points)) * 7); e != nil {
-		return e
-	}
-	if s.terrainMaterials != nil {
-		if e = add(s.terrainMaterials.candidateBytes(len(s.terrainMaterials.state.GroundIDs), true)); e != nil {
-			return e
-		}
-	}
-	seen := map[*waterChunk]bool{}
-	for _, c := range w.chunks {
-		if c != nil {
-			seen[c] = true
-			if e := add(waterBodyBytes(c)); e != nil {
-				return e
-			}
-		}
-	}
-	if r != nil && r.modelFrame != nil && r.modelFrame.water != nil {
-		for _, c := range r.modelFrame.water.active {
-			if !seen[c] {
-				seen[c] = true
-				if e := add(waterBodyBytes(c)); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	view := w.groundView(s.terrain, points)
-	for id := range ids {
-		if id < 0 || id >= len(w.chunks) {
-			return ErrConflict
-		}
-		x0, y0 := id%s.terrain.columns*4, id/s.terrain.columns*4
-		quads := uint64(0)
-		for y := y0; y < min(y0+4, int(s.terrain.source.Height)-1); y++ {
-			for x := x0; x < min(x0+4, int(s.terrain.source.Width)-1); x++ {
-				wet := false
-				for _, corner := range corners {
-					v, e := w.ground.WaterCorner(view, uint32(y+corner[1])*s.terrain.source.Width+uint32(x+corner[0]), w.types[0].definition.HeightOffset)
-					if e != nil {
-						return e
-					}
-					wet = wet || v.Wet
-				}
-				if wet {
-					quads++
-				}
-			}
-		}
-		n := uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + quads*uint64(len(w.types))*(4*(uint64(unsafe.Sizeof(rendering.Vertex{}))+4)+6*4)
-		if e := add(n); e != nil {
-			return e
-		}
-	}
-	return nil
-}
-
 func (w *waterData) planScheduled(r *Renderer, s *sceneData, points map[uint32][7]byte, sp cliff.SchedulePatch, cache []bool, refs *[]rendering.SceneResourceRef, cost cliff.Cost, extra blight.Cost) (*waterPatch, error) {
 	out := &waterPatch{chunks: make(map[int]*waterChunk)}
 	build, all, destroyed := map[int]bool{}, map[int]bool{}, map[int]bool{}
@@ -778,9 +678,6 @@ func (w *waterData) planScheduled(r *Renderer, s *sceneData, points map[uint32][
 	}
 	for _, id := range sp.CacheRetired {
 		all[int(id)] = true
-	}
-	if e := w.checkScheduledWaterBudget(r, s, points, build, cost, extra); e != nil {
-		return nil, e
 	}
 	order := make([]int, 0, len(all))
 	for i := range all {

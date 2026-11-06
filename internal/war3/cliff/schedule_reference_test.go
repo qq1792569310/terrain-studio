@@ -46,9 +46,6 @@ func r86nCompareColdSchedule(t *testing.T, before, cold *State) {
 		!reflect.DeepEqual(cold.ScheduleChunks(), reference.ScheduleChunks()) {
 		t.Fatal("按页冷调度与逐块构造的正文或身份不同")
 	}
-	if owned := r87cUnionOracle([]*State{cold}, nil); cold.Cost().OwnedBytes != owned {
-		t.Fatal("冷调度自有量与独立并集不同", cold.Cost().OwnedBytes, owned)
-	}
 }
 
 func r11ScheduleScaleReference(t *testing.T) {
@@ -134,26 +131,6 @@ func r11ScheduleScaleReference(t *testing.T) {
 	})
 }
 
-func r86nCheckStageMemory(t *testing.T, before, stage *State) {
-	t.Helper()
-	if want := r87cUnionOracle([]*State{stage}, nil); stage.Cost().OwnedBytes != want {
-		t.Fatal("Stage单根自有量与独立并集不同", stage.Cost().OwnedBytes, want)
-	}
-	states := []*State{before, stage}
-	got, e := OwnedUnionBytes(states)
-	if want := r87cUnionOracle(states, nil); e != nil || got != want {
-		t.Fatal("Stage与旧根并集不同", got, want, e)
-	}
-	if got, want := NewOwnedBytes(before, stage), r87cUnionOracle([]*State{stage}, []*State{before}); got != want {
-		t.Fatal("Stage相对旧根新增量不同", got, want)
-	}
-	slow := stage.Clone()
-	slow.freezeMemory()
-	if slow.Cost().OwnedBytes != stage.Cost().OwnedBytes || slow.memory.receipt.exported != stage.memory.receipt.exported {
-		t.Fatal("Stage轻量封存与完整冻结的自有量或导出量不同")
-	}
-}
-
 func r11ScheduleStagePins(t *testing.T) {
 	s, snap, cat := r11ScheduledFixture(t)
 	wall := r10WallInput(s, snap, cat)
@@ -194,14 +171,6 @@ func r11ScheduleStagePins(t *testing.T) {
 		if last != nil && (last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks)) {
 			t.Fatal("上一BP pin的Stage被writer写穿")
 		}
-		r86nCheckStageMemory(t, s, step.Surface)
-		if last != nil {
-			states := []*State{last, step.Surface}
-			got, e := OwnedUnionBytes(states)
-			if want := r87cUnionOracle(states, nil); e != nil || got != want {
-				t.Fatal("连续Stage共享票据并集不同", got, want, e)
-			}
-		}
 		last = step.Surface
 		lastInfo = last.Info()
 		lastChunks = last.ScheduleChunks()
@@ -220,11 +189,10 @@ func r11ScheduleStagePins(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(collector.Executions) != 16 || len(stageInfos) != len(collector.Executions) || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
+	if len(collector.Executions) != 16 || len(stageInfos) != len(collector.Executions) || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 {
 		t.Fatal("收集入口未冻结/未按真保留收费")
 	}
 	for i, step := range collector.Executions {
-		r86nCheckStageMemory(t, s, step.Surface)
 		if step.Surface.Info() != stageInfos[i] || step.Surface.ScheduleInfo() != stageSchedules[i] {
 			t.Fatal("同步Stage与收集阶段的身份或自有量不同", i)
 		}
@@ -233,14 +201,7 @@ func r11ScheduleStagePins(t *testing.T) {
 	if collector.After != p.After || collector.Next.Info().Key != p.Next.Info().Key {
 		t.Fatal("同步消费与收集改变最终coverage或Surface键")
 	}
-	in.CandidateBytes = p.PeakBytes - 1
-	if failed, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(ScheduleExecution) error { return nil }); e == nil || failed.Next != nil || s.Info() != info || !reflect.DeepEqual(s.ScheduleChunks(), chunks) {
-		t.Fatal("少于真实峰值仍发构造信用或改写旧根", e)
-	}
-	in.CandidateBytes = 1024
-	if _, e = PrepareScheduleConsumed(s, in, snap, rlimits(), nil); e == nil || s.Info() != info {
-		t.Fatal("分配前小预算拒绝未保原根")
-	}
+
 }
 
 func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnapshot, catalog *TopologyCatalog) {
@@ -274,7 +235,6 @@ func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnaps
 	}
 	// 正文逐字段比较，只另核物理票据账与原生根身份，不把分配地址作内容预期。
 	a, b := *lean.After(), *full.After()
-	a.memory, b.memory = nil, nil
 	a.native, b.native = nil, nil
 	if !reflect.DeepEqual(a, b) || lean.After().Info() != full.After().Info() || lean.After().Cost() != full.After().Cost() {
 		t.Fatal("省资格目录改变完整after或State成本")
@@ -283,11 +243,6 @@ func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnaps
 	x.Next, y.Next = nil, nil
 	if !reflect.DeepEqual(x, y) {
 		t.Fatal("省资格目录改变实际patch")
-	}
-	for _, p := range []*TopologyPlan{full, lean} {
-		if owned := r87cUnionOracle([]*State{p.After()}, nil); p.After().Cost().OwnedBytes != owned || p.patch.OwnedBytes != owned || p.info.AfterKey != p.After().Info().Key {
-			t.Fatal("after真实票据账/patch.Owned/AfterKey不符")
-		}
 	}
 	if (lean.After().NativePoints() == nil) != (full.After().NativePoints() == nil) {
 		t.Fatal("省资格目录改变Native存在性")
@@ -340,21 +295,10 @@ func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnaps
 
 func r86kScheduleSealAndRetained(t *testing.T, before *State, p SchedulePatch) {
 	t.Helper()
-	states := []*State{p.Next}
-	for _, step := range p.Executions {
-		states = append(states, step.Surface)
-	}
-	if want := r87cUnionOracle(states, []*State{before}) + schedulePatchBytes(p); p.RetainedBytes != want {
-		t.Fatal("最终R未按返回根独立去重或混入临时pinned", p.RetainedBytes, want)
-	}
-	if want := r87cUnionOracle([]*State{p.Next}, nil); p.Next.Cost().OwnedBytes != want {
-		t.Fatal("键封存后cached owned与真实正文不符", p.Next.Cost().OwnedBytes, want)
-	}
 	info := p.Next.Info()
 	fast := p.Next.Clone()
-	frozen := fast.memory
 	fast.sealKeys()
-	if fast.memory != frozen || fast.Info() != info || p.Next.Info() != info {
+	if fast.Info() != info || p.Next.Info() != info {
 		t.Fatal("只改键的封存重冻正文或改变身份")
 	}
 	// 慢封口用独立schedule小头，不能写入已返回的根。

@@ -51,11 +51,6 @@ func RebindSurface(s *State, surface *cliff.State) *State {
 	n := s.Clone()
 	n.surface = surface
 	n.stamp = surface.Info().GroundStamp
-	if surface.Scheduled() {
-		if owned, e := OwnedUnionBytes([]*State{n}); e == nil {
-			n.cost.OwnedBytes = owned
-		}
-	}
 	n.seal()
 	return n
 }
@@ -69,11 +64,6 @@ func DeferTopology(s *State, in UpdateInput) (Patch, error) {
 	n.stamp = in.Surface.Next.Info().GroundStamp
 	var copied uint64
 	n.meta, copied = n.meta.apply(meta, encodeMeta)
-	if n.surface.Scheduled() {
-		if owned, e := OwnedUnionBytes([]*State{n}); e == nil {
-			n.cost.OwnedBytes = owned
-		}
-	}
 	n.seal()
 	cost := n.cost
 	cost.ExportBytes = 0

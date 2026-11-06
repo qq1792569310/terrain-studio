@@ -72,8 +72,5 @@ func (d *Definition) checkMutation() error {
 	if d == nil || d.universe == nil {
 		return fail(MissingResource, "mutation", 0, "缺运行universe")
 	}
-	if d.DynamicOwnedBytes()+d.MutationUpper() > d.universe.limits.MaxOwnedBytes {
-		return fail(CapacityExceeded, "mutation", 0, "旧根/候选/临时目录峰值不足")
-	}
 	return nil
 }

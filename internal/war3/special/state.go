@@ -72,13 +72,10 @@ type ColdInput struct {
 }
 
 func CompileResourceUniverse(in ResourceUniverseInput) (*ResourceUniverse, error) {
-	if in.ResourceUniverseKey == (Key{}) || in.SourceKey == (Key{}) || in.Height == nil || in.Limits.MaxOwnedBytes == 0 || uint64(len(in.Entries)) > in.Limits.MaxRecords || len(in.AuthorTypes) > len(in.Entries) {
+	if in.ResourceUniverseKey == (Key{}) || in.SourceKey == (Key{}) || in.Height == nil || uint64(len(in.Entries)) > uint64(^uint32(0)) || len(in.AuthorTypes) > len(in.Entries) {
 		return nil, fail(InvalidInput, "universe", 0, "缺真实资源universe或预算")
 	}
 	owned := uint64(unsafe.Sizeof(ResourceUniverse{})) + uint64(len(in.Entries))*(uint64(unsafe.Sizeof(ResourceEntryInput{}))+4+48+4) + uint64(len(in.AuthorTypes))*(uint64(unsafe.Sizeof(AuthorTypeInput{}))+4+48)
-	if owned > in.Limits.MaxOwnedBytes {
-		return nil, fail(CapacityExceeded, "universe", 0, "固定资源目录预扣不足")
-	}
 	u := &ResourceUniverse{height: in.Height, limits: in.Limits, entries: map[FourCC]ResourceEntryInput{}, authors: map[FourCC]AuthorTypeInput{}}
 	u.info = ResourceUniverseInfo{ResourceUniverseKey: in.ResourceUniverseKey, SourceKey: in.SourceKey, Identity: in.Identity, Height: in.Height.Info()}
 	for _, e := range in.Entries {
@@ -92,9 +89,6 @@ func CompileResourceUniverse(in ResourceUniverseInput) (*ResourceUniverse, error
 			return nil, fail(IdentityMismatch, "universe", 0, "ModelRule不是同一类型")
 		}
 		owned += uint64(len(e.Footprint.RGBA)) + uint64(len(e.Model.File))
-		if owned > in.Limits.MaxOwnedBytes {
-			return nil, fail(CapacityExceeded, "universe", 0, "固定资源预扣不足")
-		}
 		u.entries[e.TypeID] = e
 		u.order = append(u.order, e.TypeID)
 	}
@@ -256,13 +250,8 @@ func CompileCold(in ColdInput) (*Definition, *water.NativePointView, error) {
 		}
 	}
 	v := in.Native
-	scratch := uint64(len(in.Records))*(uint64(unsafe.Sizeof(RawInfo{}))+uint64(unsafe.Sizeof(RuntimeInfo{}))+uint64(unsafe.Sizeof(Range{}))+64) + uint64(len(feet))*uint64(unsafe.Sizeof(FootprintInput{})) + p.info.Cost.OwnedBytes
-	reserve := d.DynamicOwnedBytes() + scratch
-	if reserve > in.Limits.MaxOwnedBytes || v.Info().OwnedBytes > in.Limits.MaxOwnedBytes-reserve {
-		return nil, nil, fail(CapacityExceeded, "cold-peak", 0, "Native旧根、Definition及冷暂存联合峰值不足")
-	}
 	if len(d.runtime) > 0 {
-		v, e = v.WithSpecialCoverage(d.CoverageRanges(), water.NativePointLimits{MaxOwnedBytes: in.Limits.MaxOwnedBytes - reserve, MaxWorkSteps: in.Limits.MaxValidationPoints + uint64(v.Info().PointCount)})
+		v, e = v.WithSpecialCoverage(d.CoverageRanges(), water.NativePointLimits{MaxWorkSteps: d.info.Cost.ValidationPoints + uint64(v.Info().PointCount)})
 		if e != nil {
 			return nil, nil, e
 		}
@@ -423,14 +412,11 @@ func (d *Definition) AppendAdmitted(record RawRecord, h Handle, q *Definition, h
 	if q == nil || q.candidateUniverse != d.universe || len(q.runtime) != 1 || len(q.raw) != 1 || q.raw[0].Record != record {
 		return nil, false, fail(IdentityMismatch, "append", 0, "准入体不是同一冻结候选")
 	}
-	if uint64(len(d.runtime)+1) > d.universe.limits.MaxRecords {
+	if uint64(len(d.runtime)+1) > uint64(^uint32(0)) {
 		return nil, false, fail(CapacityExceeded, "append", 0, "运行数量超限")
 	}
 	if e := d.checkMutation(); e != nil {
 		return nil, false, e
-	}
-	if q.DynamicOwnedBytes() > d.universe.limits.MaxOwnedBytes-d.DynamicOwnedBytes() || d.MutationUpper() > d.universe.limits.MaxOwnedBytes-d.DynamicOwnedBytes()-q.DynamicOwnedBytes() {
-		return nil, false, fail(CapacityExceeded, "append", 0, "候选准入体和旧新动态页联合峰值不足")
 	}
 	n := d.cloneMutable()
 	if h.Generation == 0 {

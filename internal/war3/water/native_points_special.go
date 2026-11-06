@@ -48,10 +48,6 @@ func (v *NativePointView) WithSpecialCoverage(ranges []NativeSpecialRange, limit
 		return nil, invalid("special覆盖代次耗尽")
 	}
 	words := (uint64(v.info.PointCount) + 63) / 64
-	bytes := uint64(unsafe.Sizeof(NativePointView{})) + uint64(len(v.pages))*8 + uint64(unsafe.Sizeof(nativeSpecialCoverage{})) + words*8
-	if v.info.OwnedBytes > limits.MaxOwnedBytes || bytes > limits.MaxOwnedBytes-v.info.OwnedBytes {
-		return nil, fmt.Errorf("%w：special覆盖旧新峰值超限", ErrUnsupported)
-	}
 	work := uint64(v.info.PointCount)
 	for _, r := range ranges {
 		if r.X0 < 0 || r.Y0 < 0 || r.X1 < r.X0 || r.Y1 < r.Y0 || uint32(r.X1) >= v.info.Width-1 || uint32(r.Y1) >= v.info.Height-1 {

@@ -272,45 +272,25 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 }
 
 // deferredHeightTargets只在真实维护读取当前Built依赖，不执行PN或变形。
-// 每个实际新目标先核小目录信用，再分配map/输出；不为局部编辑预扫全图。
-func (d *HeightDependencies) deferredHeightTargets(points []PointID, maxBytes uint64) ([]ChunkID, uint64, error) {
-	const base, perTarget = uint64(8192), uint64(128)
-	if d == nil || d.layout == nil || maxBytes < base {
-		return nil, 0, fault(CapacityExceeded, "deferred-height", "维护依赖目录缺预算")
+func (d *HeightDependencies) deferredHeightTargets(points []PointID) ([]ChunkID, error) {
+	if d == nil || d.layout == nil {
+		return nil, fault(IdentityMismatch, "deferred-height", "缺维护依赖目录")
 	}
 	seen := map[ChunkID]bool{}
-	owned := base
-	add := func(id ChunkID) error {
-		if seen[id] {
-			return nil
-		}
-		if owned > maxBytes || perTarget > maxBytes-owned {
-			return fault(CapacityExceeded, "deferred-height", "实际依赖目标超过维护信用")
-		}
-		owned += perTarget
-		seen[id] = true
-		return nil
-	}
 	for _, q := range points {
 		if !d.layout.validPoint(q) {
-			return nil, 0, fault(IdentityMismatch, "deferred-height", "封定来源点越界")
+			return nil, fault(IdentityMismatch, "deferred-height", "封定来源点越界")
 		}
 		for _, p := range d.layout.normalCandidates(q) {
 			for _, id := range d.normalAt(p) {
-				if e := add(id); e != nil {
-					return nil, 0, e
-				}
+				seen[id] = true
 			}
 			for _, cell := range d.layout.incident(p) {
-				if e := add(d.layout.cellChunk(cell)); e != nil {
-					return nil, 0, e
-				}
+				seen[d.layout.cellChunk(cell)] = true
 			}
 		}
 		for _, id := range d.rawAt(q) {
-			if e := add(id); e != nil {
-				return nil, 0, e
-			}
+			seen[id] = true
 		}
 	}
 	out := make([]ChunkID, 0, len(seen))
@@ -318,7 +298,7 @@ func (d *HeightDependencies) deferredHeightTargets(points []PointID, maxBytes ui
 		out = append(out, id)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
-	return out, owned, nil
+	return out, nil
 }
 
 func chunkIDsBytes(v []ChunkID) []byte {

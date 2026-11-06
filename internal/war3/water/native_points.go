@@ -70,9 +70,9 @@ func nativePointBytes(pages uint64) uint64 {
 	return uint64(unsafe.Sizeof(NativePointView{})) + pages*(8+uint64(unsafe.Sizeof(nativePointPage{})))
 }
 
-// 上限与cliff.InstanceBudgetBytes同为2GiB（R86）；崖坡调度把该实例预算原样传入。
+// 保留实际访问工作量上限，内存大小不参与准入。
 func validNativeLimits(l NativePointLimits) bool {
-	return l.MaxOwnedBytes > 0 && l.MaxOwnedBytes <= 2<<30 && l.MaxWorkSteps > 0
+	return l.MaxWorkSteps > 0
 }
 
 // 冷v11先OR真index再按低18位写槽；其余槽的作者字段保持未知。
@@ -82,8 +82,8 @@ func CompileNativePoints(in NativePointColdInput) (*NativePointView, error) {
 		return nil, invalid("原生点冷输入、来源或预算无效")
 	}
 	pages := (n + 255) / 256
-	if n > in.Limits.MaxWorkSteps || nativePointBytes(pages) > in.Limits.MaxOwnedBytes {
-		return nil, fmt.Errorf("%w：原生点冷分配超预算", ErrUnsupported)
+	if n > in.Limits.MaxWorkSteps {
+		return nil, fmt.Errorf("%w：原生点冷构造工作量超限", ErrUnsupported)
 	}
 	v := &NativePointView{info: NativePointViewInfo{SourceSHA: in.SourceSHA, Width: in.Width, Height: in.Height, PointCount: uint32(n)}, pages: make([]*nativePointPage, int(pages))}
 	for i := range v.pages {

@@ -98,22 +98,3 @@ func (d *Document) prepareStrokeHistory(s *brushSession, p *TerrainPlan) (*brush
 	}
 	return &next, nil
 }
-
-// 过渡统计供地形报价调用侧迁移；不持有政策、租约或准入回调。
-type HistoryBudgetSnapshot struct {
-	DocID    string
-	Revision uint64
-	Costs    TerrainBudgetCosts
-}
-
-func (d *Document) ReadHistoryBudgetSnapshot(docID string) (HistoryBudgetSnapshot, error) {
-	if d.dead.Load() {
-		return HistoryBudgetSnapshot{}, ErrClosed
-	}
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	if docID != d.id {
-		return HistoryBudgetSnapshot{}, ErrRevisionConflict
-	}
-	return HistoryBudgetSnapshot{DocID: d.id, Revision: d.revision, Costs: d.terrainBudgetCosts()}, nil
-}

@@ -9,7 +9,6 @@ import (
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
-	"unsafe"
 )
 
 // 维护不占公网memo或历史；唯一worker已冻结的scope可穿插于活动笔画。
@@ -29,60 +28,16 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		return ChangeSet{}, ErrInvalidEdit
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Native: d.nativePoints, Deformation: water.GroundDeformationInactive}}
-	if e := d.preflightTerrainCandidate(nil, nil, &in); e != nil {
-		return ChangeSet{}, e
-	}
-	in.CandidateBytes = r.limits.MaxTraceBytes - r.limits.MaxTraceBytes/4
 	bp := blight.Patch{Next: r.blight}
-	var bpLive uint64
-	var bpScratch uint64
 	var pathing *pathingPlan
 	lastKeys := map[cliff.ChunkID]cliff.Key{}
 	markerCalls := &terrainMarkerTrace{}
-	pathingLive := func() uint64 { return maintenancePathingBytes(pathing, lastKeys) }
-	docLive := func() (uint64, error) {
-		n, e := historyAdd(bpLive, blightPatchBytes(bp))
-		if e != nil {
-			return 0, e
-		}
-		n, e = historyAdd(n, bpScratch)
-		if e != nil {
-			return 0, e
-		}
-		n, e = historyAdd(n, pathingLive())
-		if e != nil {
-			return 0, e
-		}
-		return historyAdd(n, markerTraceOwnedBytes(markerCalls))
-	}
-	bpSession, scratch, e := blight.BeginScheduledMaintenance(r.blight, func(workspace uint64) error {
-		live, e := docLive()
-		if e != nil {
-			return e
-		}
-		return d.preflightDocWorkspace(live, workspace)
-	})
-	if e != nil {
-		return ChangeSet{}, e
-	}
-	bpScratch = scratch
 	consume := func(step cliff.ScheduleExecution) error {
 		if (step.Kind == cliff.ScheduleBuild || step.Kind == cliff.ScheduleMaterial) && step.Surface.NativePoints() != nil {
 			l := step.Surface.Layout().Info()
 			x, y := uint32(step.Chunk)%l.ChunkWidth*4, uint32(step.Chunk)/l.ChunkWidth*4
 			rect, e := cliff.NormalizeMarkerRefresh(l.Width-1, l.Height-1, [4]int64{int64(y), int64(x), int64(min(y+4, l.Height-1)), int64(min(x+4, l.Width-1))})
 			if e != nil {
-				return e
-			}
-			upper, e := markerAppendUpper(markerCalls, step.Surface.NativePoints(), rect)
-			if e != nil {
-				return e
-			}
-			live, e := docLive()
-			if e != nil {
-				return e
-			}
-			if e = d.preflightDocWorkspace(live, upper); e != nil {
 				return e
 			}
 			source := TerrainMarkerScheduledBuild
@@ -98,25 +53,9 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			return nil
 		}
 		ids := []cliff.ChunkID{step.Chunk}
-		upper, e := blight.ScheduledPeakBytes(bp.Next, ids)
+		part, e := blight.Scheduled(bp.Next, blight.UpdateInput{Before: snapshot, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: d.blightLimits()}, ids)
 		if e != nil {
 			return e
-		}
-		live, e := docLive()
-		if e != nil {
-			return e
-		}
-		// R86c：荒芜去重工作区按本图布局预扣（NewOwnedBytes(r.blight, part.Next)同布局一对）。
-		if e = d.preflightDocWorkspace(live, upper+8192+r.blight.PairWorkspaceBytes()); e != nil {
-			return e
-		}
-		part, added, e := bpSession.Apply(blight.UpdateInput{Before: snapshot, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: d.blightLimits()}, ids)
-		if e != nil {
-			return e
-		}
-		bpLive = added
-		if bpLive > r.limits.MaxTraceBytes/4 {
-			return ErrHistoryBudget
 		}
 		bp.Next = part.Next
 		bp.Cost = part.Cost
@@ -131,19 +70,6 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	consumePathing := func(step cliff.ScheduleExecution) (cliff.SchedulePathingResult, error) {
 		if step.Kind != cliff.SchedulePathing || step.Surface == nil {
 			return cliff.SchedulePathingResult{}, ErrInvalidEdit
-		}
-		// 每块首次分配前合计BP与WPM，不能让两者各占满同一Doc信用。
-		upper := d.pathingWorkspaceUpper(1) + (128 << 10)
-		live, e := docLive()
-		if e != nil {
-			return cliff.SchedulePathingResult{}, e
-		}
-		// 物理寻路块按实际持有量分笔：已过Doc信用一半即留待下一笔维护，余量给resident重建块与封口；每笔至少执行一块。
-		if step.Deferrable && pathing != nil && live+upper > r.limits.MaxTraceBytes/8 {
-			return cliff.SchedulePathingResult{Deferred: true}, nil
-		}
-		if e := d.preflightDocWorkspace(live, upper); e != nil {
-			return cliff.SchedulePathingResult{}, e
 		}
 		if pathing == nil {
 			pathing = newPathingPlan(d.pathing, max(1, int(min(r.limits.MaxWorkSteps, uint64(d.pathing.width*d.pathing.height)))))
@@ -160,92 +86,30 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			}
 			lastKeys[step.Chunk] = key
 		}
-		live, e = docLive()
-		if e != nil {
-			return cliff.SchedulePathingResult{}, e
-		}
-		if e = d.preflightDocWorkspace(live, 0); e != nil {
-			return cliff.SchedulePathingResult{}, e
-		}
 		return feedback, nil
 	}
-	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing, func() ([]*water.NativePointView, uint64) {
-		return nil, markerTraceOwnedBytes(markerCalls)
-	})
+	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing, nil)
 	if e != nil {
-		return ChangeSet{}, e
-	}
-	live, e := docLive()
-	if e != nil {
-		return ChangeSet{}, e
-	}
-	if e = d.preflightDocWorkspace(live, d.paletteWorkspaceUpper()); e != nil {
 		return ChangeSet{}, e
 	}
 	delta, e := d.paletteDelta(r.surface, sp.Next, 0)
 	if e != nil {
 		return ChangeSet{}, e
 	}
-	// 键已在每次真实callback内取当时输入与输出；末尾不再重算或借末根替代。
-	fullAfter := sp.Next.Cost().OwnedBytes
-	var nativeRoots [2]*water.NativePointView
-	nativeRoots[0], nativeRoots[1] = r.surface.NativePoints(), sp.Next.NativePoints()
-	nativeOwned, e := water.NativePointsOwnedBytes(nativeRoots[:])
-	if e != nil {
-		return ChangeSet{}, e
-	}
-	var nativeBase uint64
-	if nativeRoots[0] != nil {
-		nativeBase = nativeRoots[0].Info().OwnedBytes
-	}
-	if nativeOwned < nativeBase {
-		return ChangeSet{}, ErrInvalidEdit
-	}
-	nativeExtra := nativeOwned - nativeBase
-	sp, e = cliff.BindSchedulePathingWithWorkspace(sp, lastKeys, func(addedUpper, workspace uint64) error {
-		if e := d.preflightDocWorkspace(live, addedUpper); e != nil {
-			return e
-		}
-		if workspace <= cliff.OwnedUnionWorkspaceBytes {
-			return nil
-		}
-		// fullAfter在freeze前冻结；回调时新票据尚未填owned，不能读取候选Cost。
-		remaining := r.limits.MaxTraceBytes
-		for _, n := range []uint64{d.batchRetained, fullAfter, addedUpper, live, nativeExtra, workspace} {
-			if n > remaining {
-				return ErrHistoryBudget
-			}
-			remaining -= n
-		}
-		return nil
-	})
-	if e != nil {
-		return ChangeSet{}, e
-	}
-
-	bp.Next, bpLive, e = bpSession.RebindSurface(sp.Next)
-	if e != nil {
-		return ChangeSet{}, e
-	}
-	// 会话仅属本次M的scratch；Plan封口继续只记真实返回根。
-	bpSession = nil
-	bpScratch = 0
+	// 键在真实callback内取输入与输出；这里只绑定执行结果。
+	sp = cliff.BindSchedulePathing(sp, lastKeys)
+	bp.Next = blight.RebindSurface(bp.Next, sp.Next)
 	bp.Cost = bp.Next.Info().Cost
-	bp.Cost.ExportBytes = bp.Next.SelectedExportBytes(bp.ChangedChunks) + bp.Next.SelectedExportBytes(bp.RemovedChunks)
 
 	after := sp.Next.Info()
 	p := &TerrainPlan{before: snapshot.Stamp, next: after.GroundStamp, surface: sp.Surface, blight: bp, palette: delta, schedule: sp, markerTrace: markerCalls}
-	p.blightNewBytes = bpLive
-	p.blightBudgetReady = true
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: after.GroundStamp.Revision, Kind: TerrainPlanTopology, EventKind: TerrainEventMaintenance, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, AfterSurfaceKey: after.Key, BeforeBlightKey: r.blight.Info().Key, AfterBlightKey: bp.Next.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AfterLayerKey: sp.Next.LayerState().Info().Key, TraceKey: [32]byte(sp.After.Key), AuthorChanged: len(delta.Appended) > 0, RuntimeChanged: r.surface.Info().DerivedKey != after.DerivedKey || r.blight.Info().DerivedKey != bp.Next.Info().DerivedKey, NativeMaintenance: true, SurfaceCost: sp.Next.Cost(), BlightCost: bp.Cost, BeforeOrder: sp.Before.Order, AfterOrder: sp.After.Order, BeforeAuthorKey: r.surface.AuthorKey(), AfterAuthorKey: sp.Next.AuthorKey(), BeforePaletteKey: r.surface.PaletteKey(), AfterPaletteKey: sp.Next.PaletteKey(), MaterialUniverseKey: cliff.Key(r.materials.info.Key), CommittedScopeKey: sp.After.ScopeKey, BeforeSchedule: sp.Before, AfterSchedule: sp.After, Ramp: true}
 	d.bindPlanNative(p, &NativePointDelta{before: d.nativePoints, after: sp.Next.NativePoints()})
-	p.budgetBefore = d.terrainBudgetCosts()
-	p.info.SurfaceCost.ExportBytes = sp.Next.SelectedExportBytes(sp.Surface.Touched)
 	for _, id := range sp.Touched {
 		p.chunks = append(p.chunks, id)
 	}
 	sort.Slice(p.chunks, func(i, j int) bool { return p.chunks[i] < p.chunks[j] })
-	if e := d.sealTerrainBudget(p); e != nil {
+	if e := d.sealTerrainPlan(p); e != nil {
 		return ChangeSet{}, e
 	}
 	if e := d.checkPoliciesTerrain(nil, nil, nil, nil, nil, p); e != nil {
@@ -397,19 +261,6 @@ func (d *Document) executedPathingStageKey(stage *cliff.State, plan *pathingPlan
 	return key, nil
 }
 
-// 只计本笔WPM候选及最后执行键的仍活私有分配；旧source由Doc已有预算持有。
-func maintenancePathingBytes(p *pathingPlan, keys map[cliff.ChunkID]cliff.Key) uint64 {
-	n := uint64(len(keys))*128 + 512
-	if p == nil {
-		return n
-	}
-	n += uint64(unsafe.Sizeof(*p)) + uint64(len(p.before))*96 + uint64(len(p.pages))*128 + uint64(cap(p.palette))*4 + 1024
-	for _, page := range p.pages {
-		n += uint64(cap(page)) * uint64(unsafe.Sizeof(pathingCell{}))
-	}
-	return n
-}
-
 // 作者即时WPM尾也封入同笔执行根，不把纯palette或失败尝试冒刷新。
 func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work *cliff.TopologyWork) error {
 	if p == nil || !p.surface.Next.Scheduled() {
@@ -459,7 +310,7 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 			return e
 		}
 	}
-	if e := d.sealTerrainBudget(p); e != nil {
+	if e := d.sealTerrainPlan(p); e != nil {
 		return e
 	}
 	return nil
@@ -499,11 +350,3 @@ func appendCellUnique(dst []cliff.CellID, src ...cliff.CellID) []cliff.CellID {
 }
 
 // 地形维护调用侧迁移期间保留签名；作者不再预付工作区或COW。
-func (d *Document) preflightTerrainCandidate([]TerrainPointChange, *cliff.TopologyWork, *cliff.ScheduleInput) error {
-	return nil
-}
-func (d *Document) preflightDocWorkspace(uint64, uint64) error { return nil }
-func (d *Document) paletteWorkspaceUpper() uint64              { return 0 }
-
-func (d *Document) terrainAuthorCowUpper([]TerrainPointChange, *cliff.TopologyWork) uint64 { return 0 }
-func (d *Document) pathingWorkspaceUpper(uint64) uint64                                    { return 0 }
