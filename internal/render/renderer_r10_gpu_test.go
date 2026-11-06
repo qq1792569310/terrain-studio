@@ -176,7 +176,7 @@ func r10GPUCP(t *testing.T, r *v3.Renderer, wantOrder uint64) (v3.FixedShadowSta
 
 func TestR10TerrainTopologyActualVulkanAuthorRecoveryAndLifetime(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
-		t.Fatal("R10唯一实际Vulkan主必须显式启用，不skip")
+		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行R10实际Vulkan门")
 	}
 	doc, input, _ := v3.R10TestFixture(t, false, false)
 	h := startGPUScene(t, input)

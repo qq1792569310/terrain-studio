@@ -1,6 +1,7 @@
 package render
 
 import (
+	"errors"
 	"math"
 	"reflect"
 	"testing"
@@ -120,7 +121,7 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 			}
 		}
 	})
-	t.Run("坏scope经联合Prepare保持旧正文", func(t *testing.T) {
+	t.Run("坏视图在SetView拒绝并保持旧正文", func(t *testing.T) {
 		input := r5Scene(9, true)
 		joint, _ := r4Open(t, input)
 		defer joint.Close()
@@ -132,19 +133,13 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 		for id, body := range joint.modelSnapshots.entries {
 			cache[id] = body
 		}
+		previousView := joint.view
 		broken := joint.view
 		broken.Revision++
 		broken.Projection = [16]float32{}
-		if err := joint.SetView(broken); err != nil {
-			t.Fatal("零投影未到达本次scope门", err)
-		}
-		ahead := input.Water.Phase
-		ahead.Types = append([]WaterPhaseState(nil), ahead.Types...)
-		ahead.Types[0].UpdateSerial, ahead.Types[0].Offset[0] = 1, .25
-		request := r4Input(joint, r4Times{assets: input.Models})
-		request.Water = &ahead
-		if err := joint.PrepareModelFrame(request); err == nil {
-			t.Fatal("坏scope经真实Prepare被接纳")
+		// R109起零投影在SetView冻结普通DOO视锥时即拒，不再到达Prepare的scope门。
+		if err := joint.SetView(broken); !errors.Is(err, ErrInvalidInput) || joint.view != previousView {
+			t.Fatal("零投影未在SetView原子拒绝", err)
 		}
 		status := joint.Status()
 		if joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || status.ReadySimulationRevision != previousStatus.ReadySimulationRevision || status.ReadySampleSerial != previousStatus.ReadySampleSerial || status.Models != previousStatus.Models || status.Water != previousStatus.Water || joint.modelSnapshots.bytes != previousBytes || len(joint.modelSnapshots.entries) != len(cache) {

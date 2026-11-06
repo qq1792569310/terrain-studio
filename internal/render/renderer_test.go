@@ -224,10 +224,11 @@ func TestRendererSingleSamplerBindings(t *testing.T) {
 
 func TestRendererApplyAtomicLocalAndWarmAssets(t *testing.T) {
 	r, f := testRenderer(t, 17)
-	oldModels := r.scene.models[AssetKey{3}].geometry
 	oldTextures := r.scene.textures[AssetKey{1}]
 	beforeChunks := append([]terrainChunk(nil), r.scene.chunks...)
 	oldFrozen := testFrame(t, r)
+	// R86v起经典几何在首帧实际可见时才登记；暖资产取首帧后的几何。
+	oldModels := r.scene.models[AssetKey{3}].geometry
 	oldPush := append([]byte(nil), oldFrozen.Passes[0].Push...)
 	oldRuns := append([]rendering.SceneDrawRun(nil), oldFrozen.Passes[0].Runs...)
 	before := r.scene.terrain.source.Points[8*17+8]

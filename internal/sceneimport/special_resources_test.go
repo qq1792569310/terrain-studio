@@ -99,7 +99,8 @@ func TestR9SpecialModelSourceAndReplacementClosure(t *testing.T) {
 	files, p := r9ColdFiles(t, r9DefaultRaw())
 	r9CompleteCold(t, files, p, nil)
 	facts := p.Special.ColdFacts()
-	if len(facts.Models) != 1 || facts.Models[0].GEOS != 1 || facts.Models[0].Layers != 2 || len(facts.Models[0].TextureSources) != 2 {
+	// a1aa741起缺行未引用崖型BAD!沿CLIF模型，按表头序两项。
+	if len(facts.Models) != 2 || facts.Models[1].TypeIndex != 1 || facts.Models[0].GEOS != 1 || facts.Models[0].Layers != 2 || len(facts.Models[0].TextureSources) != 2 {
 		t.Fatal("专用请求未走完整原模型层", facts)
 	}
 	for n, flags := range []uint32{17, 14} {

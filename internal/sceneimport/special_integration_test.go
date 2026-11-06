@@ -181,7 +181,8 @@ func TestR9SceneImportSpecialColdEntryIsComplete(t *testing.T) {
 	files, p := r9ColdFiles(t, r9DefaultRaw())
 	before := bytes.Clone(p.GroundBytes)
 	r9CompleteCold(t, files, p, nil)
-	if p.PathingRules.SpecialRuntime != p.Special.Definition || p.Cliffs.State.SpecialRuntime() != p.Special.Definition || !p.Manifest.specialReady || p.Special.Definition.Info().RuntimeCount != 1 || len(p.Cliffs.Manifest.Models) != 1 || p.Special.Height.Ground() != p.Cliffs.Ground {
+	// a1aa741起表头无点引用的缺行崖型BAD!沿首个真实崖型CLIF取模型，按表头序各登记一项、共用同一模型。
+	if p.PathingRules.SpecialRuntime != p.Special.Definition || p.Cliffs.State.SpecialRuntime() != p.Special.Definition || !p.Manifest.specialReady || p.Special.Definition.Info().RuntimeCount != 1 || len(p.Cliffs.Manifest.Models) != 2 || p.Cliffs.Manifest.Models[1].Info.Key != p.Cliffs.Manifest.Models[0].Info.Key || p.Special.Height.Ground() != p.Cliffs.Ground {
 		t.Fatal("真实冷管线未闭合所有消费者")
 	}
 	if p.Special.Manifest.Raw[0].Record.DiskValue != 0xffffffff || p.Special.Manifest.Raw[1].State != special.NoRuntimePathTexNone || p.Special.Manifest.Raw[2].State != special.NoRuntimeBounds || len(p.PathingRules.TerrainDoodads) != 3 || len(p.PathingRules.TerrainDoodads[0].Image.RGBA) != 0 {
@@ -234,7 +235,8 @@ func TestR9SceneImportSpecialRawRuntimeAndGEOSAreSeparate(t *testing.T) {
 			}
 		}
 		r9CompleteCold(t, files, p, nil)
-		if len(p.Special.Manifest.Raw) != 3 || len(p.Special.Manifest.Runtime) != 1 || p.Special.Manifest.Runtime[0].Variation != 0 || len(p.Cliffs.Manifest.Models) != 1 {
+		// BAD!沿CLIF模型，崖模型目录按表头序两项。
+		if len(p.Special.Manifest.Raw) != 3 || len(p.Special.Manifest.Runtime) != 1 || p.Special.Manifest.Runtime[0].Variation != 0 || len(p.Cliffs.Manifest.Models) != 2 {
 			t.Fatal("raw、runtime、模型定义混同")
 		}
 		if p.Cliffs.Manifest.Models[0].Info.GeosetCount != geosets {
