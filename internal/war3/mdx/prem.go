@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
-	"reflect"
 	"unsafe"
 )
 
@@ -22,7 +21,6 @@ type PREMDefinitionInfo struct {
 	DefaultSequence                                                                        int32
 	CameraDependent                                                                        bool
 	Dependencies                                                                           ClassicDependencies
-	RetainedBytes                                                                          uint64
 }
 
 // 静态值沿文件字段名；Flags为节点原字，0x8000=EmitterUsesMDL、0x10000=EmitterUsesTGA。
@@ -89,7 +87,7 @@ func (d *PREMDefinition) NodePoseDefinition() *NodePoseDefinition {
 	return d.nodePose
 }
 
-func compilePREMModel(m *Model, source ClassicDefinitionKey, sourceBytes uint64, options ClassicCompileOptions, shared *gameModelCompileShared) (*PREMDefinition, error) {
+func compilePREMModel(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, shared *gameModelCompileShared) (*PREMDefinition, error) {
 	rig, err := m.BuildLegacyEffectRig("PREM")
 	if err != nil {
 		return nil, err
@@ -147,10 +145,6 @@ func compilePREMModel(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 				return nil, ErrRibbonBudget
 			}
 		}
-	}
-	d.info.RetainedBytes, ok = ribAdd(sourceBytes, uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool))))
-	if !ok {
-		return nil, ErrRibbonBudget
 	}
 	return d, nil
 }

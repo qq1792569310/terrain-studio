@@ -47,7 +47,7 @@ func TestR13PRE2DefinitionPureFXAndNativeStageWords(t *testing.T) {
 		t.Fatal("纯效果改变主网格ErrNoGeometry合同", err)
 	}
 	i := d.Info()
-	if i.EmitterCount != 2 || !i.Dependencies.PRE2 || i.CompiledSequenceCount != 1 || i.CompiledGlobalSequenceCount != 1 || i.DefaultSequence != 0 || i.RetainedBytes == 0 {
+	if i.EmitterCount != 2 || !i.Dependencies.PRE2 || i.CompiledSequenceCount != 1 || i.CompiledGlobalSequenceCount != 1 || i.DefaultSequence != 0 {
 		t.Fatal(i)
 	}
 	e := d.PRE2Emitters()

@@ -107,7 +107,7 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 		}
 	}
 	if len(m.ParticleEmitters2) != 0 {
-		out.PRE2, err = compilePRE2Model(m, q.SourceSHA, uint64(len(owned)), options, true, shared)
+		out.PRE2, err = compilePRE2Model(m, q.SourceSHA, options, true, shared)
 		if err != nil {
 			return GameModelDefinitions{}, err
 		}
@@ -119,7 +119,7 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 		}
 	}
 	if len(m.Attachments) != 0 {
-		out.Attachments, err = compileAttachmentModel(m, q.SourceSHA, uint64(len(owned)), options, shared)
+		out.Attachments, err = compileAttachmentModel(m, q.SourceSHA, options, shared)
 		if err != nil {
 			return GameModelDefinitions{}, err
 		}
@@ -131,7 +131,7 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 		}
 	}
 	if len(m.ParticleEmitters) != 0 {
-		out.PREM, err = compilePREMModel(m, q.SourceSHA, uint64(len(owned)), options, shared)
+		out.PREM, err = compilePREMModel(m, q.SourceSHA, options, shared)
 		if err != nil {
 			return GameModelDefinitions{}, err
 		}

@@ -50,7 +50,6 @@ type PRE2DefinitionInfo struct {
 	DefaultSequence                                  int32
 	HasAnimationHandle, CameraDependent              bool
 	Dependencies                                     ClassicDependencies
-	RetainedBytes                                    uint64
 }
 
 type PRE2PrototypeID uint64

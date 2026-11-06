@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"reflect"
 	"unsafe"
 )
 
@@ -20,7 +19,6 @@ type AttachmentDefinitionInfo struct {
 	DefaultSequence                                                                        int32
 	CameraDependent                                                                        bool
 	Dependencies                                                                           ClassicDependencies
-	RetainedBytes                                                                          uint64
 }
 
 type AttachmentSlot struct {
@@ -91,7 +89,7 @@ func (d *AttachmentDefinition) NodePoseDefinition() *NodePoseDefinition {
 	return d.nodePose
 }
 
-func compileAttachmentModel(m *Model, source ClassicDefinitionKey, sourceBytes uint64, options ClassicCompileOptions, shared *gameModelCompileShared) (*AttachmentDefinition, error) {
+func compileAttachmentModel(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, shared *gameModelCompileShared) (*AttachmentDefinition, error) {
 	rig, err := m.BuildLegacyEffectRig("ATCH")
 	if err != nil {
 		return nil, err
@@ -144,10 +142,6 @@ func compileAttachmentModel(m *Model, source ClassicDefinitionKey, sourceBytes u
 		if !good {
 			return nil, ErrRibbonBudget
 		}
-	}
-	d.info.RetainedBytes, ok = ribAdd(sourceBytes, uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool))))
-	if !ok {
-		return nil, ErrRibbonBudget
 	}
 	return d, nil
 }
