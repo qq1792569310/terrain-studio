@@ -437,7 +437,10 @@ func (w *modelFrameDigest) instance(id ObjectID, time mdx.ClassicTime, body Asse
 	w.count++
 }
 func (w *modelFrameDigest) doodadVisibility(id ObjectID, visible bool) {
-	w.bytes([]byte("doodad-declared-visibility/1\x00"))
+	const domain = "doodad-declared-visibility/1\x00"
+	w.u64(uint64(len(domain)))
+	copy(w.word[:], domain)
+	w.hash.Write(w.word[:len(domain)])
 	w.u32(id.Slot)
 	w.u32(id.Generation)
 	w.flag(visible)
