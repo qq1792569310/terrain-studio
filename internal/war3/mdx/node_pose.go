@@ -554,6 +554,49 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 	return key
 }
 
+// VisitNodePoseAllocationsUpper 按VisitNodePoseAllocations的同一遍历把每个身份都当首见交给visit（不去重），
+// 字节和不低于去重总量；只供每帧观测上界，检查点仍用VisitNodePoseAllocations精确去重。
+func VisitNodePoseAllocationsUpper(roots []NodePoseBudgetRoot, visit func(bytes uint64) error) error {
+	for _, root := range roots {
+		if s := root.State; s != nil {
+			if err := visit(uint64(unsafe.Sizeof(*s))); err != nil {
+				return err
+			}
+			for _, bank := range [][]nodeHint{s.type0, s.type3} {
+				if cap(bank) != 0 {
+					if err := visit(uint64(cap(bank)) * uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if r := root.Result; r != nil {
+			if err := visit(uint64(unsafe.Sizeof(*r))); err != nil {
+				return err
+			}
+			if r.body == nil {
+				continue
+			}
+			if err := visit(uint64(unsafe.Sizeof(*r.body))); err != nil {
+				return err
+			}
+			if cap(r.body.globals) != 0 {
+				if err := visit(uint64(cap(r.body.globals)) * 4); err != nil {
+					return err
+				}
+			}
+			for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
+				if cap(matrices) != 0 {
+					if err := visit(uint64(cap(matrices)) * 64); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
 var nodeIdentitySlot atomic.Pointer[map[unsafe.Pointer]uint8]
 
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。

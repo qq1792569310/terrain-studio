@@ -188,7 +188,7 @@ func prepareR4ReferenceModelFrame(r *Renderer, input ModelFrameInput) (err error
 				}
 			}
 			if state.Visible {
-				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye)
+				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye, false)
 				if visible(box, vp) {
 					anyVisible = true
 					f.stats.VisibleGeosets++

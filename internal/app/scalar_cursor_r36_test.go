@@ -391,7 +391,8 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		}
 		r36HostValues(t, oldResult, false, 0)
 		owned, err := doc.scalarOwnedBytes()
-		if err != nil || owned != doc.scalarBytes || owned == 0 {
+		// 每帧发布的scalarBytes为不低估的上界，精确去重值不得高于它。
+		if err != nil || owned > doc.scalarBytes || owned == 0 {
 			t.Fatal("新增hint未进入真实State／Result去重根账", owned, doc.scalarBytes, err)
 		}
 	})

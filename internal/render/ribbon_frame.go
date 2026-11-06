@@ -496,7 +496,7 @@ func (r *Renderer) appendRibbonModel(f *classicFrame, k derivedModelKey, source 
 	for _, d := range m.draws {
 		f.stats.Queue24Collected++
 		f.ribbon.stats.Collected++
-		if len(f.q24) < nativeQueueLimit {
+		if !f.culled && len(f.q24) < nativeQueueLimit {
 			distance := pre2Distance(d.emitter.PivotWorld, r.view.NativeCamera.Eye)
 			f.q24 = append(f.q24, modelRecord24{words: [6]uint32{3, 0, math.Float32bits(distance), d.token, 0, 0}, ribbon: d})
 			f.ribbon.stats.Accepted++

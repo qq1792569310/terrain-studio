@@ -25,6 +25,8 @@ type sampledGeoset struct {
 	box       bounds
 }
 type classicFrame struct {
+	// 当前在收集的普通对象是否被声明盒剔除：其记录只计Collected，不入q20/q24，不占一万条上限。
+	culled                                                     bool
 	author, camera, environment, simulation, sample, viewEpoch uint64
 	timeline                                                   int64
 	global                                                     uint32
@@ -178,8 +180,11 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	plans := r.planModelSamples(input, f)
+	// 先剔屏外（声明盒），一万条队列上限只对剩下的可见记录按场景序计。
+	culled := r.doodadCulled()
 	for n, id := range r.scene.order {
 		o := r.scene.objects[id]
+		f.culled = culled[id]
 		if o.object.ShadowOnly {
 			continue
 		}
@@ -240,7 +245,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			f.geos = append(f.geos, g)
 			if g.state.Visible {
 				// 屏外GEOS仍占原队列前缀；AABB只保相机诊断，不决定入队资格。
-				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye)
+				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye, f.culled)
 				if visible(g.box, vp) {
 					anyVisible = true
 					f.stats.VisibleGeosets++
@@ -261,6 +266,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			}
 		}
 	}
+	f.culled = false
 	// 完整光源表仍冻结；接收槽等晚资格确定后再选，不撤任何光源生产者。
 	if f.lights = newLocalLightFrame(environment, input.LocalLights); f.lights != nil {
 		digest.bytes([]byte("local-lights/1"))
@@ -272,7 +278,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.prepareSkyFrame(f, environment); err != nil {
 		return err
 	}
-	denied := r.filterDoodadDraws(input, f, digest)
+	denied := r.filterDoodadDraws(input, f, digest, culled)
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
 	if err = r.materializePRE2Frame(f); err != nil {

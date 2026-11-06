@@ -255,7 +255,8 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 			t.Fatal("候选后部失败发布了半份标量")
 		}
 		owned, err := doc.scalarOwnedBytes()
-		if err != nil || owned != doc.scalarBytes || owned == 0 {
+		// 每帧发布的scalarBytes为不低估的上界，精确去重值不得高于它。
+		if err != nil || owned > doc.scalarBytes || owned == 0 {
 			t.Fatal("实际根并集或接纳账不符", owned, doc.scalarBytes, err)
 		}
 		empty := *doc

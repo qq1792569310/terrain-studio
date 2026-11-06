@@ -229,7 +229,8 @@ func TestR46HostNodeHintAcceptanceAndRecovery(t *testing.T) {
 		next := r37HostSeek(t, owner, tick, doc, clock, object, 80)
 		r46HostNode(t, doc, next, object, 80, 80)
 		actual, err = doc.scalarOwnedBytes()
-		if err != nil || next.PosePublishSerial <= recovered.PosePublishSerial || doc.lastBundle.reframeScalarBytesKnown || actual != doc.scalarBytes {
+		// 每帧发布（seek后）只记不低估的上界；重送检查点（下方）再精确收敛。
+		if err != nil || next.PosePublishSerial <= recovered.PosePublishSerial || doc.lastBundle.reframeScalarBytesKnown || actual > doc.scalarBytes {
 			t.Fatal("真实新pose未失效重送计量或未重新量测", actual, doc.scalarBytes, err)
 		}
 		if err = owner.modelFrameResult(context.Background(), doc, next, render.ErrConflict); err != nil {

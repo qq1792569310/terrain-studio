@@ -249,7 +249,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		if err := r.appendPRE2Model(f, 102, 1, source); err != nil {
 			t.Fatal(err)
 		}
-		r.filterDoodadDraws(in, f, newModelFrameDigest(r, f))
+		r.filterDoodadDraws(in, f, newModelFrameDigest(r, f), r.doodadCulled())
 		if len(f.q24) != nativeQueueLimit-1 || f.pre2.stats.Accepted != 0 || f.pre2.stats.Collected != 2 {
 			t.Fatal("拒绘回填了前缀空位", len(f.q24), f.pre2.stats)
 		}

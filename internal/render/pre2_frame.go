@@ -485,7 +485,7 @@ func (r *Renderer) appendPRE2Model(f *classicFrame, model, generation uint64, so
 		distance := pre2Distance(c, eye)
 		f.stats.Queue24Collected++
 		f.pre2.stats.Collected++
-		if len(f.q24) < nativeQueueLimit {
+		if !f.culled && len(f.q24) < nativeQueueLimit {
 			f.q24 = append(f.q24, modelRecord24{words: [6]uint32{2, uint32(d.definition.PriorityPlane), math.Float32bits(distance), d.token, 0, 0}, pre2: d})
 			f.pre2.stats.Accepted++
 		}

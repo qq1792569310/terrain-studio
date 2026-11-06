@@ -190,7 +190,7 @@ func (r *Renderer) prepareSkyFrame(f *classicFrame, base EnvironmentState) error
 	var stats ModelFrameStats
 	for _, g := range body.geos {
 		if g.state.Visible {
-			appendNativeRecords(g, &sub.q20, &sub.q24, &stats, eye)
+			appendNativeRecords(g, &sub.q20, &sub.q24, &stats, eye, false)
 		}
 	}
 	sub.q20, sub.q24 = sorted20(sub.q20), sorted24(sub.q24)
