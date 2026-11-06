@@ -72,8 +72,8 @@ type PRE2SystemOptions struct {
 	Budget  PRE2Budget
 }
 type PRE2Cost struct {
-	PrototypeCount, ModelCount, EmitterCount        uint64
-	AllocatedParticles, LiveParticles, RuntimeBytes uint64
+	PrototypeCount, ModelCount, EmitterCount uint64
+	AllocatedParticles, LiveParticles        uint64
 }
 type PRE2EmitterDelta struct {
 	SourceOrdinal uint32

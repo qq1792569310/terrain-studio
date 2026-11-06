@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
-	"unsafe"
 )
 
 type ribbonController struct {
@@ -132,15 +131,10 @@ func (s *RibbonModelState) Cost() RibbonRuntimeCost {
 	if s == nil {
 		return RibbonRuntimeCost{}
 	}
-	c := RibbonRuntimeCost{ModelCount: 1, EmitterCount: uint64(len(s.rings)), MetadataBytes: ribStateMetadata(s)}
-	c.OwnedBytes = c.MetadataBytes
+	c := RibbonRuntimeCost{ModelCount: 1, EmitterCount: uint64(len(s.rings))}
 	for _, r := range s.rings {
 		c.PointCapacity += uint64(r.capacity)
 		c.LivePairs += uint64(r.distance())
-		c.OwnedBytes += r.bytes()
-	}
-	if s.publication != nil {
-		c.OwnedBytes += s.publication.bytes()
 	}
 	return c
 }
@@ -307,11 +301,4 @@ func (s *RibbonModelState) hash() [32]byte {
 	var d [32]byte
 	copy(d[:], h.Sum(nil))
 	return d
-}
-func ribStateMetadata(s *RibbonModelState) uint64 {
-	bytes := uint64(unsafe.Sizeof(*s)) + uint64(len(s.key.DocID)+len(s.stamp.DocID)) + uint64(cap(s.rings))*uint64(unsafe.Sizeof((*ribbonRing)(nil))) + uint64(cap(s.controller.globals))*4
-	if s.nodeHints != nil {
-		bytes += uint64(unsafe.Sizeof(*s.nodeHints)) + uint64(cap(s.nodeHints.type0)+cap(s.nodeHints.type3))*uint64(unsafe.Sizeof(nodeHint{}))
-	}
-	return bytes
 }

@@ -210,7 +210,7 @@ func (d *effectDocument) nodeFrameWork() (uint64, error) {
 		if err != nil {
 			return 0, err
 		}
-		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{count[0] + count[1], q.WorkStepsUpper}, terrainMemoryPart{count[1], 1 + uint64(definition.Info().Type0Count) + uint64(definition.Info().Type3Count)})
+		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(definition.Info().Type0Count) + uint64(definition.Info().Type3Count)})
 		if err != nil {
 			return 0, err
 		}

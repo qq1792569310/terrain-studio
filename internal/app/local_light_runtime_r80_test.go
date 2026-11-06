@@ -74,13 +74,13 @@ func TestR80LocalLightRuntimeSampling(t *testing.T) {
 			if len(lights) != 2 || lights[0] != lights[1] || lights[0].Point != test.point || lights[0].Vector != test.vector || lights[0].Intensity != 10 || lights[0].Diffuse[0] != 10 {
 				t.Fatal("源Type的门控、换轴或发布值不符", lights)
 			}
-			bytes, work, err := d.localLightSampleQuote()
-			if err != nil || bytes != 0 || work != 0 {
-				t.Fatal("无实例目录时报价应为零", bytes, work, err)
+			work, err := d.localLightSampleWork()
+			if err != nil || work != 0 {
+				t.Fatal("无实例目录时工作量应为零", work, err)
 			}
 			d.scalarObjects = states
-			if bytes, work, err = d.localLightSampleQuote(); err != nil || bytes == 0 || work == 0 {
-				t.Fatal("局部灯采样未报价", bytes, work, err)
+			if work, err = d.localLightSampleWork(); err != nil || work == 0 {
+				t.Fatal("局部灯采样未计工作量", work, err)
 			}
 		})
 	}
