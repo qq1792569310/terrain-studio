@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"sort"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -567,17 +566,6 @@ func (d *effectDocument) reframePREM(plan *ribbonFrameContext, camera mdx.Classi
 		next[key] = e
 	}
 	return next, nil
-}
-
-func (d *effectDocument) premMetadataParts() []terrainMemoryPart {
-	parts := []terrainMemoryPart{{uint64(len(d.prem)), uint64(unsafe.Sizeof(premKey{})) + uint64(unsafe.Sizeof(premEmitter{})) + 128}}
-	for _, e := range d.prem {
-		parts = append(parts, terrainMemoryPart{uint64(cap(e.slots)), uint64(unsafe.Sizeof(premSlot{}))}, terrainMemoryPart{uint64(cap(e.live) + cap(e.free)), 4})
-		for _, slot := range e.slots {
-			parts = append(parts, terrainMemoryPart{uint64(cap(slot.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-		}
-	}
-	return parts
 }
 
 // liveOnly为本帧Prepare报价；否则访问全部已建子实例（含死槽复用保留的hint/carry）供拥有量。

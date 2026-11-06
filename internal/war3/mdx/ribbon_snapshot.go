@@ -3,7 +3,6 @@ package mdx
 import (
 	"crypto/sha256"
 	"encoding/binary"
-	"unsafe"
 )
 
 type RibbonRenderSnapshot struct {
@@ -64,10 +63,6 @@ func SnapshotRibbon(input RibbonSnapshotInput, models []*RibbonModelState, q Rib
 	}
 	copy(s.info.Digest[:], h.Sum(nil))
 	copy(s.info.ClockDigest[:], ch.Sum(nil))
-	s.info.RetainedBytes = uint64(unsafe.Sizeof(RibbonRenderSnapshot{})) + uint64(len(input.Stamp.DocID)) + uint64(len(models))*uint64(unsafe.Sizeof((*RibbonModelState)(nil)))
-	for _, m := range models {
-		s.info.RetainedBytes += m.Cost().OwnedBytes
-	}
 	return s, nil
 }
 func (s *RibbonRenderSnapshot) Info() RibbonSnapshotInfo {

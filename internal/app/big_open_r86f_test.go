@@ -57,7 +57,7 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, lightWork, err := d.localLightSampleQuote()
+	lightWork, err := d.localLightSampleWork()
 	if err != nil {
 		t.Fatal(err)
 	}

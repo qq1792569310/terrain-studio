@@ -182,16 +182,16 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 		if err != nil {
 			return 0, err
 		}
-		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{count[0] + count[1], q.WorkStepsUpper}, terrainMemoryPart{count[1], 1 + uint64(definition.Info().GeosetCount) + uint64(definition.Info().LayerCount)})
+		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(definition.Info().GeosetCount) + uint64(definition.Info().LayerCount)})
 		if err != nil {
 			return 0, err
 		}
 	}
-	_, attachmentWork, err := d.attachmentSampleQuote()
+	attachmentWork, err := d.attachmentSampleWork()
 	if err != nil {
 		return 0, err
 	}
-	_, lightWork, err := d.localLightSampleQuote()
+	lightWork, err := d.localLightSampleWork()
 	if err != nil {
 		return 0, err
 	}
@@ -199,7 +199,7 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, attachmentWork}, terrainMemoryPart{1, lightWork}, terrainMemoryPart{1, nodeWork})
+	return modelWork(modelWorkPart{1, work}, modelWorkPart{1, attachmentWork}, modelWorkPart{1, lightWork}, modelWorkPart{1, nodeWork})
 }
 
 func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicDefinition, stamp mdx.RibbonFrameStamp, pose uint64) (ScalarObservation, error) {

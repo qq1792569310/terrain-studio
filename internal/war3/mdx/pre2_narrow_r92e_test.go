@@ -41,7 +41,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	cost := candidate.Cost()
-	if cost.RuntimeBytes <= sourceCost.RuntimeBytes || cost.AllocatedParticles == 0 {
+	if cost.ModelCount <= sourceCost.ModelCount || cost.AllocatedParticles == 0 {
 		t.Fatal("夹具未形成带真实池的已增长候选或原base信用丢失", cost, sourceCost)
 	}
 	before := *candidate
