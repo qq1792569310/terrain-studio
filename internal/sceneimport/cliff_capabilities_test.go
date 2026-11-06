@@ -36,7 +36,7 @@ func r6CapabilityState(t *testing.T, seed editdoc.SceneSeed) *PreparedCliffs {
 	for n, id := range tr.CliffIDs {
 		cs[n] = cliff.FourCC(id)
 	}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: l, Snapshot: snapshot, GroundIDs: ids, CliffIDs: cs, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits})
 	if e != nil {
 		t.Fatal(e)

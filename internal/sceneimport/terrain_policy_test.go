@@ -47,7 +47,7 @@ func r8Preparation(t *testing.T, seed editdoc.SceneSeed) capabilityPreparation {
 	for n := range points {
 		copy(points[n][:], seed.Terrain.Points[n*7:n*7+7])
 	}
-	state, err := blight.CompileCold(blight.ColdInput{Definition: d, Surface: c.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: c.Cliffs.State.Info().GroundStamp, Ground: c.Cliffs.Ground, View: water.GroundView{Width: uint32(seed.Terrain.Width), Height: uint32(seed.Terrain.Height), Points: points, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(len(points)), MaxQuads: uint64((seed.Terrain.Width - 1) * (seed.Terrain.Height - 1)), MaxOwnedBytes: 1 << 26, MaxExportBytes: 1 << 26}})
+	state, err := blight.CompileCold(blight.ColdInput{Definition: d, Surface: c.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: c.Cliffs.State.Info().GroundStamp, Ground: c.Cliffs.Ground, View: water.GroundView{Width: uint32(seed.Terrain.Width), Height: uint32(seed.Terrain.Height), Points: points, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(len(points)), MaxQuads: uint64((seed.Terrain.Width - 1) * (seed.Terrain.Height - 1))}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -68,12 +68,12 @@ func TestBlightResourceIdentityAndAtomicity(t *testing.T) {
 				} else {
 					after.KnownMask[3] &^= 0x80
 				}
-				patch, err := native.Apply([]water.NativePointWrite{{Before: record, After: after}}, water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000})
+				patch, err := native.Apply([]water.NativePointWrite{{Before: record, After: after}}, water.NativePointLimits{MaxWorkSteps: 10000})
 				if err != nil {
 					t.Fatal(err)
 				}
 				stamp := p.Cliffs.State.Info().GroundStamp
-				update, err := cliff.HeightUpdate(p.Cliffs.State, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: 5, Height: 5, Native: patch.Next, Deformation: water.GroundDeformationInactive}}, Next: stamp, Limits: cliff.Limits{MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20}})
+				update, err := cliff.HeightUpdate(p.Cliffs.State, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: 5, Height: 5, Native: patch.Next, Deformation: water.GroundDeformationInactive}}, Next: stamp, Limits: cliff.Limits{}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -116,7 +116,7 @@ func TestBlightResourceIdentityAndAtomicity(t *testing.T) {
 				r, _ := old.Record(0)
 				a := r
 				a.Words[4] ^= 1
-				n, err := old.Apply([]water.NativePointWrite{{Before: r, After: a}}, water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000})
+				n, err := old.Apply([]water.NativePointWrite{{Before: r, After: a}}, water.NativePointLimits{MaxWorkSteps: 10000})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -249,7 +249,7 @@ func r7BlightColdFixture(t *testing.T, marked bool, native ...bool) (*importer, 
 // 只为错来源/单侧nil合同生成显式不同输入，不修改既有原生根。
 func mustR7Native(t *testing.T, p *Prepared, source cliff.Key) *water.NativePointView {
 	t.Helper()
-	n, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte(source), Width: 5, Height: 5, GroundCount: 1, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000}})
+	n, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte(source), Width: 5, Height: 5, GroundCount: 1, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxWorkSteps: 10000}})
 	if err != nil {
 		t.Fatal(err)
 	}

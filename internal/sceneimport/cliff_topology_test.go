@@ -84,7 +84,7 @@ func r10TerrainBody(p *Prepared) []byte {
 func r10InitialSelection(t *testing.T, p *Prepared) (cliff.SelectionInput, *cliff.Selection) {
 	t.Helper()
 	s := p.Cliffs.State
-	in := cliff.SelectionInput{Layout: s.Layout(), Snapshot: cliff.GroundSnapshot{Stamp: s.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}
+	in := cliff.SelectionInput{Layout: s.Layout(), Snapshot: cliff.GroundSnapshot{Stamp: s.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{}}
 	for _, id := range p.Terrain.GroundIDs {
 		in.GroundIDs = append(in.GroundIDs, cliff.FourCC(id))
 	}

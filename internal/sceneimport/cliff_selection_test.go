@@ -23,7 +23,7 @@ func r6CliffPlan(t *testing.T) (*cliff.SelectionPlan, []cliff.CliffTypeRow) {
 		t.Fatal(e)
 	}
 	points := [][7]byte{{0, 0x20, 0, 0, 0, 5 << 5, 3}, {0, 0x20, 0, 0, 0, 0, 2}, {0, 0x20, 0, 0, 0, 0, 2}, {0, 0x20, 0, 0, 0, 0, 2}}
-	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: [32]byte{1}, Revision: 1}, Ground: ground, View: water.GroundView{Width: 2, Height: 2, Points: points, Deformation: water.GroundDeformationInactive}}, GroundIDs: []cliff.FourCC{{'L', 'd', 'r', 't'}}, CliffIDs: []cliff.FourCC{{'C', 'L', 'I', 'F'}, {'B', 'A', 'D', '!'}}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{MaxOwnedBytes: 1 << 24, MaxExportBytes: 1 << 24}})
+	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: [32]byte{1}, Revision: 1}, Ground: ground, View: water.GroundView{Width: 2, Height: 2, Points: points, Deformation: water.GroundDeformationInactive}}, GroundIDs: []cliff.FourCC{{'L', 'd', 'r', 't'}}, CliffIDs: []cliff.FourCC{{'C', 'L', 'I', 'F'}, {'B', 'A', 'D', '!'}}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{}})
 	if e != nil {
 		t.Fatal(e)
 	}

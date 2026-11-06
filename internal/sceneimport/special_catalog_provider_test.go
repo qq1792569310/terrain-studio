@@ -25,7 +25,7 @@ func TestR15SceneImportSpecialProviderPrefixAndStableModels(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatal("独立合法新footprint未准入", err)
 	}
-	native, err := p.Scene.NativePoints.WithSpecialCoverage(after.CoverageRanges(), water.NativePointLimits{MaxOwnedBytes: 64 << 20, MaxWorkSteps: 10000})
+	native, err := p.Scene.NativePoints.WithSpecialCoverage(after.CoverageRanges(), water.NativePointLimits{MaxWorkSteps: 10000})
 	if err != nil {
 		t.Fatal(err)
 	}
