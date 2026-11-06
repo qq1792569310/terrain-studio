@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"path"
 	"strings"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -29,14 +28,6 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 	i.attachmentLoadStack = append(i.attachmentLoadStack, name)
 	defer func() { i.attachmentLoadStack = previous }()
 	emitters := definition.Emitters()
-	workspace, err := modelMul(uint64(len(emitters)), uint64(unsafe.Sizeof(mdx.PREMEmitter{}))+uint64(unsafe.Sizeof(render.PREMModelBinding{})))
-	if err != nil {
-		return nil, err
-	}
-	if err = i.modelStage.add(workspace); err != nil {
-		return nil, err
-	}
-	defer i.modelStage.release(workspace)
 	mark := func(e mdx.PREMEmitter, reason string) {
 		*unsupported = append(*unsupported, render.UnsupportedFeature{Feature: premResourceFeature, Detail: fmt.Sprintf("%s PREM槽%d flags=%#x Path=%s：%s", actual, e.Ordinal, e.Flags, e.Path, reason)})
 	}
@@ -51,8 +42,8 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 		profile := Profile{Path: e.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}}
 		child, evidence, loadErr := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 		if loadErr != nil {
-			var budget *ModelPreparationBudgetError
-			if errors.As(loadErr, &budget) || errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
+
+			if errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
 				return nil, loadErr
 			}
 			if evidence.Source.Path != "" {

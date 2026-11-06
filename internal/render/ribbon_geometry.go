@@ -3,14 +3,11 @@ package render
 import (
 	"fmt"
 	"math"
-	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
-
-const ribbonRenderByteLimit uint64 = 64 << 20
 
 // 保原完整slot地址域。WORD先截断再零扩，绝不压紧live环或恢复未截断索引。
 func ribbonGeometry(s *mdx.RibbonRenderSnapshot, index int, e mdx.RibbonEmitterSnapshot) ([]rendering.Vertex, []uint32, error) {
@@ -28,10 +25,6 @@ func ribbonGeometryForNodeDomain(s *mdx.RibbonRenderSnapshot, index int, e mdx.R
 	}
 	if uint64(e.IndexCount) != want {
 		return nil, nil, fmt.Errorf("%w：RIBB原WORD片段长度", ErrConflict)
-	}
-	bytes := uint64(e.VertexCount)*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(e.IndexCount)*4
-	if bytes > ribbonRenderByteLimit {
-		return nil, nil, ErrCaptureLimit
 	}
 	if e.IndexCount == 0 {
 		return nil, nil, nil
@@ -80,12 +73,4 @@ func ribbonFloatBitsEqual(a, b []float32) bool {
 		}
 	}
 	return true
-}
-
-func ribbonAdd(total *uint64, n uint64) error {
-	if n > ribbonRenderByteLimit || *total > ribbonRenderByteLimit-n {
-		return fmt.Errorf("%w：RIBB完整候选与旧flight预算", ErrUnsupported)
-	}
-	*total += n
-	return nil
 }

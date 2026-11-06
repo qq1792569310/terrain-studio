@@ -12,25 +12,14 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 )
 
-// 旧共享叶已经由宿主常驻账持有；新信用只接新增retained及当前encoded/workspace。
-type profilePreparationCredit struct {
-	owner  ModelPreparationCredit
-	shared uint64
-}
-
-func (c profilePreparationCredit) Set(cost ModelPreparationCost) error {
-	cost.RetainedBytes -= c.shared
-	return c.owner.Set(cost)
-}
-
 // PrepareProfile只准备一个类型／变体的直接依赖；宿主在owner捕获previous浅快照并在接纳时重基动态镜像。
 // 已有profile原体返回；失败候选不修改旧目录、规则或收据。
-func PrepareProfile(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32, credit ...ModelPreparationCredit) (*Prepared, error) {
-	return PrepareProfileOwner(ctx, doc, previous, id, variation, nil, credit...)
+func PrepareProfile(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32) (*Prepared, error) {
+	return PrepareProfileOwner(ctx, doc, previous, id, variation, nil)
 }
 
 // PrepareProfileOwner在目录Kind为unit/item时转到单位类型准备；owner只对单位有效色有意义。
-func PrepareProfileOwner(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32, owner *int32, credit ...ModelPreparationCredit) (*Prepared, error) {
+func PrepareProfileOwner(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32, owner *int32) (*Prepared, error) {
 	if doc == nil || previous == nil || previous.Manifest == nil {
 		return nil, errors.New("对象按需准备缺少原资源与能力清单")
 	}
@@ -55,38 +44,17 @@ func PrepareProfileOwner(ctx context.Context, doc *editdoc.Document, previous *P
 		if owner != nil {
 			color = *owner
 		}
-		return PrepareUnitType(ctx, doc, previous, id, color, credit...)
+		return PrepareUnitType(ctx, doc, previous, id, color)
 	}
 	if owner != nil {
 		return nil, fmt.Errorf("%w：Owner只适用于单位／物品类型", editdoc.ErrInvalidEdit)
 	}
-	bank, err := modelCredit(credit)
-	if err != nil {
-		return nil, err
-	}
-	shared, err := bank.inheritModelColdReceipt(previous)
-	if err != nil {
-		return nil, err
-	}
-	if bank.credit != nil {
-		bank.credit = profilePreparationCredit{owner: bank.credit, shared: shared}
-	}
-	base := ModelPreparationCost{RetainedBytes: shared}
-	if err = bank.set(base); err != nil {
-		return nil, err
-	}
-	accepted := false
-	defer func() {
-		if !accepted {
-			bank.restore(base)
-		}
-	}()
 	game, err := gamedata.Open(previous.GameDir)
 	if err != nil {
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: previous.EditorProfile, modelBudget: bank,
+	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: previous.EditorProfile, memo: previous.memo.clone(),
 		textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{},
 		modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, sources: map[string]ResourceSource{}}
 	for _, texture := range previous.Scene.Textures {
@@ -166,10 +134,6 @@ func PrepareProfileOwner(ctx context.Context, doc *editdoc.Document, previous *P
 	next.Manifest = previous.Manifest.withProfile(profile)
 	next.Sources = i.sourceList()
 	i.classicTextureCache = nil
-	if err = i.freezeModelColdReceipt(&next); err != nil {
-		return nil, err
-	}
 	next.Scene = render.TakeSceneModelTextures(next.Scene)
-	accepted = true
 	return &next, nil
 }

@@ -6,13 +6,9 @@ import (
 	"fmt"
 	"hash"
 	"math"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
-
-const modelSnapshotByteLimit uint64 = 64 << 20
-const modelSnapshotEntryLimit = 65536
 
 type snapshotTextureIdentity struct {
 	binding ModelTextureBinding
@@ -36,7 +32,6 @@ type modelSnapshot struct {
 	digest            AssetKey
 	paletteBytes      uint64
 	normalFallbacks   uint64
-	bytes             uint64
 	cacheable         bool
 }
 
@@ -46,14 +41,11 @@ type modelSnapshotUpdate struct {
 }
 
 type modelSnapshotCache struct {
-	entries    map[ObjectID]*modelSnapshot
-	bytes      uint64
-	maxBytes   uint64
-	maxEntries int
+	entries map[ObjectID]*modelSnapshot
 }
 
-func newModelSnapshotCache(bytes uint64, entries int) *modelSnapshotCache {
-	return &modelSnapshotCache{entries: make(map[ObjectID]*modelSnapshot), maxBytes: bytes, maxEntries: entries}
+func newModelSnapshotCache() *modelSnapshotCache {
+	return &modelSnapshotCache{entries: make(map[ObjectID]*modelSnapshot)}
 }
 
 func sameSnapshotObject(a, b Object) bool {
@@ -113,7 +105,6 @@ func (c *modelSnapshotCache) lookup(o *objectGPU, source *modelSourceGPU, tokens
 func (c *modelSnapshotCache) remove(id ObjectID) {
 	if c != nil {
 		if old := c.entries[id]; old != nil {
-			c.bytes -= old.bytes
 			delete(c.entries, id)
 		}
 	}
@@ -130,7 +121,7 @@ func (c *modelSnapshotCache) discard(events []plannedObjectEvent) {
 	}
 }
 
-// 调用点已经完成整frame；以下仅无错目录发布，预算不足也不拒绝实际绘制。
+// 完整frame成功后发布缓存目录；对象变更沿原事件失效。
 func (c *modelSnapshotCache) commit(updates []modelSnapshotUpdate, stats *ModelFrameStats) {
 	for _, update := range updates {
 		c.remove(update.id)
@@ -138,15 +129,13 @@ func (c *modelSnapshotCache) commit(updates []modelSnapshotUpdate, stats *ModelF
 		if b == nil || !b.cacheable {
 			continue
 		}
-		if c == nil || c.maxEntries <= 0 || len(c.entries) >= c.maxEntries || b.bytes > c.maxBytes || c.bytes > c.maxBytes-b.bytes {
-			stats.SnapshotBudgetBypasses++
+		if c == nil {
 			continue
 		}
 		c.entries[update.id] = b
-		c.bytes += b.bytes
 	}
 	if c != nil {
-		stats.SnapshotCacheEntries, stats.SnapshotCacheBytes = uint64(len(c.entries)), c.bytes
+		stats.SnapshotCacheEntries = uint64(len(c.entries))
 	}
 }
 
@@ -166,7 +155,7 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 		b.cacheable = b.cacheable && exists
 		b.textures = append(b.textures, snapshotTextureIdentity{binding, token})
 	}
-	// 此次完整Sample的所有可变正文都复制；cap计入预算，不把旧借用延长到下一attempt。
+	// 复制此次Sample的可变正文，不把sampler借用延长到下一attempt。
 	b.groups = append([]mdx.ClassicMatrix48(nil), sample.Groups...)
 	b.paletteBytes = uint64(len(b.groups)) * 48
 	for _, matrix := range b.groups {
@@ -270,24 +259,11 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 		}
 		b.geos = append(b.geos, g)
 	}
-	b.bytes = b.ownedBytes()
 	b.digest = b.contentDigest()
 	return b, nil
 }
 
 // Sizeof只作固定布局逻辑计账；不解引用unsafe指针，不冒allocator/map桶或显存实际测量。
-func (b *modelSnapshot) ownedBytes() uint64 {
-	n := uint64(unsafe.Sizeof(*b)) + uint64(unsafe.Sizeof(ObjectID{})) + uint64(unsafe.Sizeof(b))
-	n += uint64(cap(b.groups)) * uint64(unsafe.Sizeof(mdx.ClassicMatrix48{}))
-	n += uint64(cap(b.geos)) * uint64(unsafe.Sizeof((*sampledGeoset)(nil)))
-	n += uint64(cap(b.object.geoTokens)+cap(b.object.descTokens)+cap(b.sourceGeos)+cap(b.sourceDescriptors)) * 4
-	n += uint64(cap(b.textures)) * uint64(unsafe.Sizeof(snapshotTextureIdentity{}))
-	for _, g := range b.geos {
-		n += uint64(unsafe.Sizeof(*g)) + uint64(cap(g.layers))*uint64(unsafe.Sizeof(sampledLayer{}))
-	}
-	return n
-}
-
 type snapshotDigestWriter struct {
 	hash hash.Hash
 	// 数值写入同步复用自有正文，不再为每个矩阵或tokens调用分配临时块。

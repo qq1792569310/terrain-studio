@@ -339,7 +339,7 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		before := b.budget.remaining
 		var g *groundHit
 		if ground {
-			g = b.importer.modelBank().memo.lookupGround(candidate, raw, b.prepared.Scene.GroundProfile)
+			g = b.importer.memo.lookupGround(candidate, raw, b.prepared.Scene.GroundProfile)
 		}
 		var levels []rendering.TextureMipRGBA
 		var sources []CliffMipSource

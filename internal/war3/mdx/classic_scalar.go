@@ -178,6 +178,19 @@ func (d *ClassicDefinition) PrepareScalar(before *ClassicScalarState, in Classic
 	return next, r, nil
 }
 
+// 静态实例只换当前时间头；冻结标量正文及旧帧仍共享原值。
+func (d *ClassicDefinition) ReuseStaticScalar(previous *ClassicScalarResult, time ClassicTime) (*ClassicScalarResult, error) {
+	if !d.StaticPose() || previous == nil || previous.info.DefinitionKey != d.info.Key || previous.info.HasPublication {
+		return nil, fmt.Errorf("静态标量复用来源不符")
+	}
+	if err := d.validateTime(time); err != nil {
+		return nil, err
+	}
+	next := *previous
+	next.info.Time, next.info.PreF = time, true
+	return &next, nil
+}
+
 func (r *ClassicScalarResult) Info() ClassicScalarResultInfo {
 	if r == nil {
 		return ClassicScalarResultInfo{}

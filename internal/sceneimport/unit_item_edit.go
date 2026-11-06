@@ -37,13 +37,6 @@ type unitItemTables struct {
 	uMods, tMods               *obj.Table
 	funcs                      ini
 	resolver                   *groundImageResolver
-	releases                   []func()
-}
-
-func (t *unitItemTables) release() {
-	for _, done := range t.releases {
-		done()
-	}
 }
 
 // 冷建与按需准备共用同一组定义表；表正文只在本次调用期间持有。
@@ -53,38 +46,27 @@ func (i *importer) loadUnitItemTables(lut [4][256][4]byte) (*unitItemTables, err
 		OriginalMemberSize(string) (uint64, error)
 	})
 	readTable := func(name string) (*slk.Table, error) {
-		data, done, e := i.modelRead(name)
+		data, e := i.modelRead(name)
 		if errors.Is(e, ErrMissing) {
 			return nil, nil
 		}
 		if e != nil {
 			return nil, e
 		}
-		defer done()
-		hold, e := i.modelBank().hold("workspace", uint64(len(data))*24+4096)
-		if e != nil {
-			return nil, e
-		}
-		t.releases = append(t.releases, hold)
 		return slk.Parse(data)
 	}
 	readMods := func(name string) (*obj.Table, error) {
-		size, e := reader.OriginalMemberSize(name)
+		_, e := reader.OriginalMemberSize(name)
 		if errors.Is(e, editdoc.ErrMemberNotFound) {
 			return nil, nil
 		}
 		if e != nil {
 			return nil, e
 		}
-		hold, e := i.modelBank().hold("workspace", size*8+4096)
-		if e != nil {
-			return nil, e
-		}
-		t.releases = append(t.releases, hold)
 		return i.objects(name, false)
 	}
 	var err error
-	fail := func(e error) (*unitItemTables, error) { t.release(); return nil, e }
+	fail := func(e error) (*unitItemTables, error) { return nil, e }
 	if t.unitData, err = readTable(`Units\UnitData.slk`); err != nil {
 		return fail(err)
 	}
@@ -102,19 +84,13 @@ func (i *importer) loadUnitItemTables(lut [4][256][4]byte) (*unitItemTables, err
 	}
 	for _, race := range []string{"Campaign", "Human", "Neutral", "NightElf", "Orc", "Undead"} {
 		name := `Units\` + race + `UnitFunc.txt`
-		data, done, e := i.modelRead(name)
+		data, e := i.modelRead(name)
 		if errors.Is(e, ErrMissing) {
 			continue
 		}
 		if e != nil {
 			return fail(e)
 		}
-		hold, e := i.modelBank().hold("workspace", uint64(len(data))*16+4096)
-		if e != nil {
-			done()
-			return fail(e)
-		}
-		t.releases = append(t.releases, hold)
 		// 本producer只消费动作属性；stock UI键允许重复，不交给通用严格解析器。
 		var selected strings.Builder
 		for _, rawLine := range strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
@@ -126,7 +102,6 @@ func (i *importer) loadUnitItemTables(lut [4][256][4]byte) (*unitItemTables, err
 			}
 		}
 		profile, e := parseINI([]byte(selected.String()))
-		done()
 		if e != nil {
 			return fail(fmt.Errorf("%s：%w", name, e))
 		}
@@ -404,7 +379,7 @@ func UnitItemTypeReady(p *Prepared, v units.Placement) (UnitItemEntry, bool) {
 
 // PrepareUnitType 只准备一个单位／物品类型在一个有效色的模型、纹理、队色与影子模板；
 // 候选只携新类型缓存，宿主接纳时在owner上与当前作者镜像合并，不重建场景。
-func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, owner int32, credit ...ModelPreparationCredit) (*Prepared, error) {
+func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, owner int32) (*Prepared, error) {
 	if doc == nil || previous == nil || previous.UnitItems == nil {
 		return nil, errors.New("单位类型准备缺少当前资源目录")
 	}
@@ -422,33 +397,12 @@ func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepa
 			return previous, nil
 		}
 	}
-	bank, err := modelCredit(credit)
-	if err != nil {
-		return nil, err
-	}
-	shared, err := bank.inheritModelColdReceipt(previous)
-	if err != nil {
-		return nil, err
-	}
-	if bank.credit != nil {
-		bank.credit = profilePreparationCredit{owner: bank.credit, shared: shared}
-	}
-	base := ModelPreparationCost{RetainedBytes: shared}
-	if err = bank.set(base); err != nil {
-		return nil, err
-	}
-	accepted := false
-	defer func() {
-		if !accepted {
-			bank.restore(base)
-		}
-	}()
 	game, err := gamedata.Open(previous.GameDir)
 	if err != nil {
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: previous.EditorProfile, modelBudget: bank,
+	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: previous.EditorProfile, memo: previous.memo.clone(),
 		textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{},
 		modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, sources: map[string]ResourceSource{}}
 	for _, texture := range previous.Scene.Textures {
@@ -464,7 +418,6 @@ func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if err != nil {
 		return nil, err
 	}
-	defer tables.release()
 	var x *UnitItemType
 	if old != nil {
 		copied := *old
@@ -509,10 +462,6 @@ func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	next.UnitItems = &UnitItemCatalog{Types: types, TypeCatalog: previous.UnitItems.TypeCatalog, Sources: i.sourceList()}
 	next.Sources = i.sourceList()
 	i.classicTextureCache = nil
-	if err = i.freezeModelColdReceipt(&next); err != nil {
-		return nil, err
-	}
 	next.Scene = render.TakeSceneModelTextures(next.Scene)
-	accepted = true
 	return &next, nil
 }

@@ -26,7 +26,6 @@ type ribbonGeometryRef struct {
 func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (err error) {
 	needed := map[AssetKey]*ribbonDraw{}
 	var order []*ribbonDraw
-	var extra uint64
 	for _, q := range f.q24 {
 		d := q.ribbon
 		if d == nil || len(d.indices) == 0 || len(d.layers) == 0 {
@@ -37,10 +36,7 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 		}
 		needed[d.hash] = d
 		order = append(order, d)
-		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-		if err = ribbonAdd(&extra, n); err != nil {
-			return err
-		}
+
 	}
 	reuse := len(needed) == len(page.ribbonGeometry)
 	for key := range needed {
@@ -48,13 +44,6 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 			reuse = false
 			break
 		}
-	}
-	if reuse {
-		extra = 0
-	}
-	held := r.ribbonHeldBytes()
-	if held > ribbonRenderByteLimit || extra > ribbonRenderByteLimit-held {
-		return fmt.Errorf("%w：RIBB实际旧页/新geometry同时峰值", ErrUnsupported)
 	}
 	if page.ribbonGeometry == nil {
 		page.ribbonGeometry = map[AssetKey]ribbonGeometryRef{}
@@ -68,7 +57,6 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 			break
 		}
 		clear(page.ribbonGeometry)
-		page.ribbonBytes = 0
 	}
 	images := map[rendering.SceneResourceRef]bool{}
 	for _, d := range order {
@@ -110,7 +98,6 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 	for i, d := range order {
 		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
 		page.ribbonGeometry[d.hash] = ribbonGeometryRef{ref: ref, bytes: n, count: uint32(len(d.indices)), first: firsts[i]}
-		page.ribbonBytes += n
 	}
 	return nil
 }

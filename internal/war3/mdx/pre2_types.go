@@ -7,7 +7,7 @@ const PRE2CompilerABI uint32 = 1
 var (
 	ErrPRE2Input       = errors.New("PRE2输入无效")
 	ErrPRE2Unsupported = errors.New("PRE2实际消费者尚未支持")
-	ErrPRE2Budget      = errors.New("PRE2完整候选超过预算")
+	ErrPRE2Budget      = errors.New("PRE2候选超过粒子或发射器条数策略")
 )
 
 // PRE2Stage按原0x54B保存整数域和浮点位型，不借用可写源记录。
@@ -65,7 +65,7 @@ type PRE2ClockStamp struct {
 	StepSerial, PosePublishSerial, CameraRevision uint64
 }
 type PRE2Budget struct {
-	MaxEmitters, MaxParticles, MaxRuntimeBytes, MaxSnapshotBytes uint64
+	MaxEmitters, MaxParticles uint64
 }
 type PRE2SystemOptions struct {
 	Density float32

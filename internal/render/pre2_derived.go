@@ -2,7 +2,6 @@ package render
 
 import (
 	"fmt"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -20,9 +19,6 @@ func (r *Renderer) appendObjectPRE2(input ModelFrameInput, f *classicFrame, id O
 
 // 派生模型保独立目录，不写作者对象/slot；仅借现网格采样和原队列实现。
 func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) (map[derivedModelKey]*objectGPU, modelTokens, error) {
-	if uint64(len(input.DerivedModels)) > pre2RenderByteLimit/(uint64(unsafe.Sizeof(objectGPU{}))+1024) {
-		return nil, modelTokens{}, fmt.Errorf("%w：派生模型完整目录超过预算", ErrUnsupported)
-	}
 	next := make(map[derivedModelKey]*objectGPU, len(input.DerivedModels))
 	tokens := r.scene.modelTokens
 	var previous uint32

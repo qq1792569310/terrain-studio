@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"math"
 	"time"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -16,9 +15,6 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-// 字节数只受表示范围约束，不再设置固定内存配额。
-const effectMetadataLimit uint64 = math.MaxUint64
-const effectFrozenLimit uint64 = 64 << 20
 const maxShoreMaintenance = 256
 
 // 只记录成功逻辑维护的真实调用输入；不含种子、随机值或可写控制。
@@ -49,79 +45,9 @@ type EffectSnapshot struct {
 	ShoreFamilyCounts                                     [3]uint64
 	ShoreMaskHash, ShoreInstanceHash                      [32]byte
 	Runtime                                               mdx.PRE2Cost
-	MetadataBytes, FrozenBytes                            uint64
-	ColdRetainedBytes                                     uint64
 	ShoreMaintenance                                      []ShoreMaintenanceEvent
 	ShoreMaintenanceTruncated                             bool
 	ShoreScalars                                          [3]*ShoreScalarObservation
-}
-
-// 上界只读小型计数，不枚举粒子getter或为预算先复制整个运行目录。
-func effectFrozenQuote(cost mdx.PRE2Cost) (uint64, error) {
-	return terrainMemoryBytes(terrainMemoryPart{1, 4096}, terrainMemoryPart{cost.EmitterCount, 256}, terrainMemoryPart{cost.LiveParticles, 40})
-}
-
-func (d *effectDocument) metadataBytes() (uint64, error) {
-	if d == nil {
-		return 0, nil
-	}
-	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(*d)) + 4096}, {uint64(cap(d.points)), 7}, {uint64(len(d.assets)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, {uint64(len(d.objects)), uint64(unsafe.Sizeof(effectModel{})) + 128}, {uint64(len(d.bindings)), uint64(unsafe.Sizeof(effectBinding{})) + 96}, {uint64(len(d.chunks)), 128}}
-	parts = append(parts, terrainMemoryPart{uint64(cap(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
-	// 普通结果的一份共享索引与两列独立指针仍由原逐实例保守上界覆盖，不混入MDX正文并集。
-	parts = append(parts, terrainMemoryPart{uint64(len(d.scalarObjects)), uint64(unsafe.Sizeof(scalarObjectState{})) + uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 384}, terrainMemoryPart{3, uint64(unsafe.Sizeof(ShoreScalarObservation{}))})
-	// 当前readonly controller页和bundle目录只保存小值；最多当前/旧候选同时持有。
-	parts = append(parts, terrainMemoryPart{uint64(len(d.objects)), uint64(unsafe.Sizeof(mdx.ModelPublicationInfo{})) + uint64(unsafe.Sizeof(render.ObjectID{})) + 128}, terrainMemoryPart{1, uint64(unsafe.Sizeof(effectFrameBundle{}))})
-	for _, m := range d.objects {
-		parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-	}
-	parts = append(parts, terrainMemoryPart{uint64(len(d.attachments)), uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + 128})
-	for _, instance := range d.attachments {
-		parts = append(parts, terrainMemoryPart{uint64(cap(instance.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-	}
-	parts = append(parts, d.premMetadataParts()...)
-	parts = append(parts, d.eventMetadataParts()...)
-	for _, models := range d.chunks {
-		parts = append(parts, terrainMemoryPart{uint64(cap(models)), uint64(unsafe.Sizeof(effectModel{}))})
-		for _, m := range models {
-			parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-		}
-	}
-	return terrainMemoryBytes(append(parts, terrainMemoryPart{1, d.scalarBytes})...)
-}
-
-func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64) (uint64, error) {
-	total, sumErr := terrainMemoryBytes(terrainMemoryPart{1, extra}, terrainMemoryPart{1, r.ownerWorkspace})
-	if sumErr != nil {
-		return 0, fmt.Errorf("效果元数据字节数无法表示：%w：%w", mdx.ErrPRE2Budget, sumErr)
-	}
-	total, sumErr = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{uint64(len(r.coldCredits) + len(r.sceneCold)), uint64(unsafe.Sizeof(modelColdCredit{})) + 128}, terrainMemoryPart{uint64(len(r.prototypes)), uint64(unsafe.Sizeof(effectPrototype{})) + 128}, terrainMemoryPart{uint64(len(r.retained)), uint64(unsafe.Sizeof(effectColdRecord{})) + 128})
-	if sumErr != nil {
-		return 0, fmt.Errorf("效果元数据字节数无法表示：%w：%w", mdx.ErrPRE2Budget, sumErr)
-	}
-	for id, d := range r.documents {
-		if replacement != nil && id == replacement.docID {
-			continue
-		}
-		n, err := d.metadataBytes()
-		if err != nil {
-			return 0, err
-		}
-		if total > effectMetadataLimit || n > effectMetadataLimit-total {
-			return 0, fmt.Errorf("效果元数据旧文档窗口：total=%d n=%d extra=%d ownerWorkspace=%d limit=%d：%w", total, n, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
-		}
-		total += n
-	}
-	if replacement != nil {
-		n, err := replacement.metadataBytes()
-		if err != nil || n > effectMetadataLimit || total > effectMetadataLimit-n {
-			return 0, fmt.Errorf("效果元数据 replacement 窗口：total=%d n=%d extra=%d ownerWorkspace=%d limit=%d：%w", total, n, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
-		}
-		total += n
-	}
-	if total > effectMetadataLimit {
-		return 0, fmt.Errorf("效果元数据末尾窗口：total=%d n=0 extra=%d ownerWorkspace=%d limit=%d：%w", total, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
-	}
-	return total, nil
 }
 
 // bootstrap加载等待只重基owner私有clock；旧frozen input与已接纳类型相位不变。
@@ -182,50 +108,20 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		if r.poseSerial == math.MaxUint64 || clock.lastSerial == math.MaxUint64 {
 			return errors.New("效果发布序号已用尽")
 		}
-		owned, e := d.metadataBytes()
-		if e != nil {
-			return e
-		}
-		scalarQuote, scalarWork, e := d.scalarFrameQuote()
-		if e != nil {
-			return e
-		}
-		peak, e := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{1, scalarQuote})
-		if e != nil {
-			return e
-		}
-		metadata, e := r.metadataQuote(d, peak)
-		if e != nil {
-			return e
-		}
-		cold, e := r.coldQuote(nil)
+		scalarWork, e := d.scalarFrameWork()
 		if e != nil {
 			return e
 		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial + 1, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial + 1, CameraRevision: view.Revision}
-		plan, reserveRuntime, reserveFrozen, e := r.planRibbonFrame(d, clock, ribbonStamp(stamp), true)
+		plan, e := r.planRibbonFrame(d, clock, ribbonStamp(stamp), true)
 		if e != nil {
 			return e
 		}
 		dncSteps := dncWork.forGlobal(clock.globalMS())
 		if !modelPublishWorkAllowed(scalarWork, plan.work, dncSteps) {
-			return fmt.Errorf("效果新发布工作量：scalar=%d ribbon=%d dnc=%d limit=%d metadata=%d metadataLimit=%d：%w", scalarWork, plan.work, dncSteps, modelPublishMaxWorkSteps, metadata, effectMetadataLimit, mdx.ErrPRE2Budget)
+			return fmt.Errorf("效果新发布工作量：scalar=%d ribbon=%d dnc=%d limit=%d：%w", scalarWork, plan.work, dncSteps, modelPublishMaxWorkSteps, mdx.ErrPRE2Budget)
 		}
-		// PRE2本事件仅发布属性，不增长粒子；先为其新冻结副本与C目录预留。
-		pre2Quote, e := effectFrozenQuote(r.system.Cost())
-		if e != nil {
-			return e
-		}
-		pre2Initial := pre2Quote
-		pre2Quote, e = terrainMemoryBytes(terrainMemoryPart{1, pre2Quote}, terrainMemoryPart{uint64(len(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))}, terrainMemoryPart{uint64(len(d.objects)), 256}, terrainMemoryPart{uint64(len(d.bindings)), 128})
-		if e != nil {
-			return e
-		}
-		totalReserve, e := terrainMemoryBytes(terrainMemoryPart{1, reserveFrozen}, terrainMemoryPart{1, pre2Quote})
-		if e != nil {
-			return e
-		}
-		candidate, e := r.beginEffects(stamp, reserveRuntime, totalReserve)
+		candidate, e := r.beginEffects(stamp)
 		if e != nil {
 			return e
 		}
@@ -395,7 +291,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			}
 		}
 		// 只前移候选初始化；普通scalar与EVTS越键仍在PREM之后原位置执行。
-		eventFrame, e := r.newEventFrame(d, clock, candidate, plan, attachmentFrame, derived, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, pre2Quote-pre2Initial-uint64(len(d.bindings))*128, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		eventFrame, e := r.newEventFrame(d, clock, candidate, plan, attachmentFrame, derived, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
 		if e != nil {
 			return e
 		}
@@ -472,30 +368,13 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 			}
 		}
-		if e = eventFrame.refreshFrozenReserve(bindings); e != nil {
-			return e
-		}
-		pre2Quote = eventFrame.pre2Reserve
-		if len(premFrame.emitters) != 0 || eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
-			if e = eventFrame.narrowBudget(0, 0, nil); e != nil {
-				return e
-			}
-		}
 		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments, eventFrame.ribbonModels()...)
 		if e != nil {
 			return e
 		}
-		// 快照预留已变成实际Snapshot根，末次收窄只再计实际正文；不回扩PRE2当前额度。
-		plan.reserveFrozen -= plan.snapshotReserve
-		plan.snapshotReserve = 0
 		for _, model := range derived {
 			if d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon != nil {
 				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
-			}
-		}
-		if len(premFrame.emitters) != 0 || eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
-			if e = eventFrame.narrowBudget(0, 0, ribbon); e != nil {
-				return e
 			}
 		}
 		snapshot, e := candidate.SnapshotForRender(mdx.PRE2SnapshotInput{Stamp: stamp})
@@ -508,10 +387,6 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			ribbonInfo := ribbon.Info()
 			ribbonStatus.Present = true
 			ribbonStatus.Digest, ribbonStatus.ClockDigest = ribbonInfo.Digest, ribbonInfo.ClockDigest
-			ribbonStatus.Owned, e = r.ownedRibbonRoots([]mdx.RibbonBudgetRoot{{Snapshot: ribbon}})
-			if e != nil {
-				return e
-			}
 			add := func(m effectModel) {
 				if m.ribbon != nil {
 					v := m.ribbon.Cost()
@@ -544,15 +419,6 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				}
 			}
 		}
-		proposed := *d
-		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
-		proposed.attachments, proposed.prem = attachments, premFrame.emitters
-		proposed.events = eventFrame.proposed()
-		// 每帧只记上界（不低估），精确去重留给维护/重送检查点。
-		scalarBytes, e := proposed.scalarUpperBytes()
-		if e != nil {
-			return e
-		}
 		// 所有候选、目录和两个快照完整成功后才一次接纳。
 		r.system = candidate
 		r.poseSerial++
@@ -562,9 +428,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		eventFrame.commit()
 		premFrame.commit()
 		d.scalarObjects, d.reframe = scalarObjects, false
-		d.scalarBytes = scalarBytes
 		d.poseSuspended = false
-		d.lastSnapshot, d.lastRibbonSnapshot, d.frozenBytes = snapshot, ribbon, pre2Quote
+		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarReadout
@@ -574,7 +439,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights
 		input.GroundSplats = eventFrame.splats
-		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
+		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), Ribbon: ribbonStatus}
 		attachmentSnapshot(&status, attachments, attachmentSamples)
 		premSnapshot(&status, premFrame.emitters, premFrame.drawn)
 		eventSnapshot(&status, eventFrame)

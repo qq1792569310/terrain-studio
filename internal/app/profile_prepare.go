@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
-	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
@@ -18,13 +16,12 @@ type profilePrepareMemo struct {
 }
 
 type profilePrepareWork struct {
+	published          bool
 	item               work
 	fingerprint        [32]byte
 	doc                *editdoc.Document
 	previous, snapshot *sceneimport.Prepared
 	candidate          *sceneimport.Prepared
-	credit             *modelColdCredit
-	kept, published    bool
 }
 
 func cloneProfilePrepareCommand(cmd *Command) error {
@@ -54,18 +51,6 @@ func profilePrepareFingerprint(cmd Command) ([32]byte, error) {
 		return [32]byte{}, err
 	}
 	return sha256.Sum256(data), nil
-}
-
-// 事件保留独立信用；worker取消等待也不能提前释放owner尚未接纳的候选。
-func (w *profilePrepareWork) close() {
-	if w == nil {
-		return
-	}
-	if w.kept && !w.published {
-		w.credit.release()
-		w.kept = false
-	}
-	w.credit.release()
 }
 
 func (c *Controller) queueProfilePrepare(item work) {
@@ -102,28 +87,17 @@ func (c *Controller) queueProfilePrepare(item work) {
 			c.fail(item.job, err)
 			return
 		}
-		w.credit, err = c.runtime.newModelColdCredit(item.ctx)
-		if err != nil {
-			c.fail(item.job, err)
-			return
-		}
-		defer w.credit.release()
 		control := item.command.ProfilePrepare
-		w.candidate, err = sceneimport.PrepareProfileOwner(item.ctx, doc, snapshot, control.TypeID, control.Variation, control.Owner, modelCreditArgs(w.credit)...)
+		w.candidate, err = sceneimport.PrepareProfileOwner(item.ctx, doc, snapshot, control.TypeID, control.Variation, control.Owner)
 		if err != nil {
 			c.fail(item.job, err)
 			return
 		}
-	}
-	if err = w.credit.retain(); err != nil {
-		c.fail(item.job, err)
-		return
 	}
 	reply := make(chan error, 1)
 	select {
 	case c.events <- event{job: item.job, generation: item.generation, profilePrepare: w, reply: reply}:
 	case <-item.ctx.Done():
-		w.close()
 		c.fail(item.job, item.ctx.Err())
 		return
 	}
@@ -176,7 +150,7 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 		})
 		return nil
 	}
-	doc, previous, r, fx, clock, policy, oldCredit := c.doc, c.prepared, c.renderer, c.fx, c.playback, c.authorPolicy, c.activeModelCredit
+	doc, previous, r, fx, clock, policy := c.doc, c.prepared, c.renderer, c.fx, c.playback, c.authorPolicy
 	if err := c.renderWriteAllowedLocked(cmd.DocID, e.generation); err != nil {
 		c.mu.Unlock()
 		return err
@@ -210,23 +184,6 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 				abort()
 			}
 		}()
-		clockWorkspace, err := terrainClockWorkspace(candidate, len(clock.objects))
-		if err != nil {
-			return err
-		}
-		workspace, err := terrainMemoryBytes(terrainMemoryPart{1, clockWorkspace}, terrainMemoryPart{uint64(len(candidate.Scene.Models)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, terrainMemoryPart{uint64(len(candidate.Scene.Textures)), uint64(unsafe.Sizeof(render.TextureAsset{})) + 128})
-		if err != nil {
-			return err
-		}
-		workspaceCredit, err := c.acquireTerrainWorkspace(workspace)
-		if err != nil {
-			return err
-		}
-		defer workspaceCredit.release()
-		if err = w.credit.keepReplacing(candidate, oldCredit); err != nil {
-			return err
-		}
-		w.kept = w.credit != nil
 		err = c.runtime.run(w.item.ctx, func() error {
 			if c.runtime.documents[fx.docID] != fx || fx.docID != cmd.DocID || fx.revision != state.Revision {
 				return editdoc.ErrRevisionConflict
@@ -248,18 +205,6 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 			}
 			nextFX := *fx
 			nextFX.assets, nextFX.textures = preparedEffectCatalog(candidate)
-			metadata, err := terrainMemoryBytes(terrainMemoryPart{uint64(len(assets)), uint64(unsafe.Sizeof(playbackAsset{})) + uint64(unsafe.Sizeof(playbackDefinition{})) + 128})
-			if err != nil {
-				return err
-			}
-			if _, err = c.runtime.metadataQuote(&nextFX, metadata); err != nil {
-				return err
-			}
-			clockOwned := clockWorkspace
-			clockObjects, err := terrainClockObjects(len(clock.objects))
-			if err != nil {
-				return err
-			}
 			var additions []editdoc.PlacementPathingRule
 			for _, rule := range candidate.PathingRules.Placements {
 				if rule.TypeID == cmd.ProfilePrepare.TypeID && rule.Variation == cmd.ProfilePrepare.Variation {
@@ -273,7 +218,7 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 			}
 			c.mu.Lock()
 			defer c.mu.Unlock()
-			if c.closed || c.generation != e.generation || c.doc != doc || c.prepared != previous || c.renderer != r || c.fx != fx || c.playback != clock || c.activeModelCredit != oldCredit || c.mirrorRevision != state.Revision || c.renderBlocked {
+			if c.closed || c.generation != e.generation || c.doc != doc || c.prepared != previous || c.renderer != r || c.fx != fx || c.playback != clock || c.mirrorRevision != state.Revision || c.renderBlocked {
 				return editdoc.ErrRevisionConflict
 			}
 			return doc.AppendPathingProfiles(state.DocID, state.Revision, additions, func() error {
@@ -281,22 +226,16 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 					return err
 				}
 				commit()
-				fx.assets, fx.textures, clock.assets = nextFX.assets, nextFX.textures, assets
-				if w.credit != nil && oldCredit != nil {
-					w.credit.renderWorkspace += oldCredit.renderWorkspace
-					oldCredit.renderWorkspace = 0
-				}
-				c.prepared, c.activeModelCredit = candidate, w.credit
-				c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = clockOwned, clockOwned-clockObjects
-				c.recovery, c.modelRecovery, c.cliffRecovery = nil, nil, nil
 				w.published = true
+				fx.assets, fx.textures, clock.assets = nextFX.assets, nextFX.textures, assets
+				c.prepared = candidate
+				c.recovery, c.modelRecovery, c.cliffRecovery = nil, nil, nil
 				return nil
 			})
 		})
 		if err != nil {
 			return err
 		}
-		oldCredit.release()
 	}
 	c.mu.Lock()
 	if c.profilePrepareMemos == nil {

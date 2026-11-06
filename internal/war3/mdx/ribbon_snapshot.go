@@ -22,15 +22,6 @@ func QuoteRibbonSnapshot(input RibbonSnapshotInput, models []*RibbonModelState) 
 		}
 		q.EmitterCount += uint64(len(s.rings))
 	}
-	q.MetadataOwnedUpper = uint64(unsafe.Sizeof(RibbonRenderSnapshot{})) + uint64(len(input.Stamp.DocID)) + uint64(len(models))*uint64(unsafe.Sizeof((*RibbonModelState)(nil)))
-	q.WorkspacePeakUpper = (2+uint64(len(models))*16+q.EmitterCount*6)*128 + 4096
-	q.AdditionalPeakUpper = q.MetadataOwnedUpper + q.WorkspacePeakUpper
-	q.RuntimePeakUpper = 0
-	q.FrozenPeakUpper = q.AdditionalPeakUpper
-	for _, s := range models {
-		q.RuntimePeakUpper += s.Cost().OwnedBytes - s.publication.bytes()
-		q.FrozenPeakUpper += s.publication.bytes()
-	}
 	return q, nil
 }
 func SnapshotRibbon(input RibbonSnapshotInput, models []*RibbonModelState, q RibbonSnapshotQuote, budget RibbonBudget) (*RibbonRenderSnapshot, error) {
@@ -45,7 +36,7 @@ func SnapshotRibbon(input RibbonSnapshotInput, models []*RibbonModelState, q Rib
 	for _, s := range models {
 		points += s.Cost().PointCapacity
 	}
-	if err = ribCheckBudget(budget, q.RuntimePeakUpper, q.FrozenPeakUpper, q.EmitterCount+uint64(len(models))*4+1, q.EmitterCount, points); err != nil {
+	if err = ribCheckBudget(budget, q.EmitterCount+uint64(len(models))*4+1, q.EmitterCount, points); err != nil {
 		return nil, err
 	}
 	if budget.MaxModels != 0 && q.ModelCount > budget.MaxModels {
@@ -73,7 +64,7 @@ func SnapshotRibbon(input RibbonSnapshotInput, models []*RibbonModelState, q Rib
 	}
 	copy(s.info.Digest[:], h.Sum(nil))
 	copy(s.info.ClockDigest[:], ch.Sum(nil))
-	s.info.RetainedBytes = q.MetadataOwnedUpper
+	s.info.RetainedBytes = uint64(unsafe.Sizeof(RibbonRenderSnapshot{})) + uint64(len(input.Stamp.DocID)) + uint64(len(models))*uint64(unsafe.Sizeof((*RibbonModelState)(nil)))
 	for _, m := range models {
 		s.info.RetainedBytes += m.Cost().OwnedBytes
 	}

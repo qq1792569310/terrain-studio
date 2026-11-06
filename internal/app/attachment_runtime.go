@@ -64,55 +64,28 @@ func derivedAttachmentParent(model effectModel) attachmentParent {
 	return attachmentParent{model: model.key.ModelInstanceID, generation: model.key.Generation}
 }
 
-func (r *ProcessRuntime) attachmentConstructionAssets(d *effectDocument, roots []render.ModelAsset) ([]render.ModelAsset, func(), error) {
-	var count uint64
-	var walk func(render.ModelAsset) error
-	walk = func(asset render.ModelAsset) error {
+func (r *ProcessRuntime) attachmentConstructionAssets(d *effectDocument, roots []render.ModelAsset) ([]render.ModelAsset, error) {
+	out := append([]render.ModelAsset(nil), roots...)
+	var appendChildren func(render.ModelAsset) error
+	appendChildren = func(asset render.ModelAsset) error {
 		for _, binding := range asset.AttachmentModels {
 			child, err := d.modelAsset(playbackAsset{binding.Asset, binding.SourceKey})
 			if err != nil {
 				return err
 			}
-			count, err = terrainMemoryBytes(terrainMemoryPart{1, count}, terrainMemoryPart{1, 1})
-			if err != nil {
-				return err
-			}
-			if err = walk(child); err != nil {
+			out = append(out, child)
+			if err := appendChildren(child); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
 	for _, root := range roots {
-		if err := walk(root); err != nil {
-			return nil, nil, err
+		if err := appendChildren(root); err != nil {
+			return nil, err
 		}
 	}
-	if count == 0 {
-		return roots, func() {}, nil
-	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{uint64(len(roots)) + count, uint64(unsafe.Sizeof(render.ModelAsset{})) + 256})
-	if err != nil {
-		return nil, nil, err
-	}
-	release, err := r.holdEffectWorkspace(bytes)
-	if err != nil {
-		return nil, nil, err
-	}
-	out := make([]render.ModelAsset, len(roots), len(roots)+int(count))
-	copy(out, roots)
-	var appendChildren func(render.ModelAsset)
-	appendChildren = func(asset render.ModelAsset) {
-		for _, binding := range asset.AttachmentModels {
-			child := d.assets[playbackAsset{binding.Asset, binding.SourceKey}]
-			out = append(out, child)
-			appendChildren(child)
-		}
-	}
-	for _, root := range roots {
-		appendChildren(root)
-	}
-	return out, release, nil
+	return out, nil
 }
 
 // 同一候选只增本次新根；已接纳的同key实例借值续接，旧树正文不写。
@@ -166,54 +139,8 @@ func (d *effectDocument) finishAttachments(system *mdx.PRE2System, next map[atta
 
 // 子树构造在原CRT事务中，旧无附件根的构造与随机顺序完全先行。
 func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, tx *kkwerand.Transaction) (map[attachmentKey]attachmentInstance, error) {
-	var count uint64
-	var countChildren func(playbackAsset) error
-	countChildren = func(key playbackAsset) error {
-		for _, binding := range d.assets[key].AttachmentModels {
-			var err error
-			count, err = terrainMemoryBytes(terrainMemoryPart{1, count}, terrainMemoryPart{1, 1})
-			if err != nil {
-				return err
-			}
-			if err = countChildren(playbackAsset{binding.Asset, binding.SourceKey}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	for _, m := range objects {
-		if err := countChildren(m.asset); err != nil {
-			return nil, err
-		}
-	}
-	for _, list := range chunks {
-		for _, m := range list {
-			if err := countChildren(m.asset); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if d.events != nil {
-		for _, spawn := range d.events.spawns {
-			if err := countChildren(spawn.model.asset); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if err := d.visitPREMModels(false, func(m effectModel) error { return countChildren(m.asset) }); err != nil {
-		return nil, err
-	}
-	if count == 0 && len(d.attachments) == 0 {
-		return nil, nil
-	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{count, uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + 256})
-	if err != nil {
-		return nil, err
-	}
-	if _, err = r.metadataQuote(d, bytes); err != nil {
-		return nil, err
-	}
-	next := make(map[attachmentKey]attachmentInstance, int(count))
+	var err error
+	next := make(map[attachmentKey]attachmentInstance)
 	for _, id := range orderedEffectObjects(objects) {
 		if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, attachmentParent{ordinary: true, object: id}, objects[id], tx, false); err != nil {
 			return nil, err
