@@ -38,15 +38,6 @@ func TestR2TextureAtomicPolicyBudgetRetryAndHistory(t *testing.T) {
 		t.Fatal("政策失败污染作者/页/历史/随机")
 	}
 	d.terrainPolicy = func(TerrainIntent) error { return nil }
-	limit := d.historyLimit
-	d.historyLimit = 1
-	if _, err := d.StampBrush(meta, request); !errors.Is(err, ErrHistoryBudget) {
-		t.Fatalf("预算失败=%v", err)
-	}
-	if r8PeekRandom(t, d.random) != nextRaw || d.State() != state {
-		t.Fatal("预算失败仍推进")
-	}
-	d.historyLimit = limit
 	first, err := d.StampBrush(meta, request)
 	if err != nil || first.Change.Noop {
 		t.Fatalf("同ID失败后不能重试：%v", err)

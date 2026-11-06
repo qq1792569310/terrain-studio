@@ -67,9 +67,6 @@ func (d *Document) planHeights(edits []HeightEdit) ([]TerrainPointChange, error)
 				value, exists := changes[index]
 				if !exists {
 					// 限制临时归一化目录；不让超预算整图笔刷先分配巨大哈希表。
-					if int64(len(changes)) >= d.historyLimit/24 {
-						return nil, ErrHistoryBudget
-					}
 					known, e := d.pointKnown(index)
 					if e != nil {
 						return nil, e

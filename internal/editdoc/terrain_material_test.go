@@ -3,9 +3,7 @@ package editdoc
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"reflect"
-	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"testing"
 )
@@ -101,21 +99,12 @@ func TestR11RampPaletteAppendStickyHistoryAndFullHeader(t *testing.T) {
 		}
 		endOK(t, d, "continuous", 3, false)
 	})
-	t.Run("完整来源和预算", func(t *testing.T) {
+	t.Run("完整来源", func(t *testing.T) {
 		row := GroundMaterialRule{ID: [4]byte{'A', 'B', 'C', 'D'}, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}}
 		input := MaterialUniverseInput{RulesID: "rules", SourceKey: [32]byte{8}, Rows: []GroundMaterialRule{row}, MaxOwnedBytes: 1}
-		if _, e := NewMaterialUniverse(input); !errors.Is(e, ErrHistoryBudget) {
-			t.Fatal("目录分配前预算门", e)
-		}
-		input.MaxOwnedBytes = cliff.CatalogBudgetBytes + 1
-		if _, e := NewMaterialUniverse(input); !errors.Is(e, ErrInvalidEdit) {
-			t.Fatal("完整Master超过256MiB上限未拒", e)
-		}
-		input.MaxOwnedBytes = cliff.CatalogBudgetBytes
 		if _, e := NewMaterialUniverse(input); e != nil {
-			t.Fatal("既有256MiB上限被误收紧", e)
+			t.Fatal("旧字节设置仍拒绝完整目录", e)
 		}
-		input.MaxOwnedBytes = 1 << 20
 		u, e := NewMaterialUniverse(input)
 		if e != nil {
 			t.Fatal(e)

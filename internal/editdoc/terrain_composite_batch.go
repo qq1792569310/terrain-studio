@@ -391,26 +391,9 @@ func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, b
 	p.palette.Grants = nil
 	pointIDs := map[cliff.PointID]bool{}
 	points, cells, chunks := map[cliff.PointID]bool{}, map[cliff.CellID]bool{}, map[cliff.ChunkID]bool{}
-	var proofUpper, recordUpper uint64
-	for n, child := range children {
-		recordUpper += uint64(len(child.changes) + len(child.points) + len(child.surface.PointNormals) + len(child.surface.DisplayDelta))
-		if n < len(authored) {
-			proofUpper += uint64(len(authored[n].proof))
-		}
-	}
-	proofBytes, e := historyMul(proofUpper, uint64(compositeProofBytes))
-	if e != nil {
-		return nil, e
-	}
-	recordBytes, e := historyMul(recordUpper*2, uint64(nativeHistoryRecordBytes))
-	if e != nil {
-		return nil, e
-	}
-	if proofBytes > ^uint64(0)-recordBytes || recordBytes+proofBytes > ^uint64(0)-8192 {
-		return nil, ErrHistoryBudget
-	}
-	if e = d.preflightDocWorkspace(0, recordBytes+proofBytes+8192); e != nil {
-		return nil, e
+	var proofUpper int
+	for _, stage := range authored {
+		proofUpper += len(stage.proof)
 	}
 	c := &terrainCompositeProof{stages: infos, program: append([]compositeProgramStep(nil), program...), points: make([]TerrainCompositeReplayPoint, 0, int(proofUpper))}
 	p.composite = c
@@ -446,13 +429,6 @@ func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, b
 				rect := cliff.MarkerRefreshRect{ClearRawRect: r.ClearRawRect, SetSourceCellRect: r.SetSourceCellRect}
 				capture, e := child.MarkerRefreshC0(r.Ordinal)
 				if e != nil {
-					return nil, e
-				}
-				upper, e := markerAppendMetadataUpper(p.markerTrace, capture.Info())
-				if e != nil {
-					return nil, e
-				}
-				if e = d.preflightDocWorkspace(markerTraceMetadataBytes(p.markerTrace), upper); e != nil {
 					return nil, e
 				}
 				if e = appendCapturedMarkerRefresh(p.markerTrace, r.Source, uint32(n), r.BeforeOrder, r.AfterOrder, r.SourceTraceKey, capture, rect); e != nil {
@@ -560,11 +536,6 @@ func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, b
 		c.info.MarkerTraceKey = p.markerTrace.info.TraceKey
 	}
 	if s != nil && s.begin.MaterialGrant != nil {
-		if d.historyAttempt != nil {
-			if e = d.historyAttempt.hold(uint64(unsafe.Sizeof(TerrainMaterialGrant{}))); e != nil {
-				return nil, e
-			}
-		}
 		c.nextGrant, e = before.materials.Grant(d.id, p.surface.Next.PaletteKey(), s.begin.MaterialGrant.info.GroundID)
 		if e != nil {
 			return nil, e
@@ -594,7 +565,7 @@ func (d *Document) replanCompositeNetZero(meta Meta, s *brushSession, req BrushS
 	copyPath := *path
 	copyPath.pages = append([][]pathingCell(nil), path.pages...)
 	d.pathing = &copyPath
-	combined := newPathingPlan(path, max(1, int(min(d.historyLimit/16, 1<<20))))
+	combined := newPathingPlan(path, 0)
 	var stages []*TerrainPlan
 	var infos []TerrainCompositeStageInfo
 	for n, a := range authored {
@@ -654,13 +625,6 @@ func (d *Document) replanCompositeNetZero(meta Meta, s *brushSession, req BrushS
 				read = p.nativeAfter
 			}
 			for _, rect := range rects {
-				upper, e := markerAppendUpper(p.markerTrace, read, rect)
-				if e != nil {
-					return nil, nil, e
-				}
-				if e = d.preflightDocWorkspace(markerTraceOwnedBytes(p.markerTrace), upper); e != nil {
-					return nil, nil, e
-				}
 				if e = appendMarkerRefresh(p.markerTrace, TerrainMarkerNothingImmediate, TerrainMarkerNoLeaf, p.info.BeforeOrder, p.info.AfterOrder, [32]byte(a.work.TraceKey), read, rect); e != nil {
 					return nil, nil, e
 				}
@@ -680,7 +644,7 @@ func (d *Document) replanCompositeNetZero(meta Meta, s *brushSession, req BrushS
 		stages = append(stages, p)
 		current.surface, current.blight, current.catalog, current.waterCreated = p.surface.Next, p.blight.Next, p.catalogAfter, a.created
 		d.nativePoints = p.nativeAfter
-		d.nativeCompleted = append(d.nativeCompleted, p.nativeAfter)
+
 		if p.info.RetainedBytes > ^uint64(0)-d.batchRetained {
 			return nil, nil, ErrHistoryBudget
 		}

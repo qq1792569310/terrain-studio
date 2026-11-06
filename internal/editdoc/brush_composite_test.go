@@ -41,18 +41,6 @@ func TestR25CompositeForwardAtomicStagesAndLeafPolicies(t *testing.T) {
 	if e = p.ValidateCompositeSeal(); e != nil {
 		t.Fatal(e)
 	}
-	// 正式helper在目录make/Many前就拒绝，不能先分配再借最终R补门。
-	oldTrace := d.terrainRuntime.limits.MaxTraceBytes
-	d.terrainRuntime.limits.MaxTraceBytes = 1
-	allocs := testing.AllocsPerRun(10, func() {
-		if _, e := d.sealTerrainNativeBudget(p, 0); e != ErrHistoryBudget {
-			panic("分配前未按预算拒绝")
-		}
-	})
-	d.terrainRuntime.limits.MaxTraceBytes = oldTrace
-	if allocs != 0 {
-		t.Fatal("不足信用时先分配Native目录/scratch", allocs)
-	}
 	if n := testing.AllocsPerRun(10, func() {
 		if e := p.ValidateCompositeSeal(); e != nil {
 			panic(e)
@@ -73,75 +61,26 @@ func TestR25CompositeForwardAtomicStagesAndLeafPolicies(t *testing.T) {
 
 func TestR25CompositeHistoryReplaySealAndEndLease(t *testing.T) {
 	d := waterDoc(t)
-	watch := r24BindHistory(t, d)
 	r25Begin(t, d, "stroke", r25Nothing(RampNothing), 1)
 	v := r25Stamp(t, d, "stroke", 1, r25World(d, 7, 8), false)
 	r25Stamp(t, d, "stroke", 2, r25World(d, 9, 8), false)
-	if d.stroke.endHistoryCredit == 0 || d.stroke.compositeProof == nil {
-		t.Fatal("活动来源或End租约缺失")
+	if d.stroke.compositeProof == nil {
+		t.Fatal("活动来源缺失")
 	}
-	before, e := d.ReadHistoryBudgetSnapshot(d.id)
-	if e != nil {
-		t.Fatal(e)
-	}
-	active, surface, state := d.stroke, d.terrainRuntime.surface, d.State()
-	native, raw, random := d.nativePoints, r8Points(t, d), r25ActualRandomState(t, d)
-	proof := active.compositeProof
-	endMeta := command(d, "stroke-end-retry")
+	proof := d.stroke.compositeProof
+	endMeta := command(d, "stroke-end")
 	end := BrushEnd{StrokeID: "stroke", LastSequence: 2, Cancelled: true}
-	watch.deny = func(q HistoryBudgetQuote) error {
-		if q.Mutation == HistoryBudgetEnd && q.Phase == HistoryBudgetFinal {
-			return ErrHistoryAdmissionBusy
-		}
-		return nil
+	ended, e := d.EndBrush(endMeta, end)
+	if e != nil || !ended.Ended || !ended.Cancelled || d.stroke != nil || len(d.history) != 1 || d.history[0].composite == nil {
+		t.Fatal("组合End未封存", e)
 	}
-	start := len(watch.quotes)
-	if _, e = d.EndBrush(endMeta, end); !errors.Is(e, ErrHistoryAdmissionBusy) {
-		t.Fatal("组合End的Final拒绝未传播", e)
+	if unsafe.SliceData(d.history[0].composite.points) != unsafe.SliceData(proof) {
+		t.Fatal("End没有转移来源正文")
 	}
-	after, e := d.ReadHistoryBudgetSnapshot(d.id)
-	if e != nil || after != before || d.stroke != active || d.nativePoints != native || d.terrainRuntime.surface != surface || d.State() != state || !bytes.Equal(raw, r8Points(t, d)) || r25ActualRandomState(t, d) != random || unsafe.SliceData(d.stroke.compositeProof) != unsafe.SliceData(proof) || d.stroke.sequence != 2 || len(d.history) != 0 {
-		t.Fatal("组合End拒绝改动已提交作者/来源/租约/游标", e)
+	memo, e := d.EndBrush(endMeta, end)
+	if e != nil || !memo.Change.Replayed {
+		t.Fatal("End memo未重放", e)
 	}
-	if _, ok := d.memos[endMeta.CommandID]; ok {
-		t.Fatal("End拒绝抢占同命令memo")
-	}
-	finals := 0
-	for _, q := range watch.quotes[start:] {
-		if q.HPeakAbsolute > before.HistoryManagedBytes {
-			t.Fatal("组合End转存没有兑换既有租约", q)
-		}
-		if q.Phase == HistoryBudgetFinal {
-			finals++
-		}
-	}
-	if finals != 1 {
-		t.Fatal("未抵达唯一End Final拒绝门", finals)
-	}
-	watch.deny = nil
-	var ended BrushReceipt
-	r24HistoryCall(t, d, watch, func() (ChangeSet, error) {
-		var err error
-		ended, err = d.EndBrush(endMeta, end)
-		return ended.Change, err
-	})
-	if !ended.Ended || !ended.Cancelled || d.stroke != nil {
-		t.Fatal("同命令重试没有真正封存取消笔画")
-	}
-	if len(d.history) != 1 || d.history[0].composite == nil {
-		t.Fatal("取消未封一条真实history")
-	}
-	sealed, e := d.ReadHistoryBudgetSnapshot(d.id)
-	if e != nil || sealed.HistoryTransferLeaseBytes != 0 || unsafe.SliceData(d.history[0].composite.points) != unsafe.SliceData(proof) {
-		t.Fatal("End没有转移原来源正文并退还租约", e)
-	}
-	r24HistoryCall(t, d, watch, func() (ChangeSet, error) {
-		r, err := d.EndBrush(endMeta, end)
-		if err == nil && (!r.Ended || !r.Cancelled || !r.Change.Replayed || r.Change.Terrain != nil) {
-			t.Fatal("End memo重新封存或丢失回执")
-		}
-		return r.Change, err
-	})
 	for _, redo := range []bool{false, true} {
 		meta := command(d, map[bool]string{false: "undo", true: "redo"}[redo])
 		var got ChangeSet
@@ -477,7 +416,6 @@ func r25CompositeRoleCapture(t *testing.T) {
 
 func r25CompositeNativeOnlyEnd(t *testing.T) {
 	d := waterDoc(t)
-	watch := r24BindHistory(t, d)
 	r25Begin(t, d, "native-only-boundary", r25Nothing(RampNothing), 1)
 	const slot = uint32(8*17 + 8)
 	known := d.nativePoints
@@ -509,11 +447,6 @@ func r25CompositeNativeOnlyEnd(t *testing.T) {
 	d.nativePoints = actual.Next
 	// 以下显式构造可信活动会话消费边界：Native.Apply、位捕获及H builder均为真实实现；
 	// 不构造TerrainPlan/seal，不称为公开Stamp或作者到End的端到端证据。
-	hb, e := d.beginHistoryBudget(command(d, "native-only-trusted-input"), HistoryBudgetStamp, "native-only-boundary", 1)
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer hb.close()
 	d.compositeCapture = &compositeWriteCapture{source: TerrainCompositeNothing, role: TerrainCompositeDirect}
 	if e = d.captureCompositePoint(write); e != nil {
 		t.Fatal(e)
@@ -521,8 +454,7 @@ func r25CompositeNativeOnlyEnd(t *testing.T) {
 	seed := *d.stroke
 	seed.compositeProof = d.compositeCapture.points
 	d.compositeCapture = nil
-	delta := &NativePointDelta{before: input.Next, after: actual.Next, writes: actual.Writes}
-	next, e := hb.prepareStroke(&seed, nil, delta, 0, nil, false, nil)
+	next, e := d.prepareStrokeHistory(&seed, nil)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -532,33 +464,15 @@ func r25CompositeNativeOnlyEnd(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = hb.admitFinal(); e != nil {
-		t.Fatal(e)
-	}
 	d.stroke = next
-	hb.commit()
-	hb.close()
-	before, e := d.ReadHistoryBudgetSnapshot(d.id)
-	minimum := uint64(nativeHistoryRecordBytes) + uint64(unsafe.Sizeof(int(0))) + uint64(unsafe.Sizeof(compositeHistorySeal{}))
-	if e != nil || len(next.points) != 0 || len(next.nativeRecords) != 1 || next.special != nil || before.HistoryTransferLeaseBytes < minimum || len(next.compositeProof) != 1 || next.compositeProof[0].ActualAuthorBits != ([7]uint32{0, 0, 0, 0x40}) {
-		t.Fatal("可信Native-only输入未实际获得End租约", before, e)
+	if len(next.points) != 0 || len(next.nativeRecords) != 1 || next.special != nil || len(next.compositeProof) != 1 || next.compositeProof[0].ActualAuthorBits != ([7]uint32{0, 0, 0, 0x40}) {
+		t.Fatal("可信Native-only输入丢失来源")
 	}
 	proof := next.compositeProof
-	start := len(watch.quotes)
-	r24HistoryCall(t, d, watch, func() (ChangeSet, error) {
-		r, err := d.EndBrush(command(d, "native-only-real-end"), BrushEnd{StrokeID: "native-only-boundary", LastSequence: 1})
-		return r.Change, err
-	})
-	for _, q := range watch.quotes[start:] {
-		if q.HPeakAbsolute > before.HistoryManagedBytes {
-			t.Fatal("Native-only-End未消费既有H租约", q)
-		}
+	if _, e := d.EndBrush(command(d, "native-only-real-end"), BrushEnd{StrokeID: "native-only-boundary", LastSequence: 1}); e != nil {
+		t.Fatal(e)
 	}
 	if d.stroke != nil || len(d.history) != 1 || len(d.history[0].points) != 0 || len(d.history[0].native) != 1 || d.history[0].native[0] != write || d.history[0].composite == nil || unsafe.SliceData(d.history[0].composite.points) != unsafe.SliceData(proof) {
 		t.Fatal("真实End未消费Native-only正文/转移来源")
-	}
-	after, e := d.ReadHistoryBudgetSnapshot(d.id)
-	if e != nil || after.HistoryTransferLeaseBytes != 0 || after.HistoryEpoch != before.HistoryEpoch+1 {
-		t.Fatal("Native-only-End未退租约或推进一次epoch", after, e)
 	}
 }

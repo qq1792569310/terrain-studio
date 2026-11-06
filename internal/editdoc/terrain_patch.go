@@ -91,9 +91,6 @@ func (p *pointPlan) setValue(index int, value [7]byte) error {
 		if equal {
 			return nil
 		}
-		if int64(len(p.records)+1) > p.d.historyLimit/128 {
-			return ErrHistoryBudget
-		}
 		after := water.EncodeNativeAuthor(source, value)
 		after.Slot = uint32(target)
 		after.Words[2] = after.Words[2]&0x00ffffff | old.Words[2]&0xff000000
@@ -118,9 +115,6 @@ func (p *pointPlan) setValue(index int, value [7]byte) error {
 	if p.point(index) == value {
 		return nil
 	}
-	if _, ok := p.values[index]; !ok && int64(len(p.values)+1) > p.d.historyLimit/32 {
-		return ErrHistoryBudget
-	}
 	p.values[index] = value
 	return nil
 }
@@ -137,9 +131,6 @@ func (p *pointPlan) setHeight(index int, height float64) (bool, error) {
 	w3e.SetGroundHeight(next[:], uint16(raw))
 	if next == old {
 		return false, nil
-	}
-	if _, ok := p.values[index]; !ok && int64(len(p.values)+1) > p.d.historyLimit/32 {
-		return false, ErrHistoryBudget
 	}
 	if e := p.setValue(index, next); e != nil {
 		return false, e

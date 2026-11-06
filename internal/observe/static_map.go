@@ -255,7 +255,7 @@ func staticCommandSchema(camera bool) map[string]any {
 	if camera {
 		add["description"] = "全部十个数值必须显式提供；空Name自动命名，不采用视口参数。"
 	} else {
-		add["description"] = "Rect必填；空Name自动命名，省略WeatherID/AmbientSound为无天气/无环境音，省略ColorBGRA为盘序红色[0,0,255,255]。"
+		add["description"] = "Rect必填；空Name自动命名，省略WeatherID/AmbientSound为无天气/无环境音，省略ColorBGRA为盘序红色[0,0,255,255]。AmbientSound（Add与Update）只能为空串或图中war3map.w3s已定义的声音名（如gg_snd_xxx），否则提交前拒绝。"
 	}
 	updateFields := map[string]any{"Handle": handle}
 	for key, value := range fields {

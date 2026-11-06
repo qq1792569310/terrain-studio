@@ -222,9 +222,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 		c.source = TerrainCompositeWaterWrite
 		c.origin = TerrainWaterOriginDeepShallow
 	}
-	d.nativeHeld[0] = d.nativePoints
+
 	startDraw := random.Draws()
-	d.nativeHeldCount = 1
+
 	r := d.terrainRuntime
 	if r == nil || r.water == nil || d.nativePoints == nil || s.begin.Water == nil {
 		return nil, ErrUnsupported
@@ -313,8 +313,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 		out.ensures = append(out.ensures, ev)
 	}
 	out.created = a.waterCreated
-	d.nativeHeld[1] = n
-	d.nativeHeldCount = 2
+
 	// 内部plateau固定sample0/reverse0，size可达10，不受公网size8门影响。
 	if c := d.compositeCapture; c != nil {
 		c.source = TerrainCompositeWaterPlateau
@@ -346,8 +345,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	if plateauNative == nil {
 		plateauNative = n
 	}
-	d.nativeHeld[2] = plateauNative
-	d.nativeHeldCount = 3
+
 	ph := d.newCliffAuthor(nil, typ, plateauNative)
 	ps := int(plateau.begin.Size)
 	for x := max(0, cx-ps+1); x <= min(w-1, cx+ps-1); x++ {
@@ -407,8 +405,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 		}
 		out.created = ca.waterCreated
 		out.draws = ca.draws
-		d.nativeHeld[3] = cn
-		d.nativeHeldCount = 4
+
 	}
 	final := out.stages[len(out.stages)-1].native
 	net := pointPlan{d: d, native: d.nativePoints, values: map[int][7]byte{}}

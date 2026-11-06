@@ -9,6 +9,9 @@ func specialHistoryBytes(g *specialHistoryGroup) uint64 {
 	if g == nil {
 		return 0
 	}
+	if g.bytes != 0 {
+		return g.bytes
+	}
 	n := uint64(unsafe.Sizeof(*g)) + uint64(cap(g.actions))*uint64(unsafe.Sizeof(specialHistoryAction{}))
 	for _, a := range g.actions {
 		n += uint64(cap(a.writes)) * uint64(nativeHistoryRecordBytes)
@@ -16,6 +19,7 @@ func specialHistoryBytes(g *specialHistoryGroup) uint64 {
 			n += specialHistoryBytes(a.child)
 		}
 	}
+	g.bytes = n
 	return n
 }
 func (d *Document) quoteSpecial(maximum uint32) (SpecialCatalogQuote, error) {
@@ -31,11 +35,8 @@ func (d *Document) quoteSpecial(maximum uint32) (SpecialCatalogQuote, error) {
 	if e != nil {
 		return q, e
 	}
-	if q.ResourceUniverseKey != r.catalog.Info().UniverseKey || q.BeforeCatalogKey != r.catalog.Info().Key || q.MaxRuntimeCount < maximum || q.WorkspacePeakUpper > r.limits.MaxTraceBytes || q.MetadataOwnedUpper > r.limits.MaxTraceBytes-q.WorkspacePeakUpper {
-		return q, ErrHistoryBudget
-	}
-	if e = d.preflightDocWorkspace(0, q.WorkspacePeakUpper+q.MetadataOwnedUpper); e != nil {
-		return q, e
+	if q.ResourceUniverseKey != r.catalog.Info().UniverseKey || q.BeforeCatalogKey != r.catalog.Info().Key || q.MaxRuntimeCount < maximum {
+		return q, ErrInvalidEdit
 	}
 	return q, nil
 }

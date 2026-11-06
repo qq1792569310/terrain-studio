@@ -109,9 +109,9 @@ func validUnitPosition(p [2]float32, facing float32) bool {
 	return finite(p[0]) && finite(p[1]) && finite(facing)
 }
 
-func (d *Document) planUnits(e *UnitEdit, hb *historyBudgetAttempt) (*staticTablePlan[units.Record], error) {
+func (d *Document) planUnits(e *UnitEdit) (*staticTablePlan[units.Record], error) {
 	t := &d.units.table
-	plan, err := newStaticPlan(t, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove), hb)
+	plan, err := newStaticPlan(t, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove))
 	if err != nil {
 		return nil, err
 	}

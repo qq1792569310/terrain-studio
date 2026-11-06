@@ -51,7 +51,6 @@ type pathingPlan struct {
 	pages   map[int][]pathingCell
 	before  map[int]byte
 	touched bool
-	limit   int
 	cold    bool
 }
 
@@ -65,8 +64,8 @@ func (p *pathingPlan) cell(index int) pathingCell {
 	return p.source.cell(index)
 }
 
-func newPathingPlan(s *pathingState, limit int) *pathingPlan {
-	return &pathingPlan{source: s, pages: make(map[int][]pathingCell), before: make(map[int]byte), limit: limit}
+func newPathingPlan(s *pathingState, _ int) *pathingPlan {
+	return &pathingPlan{source: s, pages: make(map[int][]pathingCell), before: make(map[int]byte)}
 }
 
 func (p *pathingPlan) set(index int, next pathingCell) error {
@@ -78,9 +77,6 @@ func (p *pathingPlan) set(index int, next pathingCell) error {
 		return nil
 	}
 	if _, ok := p.before[index]; !ok {
-		if len(p.before) >= p.limit {
-			return fmt.Errorf("%w：寻路局部事务超过单笔预算", ErrHistoryBudget)
-		}
 		p.before[index] = pathingDisk(p.source.cell(index).layers, 3)
 	}
 	pi := index / pathingPageCells
@@ -242,7 +238,7 @@ func (d *Document) planPathingMode(points []TerrainPointChange, added, removed [
 	if d.pathing == nil {
 		return nil, fmt.Errorf("%w：完整寻路冷规则未就绪", ErrUnsupported)
 	}
-	p := newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+	p := newPathingPlan(d.pathing, 0)
 	p.palette = palette
 	if len(points) != 0 && !skipTerrain {
 		p.touched = true
@@ -318,7 +314,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 	// 特殊依赖变化物化当前selector贡献是V3缓存/保存策略，不冒原5804E0或即时WPM调用。
 	if e == nil && work != nil && d.specialPending != nil && d.specialPending.structural {
 		if p == nil {
-			p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+			p = newPathingPlan(d.pathing, 0)
 		}
 		p.palette = palette
 		p.touched = true
@@ -351,7 +347,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 		return nil, ErrUnsupported
 	}
 	if p == nil {
-		p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+		p = newPathingPlan(d.pathing, 0)
 	}
 	p.palette = palette
 	p.touched = true

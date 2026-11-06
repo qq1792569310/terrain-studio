@@ -19,9 +19,6 @@ func (d *Document) BindNativePoints(docID string, revision uint64, view *water.N
 	if i.Width != uint32(d.terrain.Width) || i.Height != uint32(d.terrain.Height) || i.SourceSHA != sha256.Sum256(d.rawTerrain) {
 		return ErrInvalidEdit
 	}
-	if i.OwnedBytes > 512<<20 {
-		return ErrHistoryBudget
-	}
 	d.nativePoints = view
 	d.nativeOriginalAuthorKey = view.AuthorKey()
 	d.nativeSavedAuthorKey = d.nativeOriginalAuthorKey
@@ -151,9 +148,7 @@ func (d *Document) prepareNativeHistory(entry historyEntry, redo bool) error {
 func (d *Document) resetNativeCandidate() {
 	d.pendingNative = nil
 	d.pendingNativeErr = nil
-	d.nativeHeld = [4]*water.NativePointView{}
-	d.nativeHeldCount = 0
-	d.nativeCompleted = nil
+
 	d.compositeCapture = nil
 	d.compositeReplay = nil
 	d.compositeGroundIndex = nil
@@ -172,32 +167,7 @@ func (d *Document) ReadNativePoints(docID string, revision uint64) (*water.Nativ
 
 // 作者三段同时保活的旧根先从Apply候选额度扣除，不能只报最后一个根。
 func (d *Document) nativeLimitsFor(base *water.NativePointView) water.NativePointLimits {
-	l := d.nativeLimits()
-	if base == nil || d.nativeHeldCount == 0 && len(d.nativeCompleted) == 0 {
-		return l
-	}
-	var roots [16]*water.NativePointView
-	copy(roots[:], d.nativeHeld[:d.nativeHeldCount])
-	count := d.nativeHeldCount
-	if len(d.nativeCompleted) > len(roots)-count-1 {
-		l.MaxOwnedBytes = 0
-		return l
-	}
-	copy(roots[count:], d.nativeCompleted)
-	count += len(d.nativeCompleted)
-	roots[count] = base
-	n, e := water.NativePointsOwnedBytes(roots[:count+1])
-	if e != nil || n < base.Info().OwnedBytes {
-		l.MaxOwnedBytes = 0
-		return l
-	}
-	extra := n - base.Info().OwnedBytes
-	if extra >= l.MaxOwnedBytes {
-		l.MaxOwnedBytes = 0
-	} else {
-		l.MaxOwnedBytes -= extra
-	}
-	return l
+	return d.nativeLimits()
 }
 
 // Native作者基线独立于原盘保护页：别名运行值可碰巧等于disk而仍有真实作者变化。
