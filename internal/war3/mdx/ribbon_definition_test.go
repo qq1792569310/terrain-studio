@@ -236,9 +236,15 @@ func r16ColorTrackContracts(t *testing.T) {
 func TestR16RibbonDefinitionRejectsBadReferencesAndDependencies(t *testing.T) {
 	source := r16Source("", 0)
 	opts := ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}
-	q, _ := QuoteRibbonCompile(source, opts, 1<<30)
-	if _, err := CompileRibbon(source, opts, RibbonCompileBudget{q.WorkStepsUpper}); !errors.Is(err, ErrRibbonBudget) {
-		t.Fatal("编译峰值差一未拒", err)
+	q, err := QuoteRibbonCompile(source, opts, 1<<30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = CompileRibbon(source, opts, RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper}); err != nil {
+		t.Fatal("合法源在足额工作量下被拒", err)
+	}
+	if _, err = CompileRibbon(source, opts, RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper - 1}); !errors.Is(err, ErrRibbonBudget) {
+		t.Fatal("编译工作量差一未拒", err)
 	}
 	for _, bad := range []string{strings.Replace(string(source), "Rows 1", "Rows 0", 1), strings.Replace(string(source), "MaterialID 0", "MaterialID 7", 1), strings.Replace(string(source), "ObjectId 0", "ObjectId 9", 1)} {
 		if _, err := CompileRibbon([]byte(bad), opts, RibbonCompileBudget{1 << 30}); err == nil {
