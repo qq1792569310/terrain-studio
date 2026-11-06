@@ -33,6 +33,16 @@ func r29ImportLayer(t *testing.T, shading, coord, txan uint32) []byte {
 	return source
 }
 
+// 混合源Game完整逻辑源：材质→标量→节点→PRE2可见性→RIBB可见性／标量／图集槽，同classic_resources.go包装顺序。
+func r29SceneGameSource(legacy render.LogicalSourceKey) render.LogicalSourceKey {
+	return r29SceneGameFXSource(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy)))
+}
+
+// 纯效果Game节点view：canonical源外包节点及PRE2／RIBB策略（gameNodeFXView）。
+func r29SceneGameFXSource(base render.LogicalSourceKey) render.LogicalSourceKey {
+	return r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(base), true), true), true), true)
+}
+
 func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 	t.Run("同源双域与不同替换声明", func(t *testing.T) {
 		source := r16ResourceSource(true, true, 2)
@@ -59,11 +69,12 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 		legacyReplace, gameReplace := load(false, true), load(true, true)
 		for _, pair := range [][2]render.ModelAsset{{legacy, game}, {legacyReplace, gameReplace}} {
 			li, gi := pair[0].Definition.Info(), pair[1].Definition.Info()
-			if li.MaterialDomain != mdx.ClassicMaterialLegacy || gi.MaterialDomain != mdx.ClassicMaterialGameD3D9 || li.SharedKey != gi.SharedKey || li.Key == gi.Key || pair[0].Key == pair[1].Key || pair[0].SourceKey == pair[1].SourceKey || pair[1].SourceKey != render.GameClassicMaterialSourceKey(pair[0].SourceKey) || pair[0].RuntimeSourceKey != pair[1].RuntimeSourceKey || pair[0].PRE2.Info() != pair[1].PRE2.Info() || pair[0].Ribbon.Info() != pair[1].Ribbon.Info() || !reflect.DeepEqual(pair[0].Textures, pair[1].Textures) {
+			// 54ce4c6（R34）／f463afc（R37）起Game完整逻辑源依次包材质、标量、节点及PRE2／RIBB策略；Game RIBB另持域内结果，只比物理Key。
+			if li.MaterialDomain != mdx.ClassicMaterialLegacy || gi.MaterialDomain != mdx.ClassicMaterialGameD3D9 || li.SharedKey != gi.SharedKey || li.Key == gi.Key || pair[0].Key == pair[1].Key || pair[0].SourceKey == pair[1].SourceKey || pair[1].SourceKey != r29SceneGameSource(pair[0].SourceKey) || pair[0].RuntimeSourceKey != pair[1].RuntimeSourceKey || pair[0].PRE2.Info() != pair[1].PRE2.Info() || pair[0].Ribbon.Info().Key != pair[1].Ribbon.Info().Key || !reflect.DeepEqual(pair[0].Textures, pair[1].Textures) {
 				t.Fatal("完整材质身份、共同正文或物理效果源混淆")
 			}
 		}
-		if legacy.SourceKey == legacyReplace.SourceKey || game.SourceKey == gameReplace.SourceKey || legacy.RuntimeSourceKey != legacyReplace.RuntimeSourceKey || game.SourceKey == render.GameClassicMaterialSourceKey(legacyReplace.SourceKey) {
+		if legacy.SourceKey == legacyReplace.SourceKey || game.SourceKey == gameReplace.SourceKey || legacy.RuntimeSourceKey != legacyReplace.RuntimeSourceKey || game.SourceKey == r29SceneGameSource(legacyReplace.SourceKey) {
 			t.Fatal("同物理源的不同替换声明被错误配对")
 		}
 		again := load(true, false)
@@ -107,8 +118,15 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 			first := load(gameFirst)
 			cost := i.modelBank().cost
 			second := load(!gameFirst)
-			if first.Key != second.Key || first.SourceKey != second.SourceKey || first.RuntimeSourceKey != second.RuntimeSourceKey || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || len(i.modelCache) != 1 || i.modelBank().cost != cost {
-				t.Fatal("纯效果因无关材质域重复构造或改变预算", gameFirst)
+			game, legacy := first, second
+			if !gameFirst {
+				game, legacy = second, first
+			}
+			// f463afc起Game请求返回独立节点策略view：逻辑源另包一层并另登记目录；PRE2／RIBB正文与冷缓存仍共享，不重复计正文。
+			body := legacy.PRE2.Info().RetainedBytes + legacy.Ribbon.Info().RetainedBytes
+			grown := i.modelBank().cost.RetainedBytes - cost.RetainedBytes
+			if first.Key != second.Key || game.SourceKey != r29SceneGameFXSource(legacy.SourceKey) || first.RuntimeSourceKey != second.RuntimeSourceKey || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || len(i.modelCache) != 1 || grown >= body {
+				t.Fatal("纯效果因无关材质域重复构造或重复计正文", gameFirst, grown, body)
 			}
 		}
 	})

@@ -78,7 +78,10 @@ func TestR31SceneImportGameAppearanceDomainsAndRecovery(t *testing.T) {
 			r31CheckImportedAppearance(t, game, mdx.ClassicMaterialGameD3D9, 4)
 			r31CheckImportedAppearance(t, legacy, mdx.ClassicMaterialLegacy, 3)
 			gameInfo, legacyInfo := game.Definition.Info(), legacy.Definition.Info()
-			if gameInfo.Key == legacyInfo.Key || gameInfo.SharedKey != legacyInfo.SharedKey || game.Key == legacy.Key || game.SourceKey == legacy.SourceKey || game.SourceKey != render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey)) || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
+			// f463afc起Game完整逻辑源在材质、标量外再包节点策略；有PRE2／RIBB时依次包对应策略。
+			wantSource := render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey)))
+			wantSource = r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(wantSource, game.PRE2 != nil), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil)
+			if gameInfo.Key == legacyInfo.Key || gameInfo.SharedKey != legacyInfo.SharedKey || game.Key == legacy.Key || game.SourceKey == legacy.SourceKey || game.SourceKey != wantSource || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
 				t.Fatal("相同物理源的完整材质域或共享身份错误")
 			}
 			cost, cacheCount := i.modelBank().cost, len(i.modelCache)

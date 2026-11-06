@@ -76,12 +76,16 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 		if f.Feature == "附带消费者未实现" {
 			reasons["mark"] = f.Detail
 		}
+		if f.Feature == modelSoundFeature {
+			reasons["sound"] = f.Detail
+		}
 	}
 	if !strings.Contains(reasons["FPTXMISS"], "缺MISS行") || !strings.Contains(reasons["SPNXEMPT"], "Model为空") {
 		t.Fatal("缺行／空Model未具名", reasons)
 	}
-	if !strings.Contains(reasons["mark"], "事件=false") || !strings.Contains(reasons["mark"], "声音=true") {
-		t.Fatal("可视事件消费者存在后仍标事件，或SND未并入声音列", reasons["mark"])
+	// 5de7f12起声音改为独立非视觉诊断modelSoundFeature，不再并入附带消费者列。
+	if strings.Contains(reasons["mark"], "事件=true") || !strings.Contains(reasons["sound"], "声音=true") {
+		t.Fatal("可视事件消费者存在后仍标事件，或SND未记独立声音诊断", reasons)
 	}
 	// 同父同源再请求复用冷正文；R79b起SPN子模型自身事件展开一层，子缓存键按层数独立。
 	again, err := i.model(&Profile{Path: `R84\Parent.mdl`})
