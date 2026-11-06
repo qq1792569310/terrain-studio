@@ -36,7 +36,7 @@ func r86dWaterDoc(t testing.TB, edge int, blightAt [2]int) *Document {
 	for i := range points {
 		copy(points[i][:], terrain.Points[i*7:])
 	}
-	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: uint32(edge), Height: uint32(edge), GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -half, CenterY: -half, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: uint32(edge), Height: uint32(edge), GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -half, CenterY: -half, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}

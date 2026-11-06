@@ -72,7 +72,7 @@ func r15Doc(t *testing.T, raw []doo.SpecialDoodad, initial ...map[int][7]byte) (
 	for i := range points {
 		copy(points[i][:], terrain.Points[i*7:])
 	}
-	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{512 << 20, 1 << 24}})
+	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -86,7 +86,7 @@ func r15Doc(t *testing.T, raw []doo.SpecialDoodad, initial ...map[int][7]byte) (
 		rgba[i*4] = 255
 	}
 	foot := special.FootprintInput{Kind: special.PathTexImage, FieldSourceKey: special.Key{3}, ImageSourceKey: special.Key{4}, EncodedSHA: special.Key{5}, Width: 8, Height: 8, RGBA: rgba}
-	lim := special.Limits{256, 1 << 20, 1 << 20, 128 << 20}
+	lim := special.Limits{MaxValidationPoints: 1 << 20}
 	records := make([]special.RawRecord, len(raw))
 	feet := make([]special.FootprintInput, len(raw))
 	path.TerrainDoodads = nil

@@ -65,13 +65,13 @@ func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurfa
 	}
 	next := stamp
 	next.Revision = d.Revision
-	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{}})
 	if err != nil {
 		plan.abort()
 		t.Fatal(err)
 	}
 	// 与B真实Apply相同，荒芜消费同一Before/完整净证及刚完成的真实R6候选。
-	bp, err := blight.Update(oldBlight, blight.UpdateInput{Before: before, Changes: changes, Surface: u, Limits: blight.Limits{MaxPoints: uint64(len(p.Scene.Terrain.Points)), MaxQuads: uint64(p.Scene.Terrain.Width-1) * uint64(p.Scene.Terrain.Height-1), MaxOwnedBytes: 16 << 20, MaxExportBytes: 16 << 20}})
+	bp, err := blight.Update(oldBlight, blight.UpdateInput{Before: before, Changes: changes, Surface: u, Limits: blight.Limits{MaxPoints: uint64(len(p.Scene.Terrain.Points)), MaxQuads: uint64(p.Scene.Terrain.Width-1) * uint64(p.Scene.Terrain.Height-1)}})
 	if err != nil || bp.Next == nil {
 		plan.abort()
 		t.Fatal("受信夹具荒芜候选失败", err)

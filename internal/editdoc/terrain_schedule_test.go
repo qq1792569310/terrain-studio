@@ -266,6 +266,15 @@ func r11DocMaintainRect(t *testing.T, d *Document, rect [4]float32) ChangeSet {
 func r11LayerOwnershipContract(t *testing.T, d *Document) {
 	t.Helper()
 	before := d.terrainRuntime.surface.LayerState()
+	beforeInfo := before.Info()
+	oldRuntime := make([]special.RuntimeInfo, beforeInfo.RuntimeCount)
+	for i := range oldRuntime {
+		var err error
+		oldRuntime[i], err = before.Runtime(uint32(i))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	points := append([][7]byte(nil), d.terrainRuntime.author...)
 	changes := make([]special.LayerChange, len(points))
 	for i, b := range points {
@@ -274,45 +283,26 @@ func r11LayerOwnershipContract(t *testing.T, d *Document) {
 		points[i] = a
 		changes[i] = special.LayerChange{Index: uint32(i), Before: b, After: a}
 	}
-	p, e := special.PreserveLayers(before, special.LayerUpdate{Changes: changes, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
+	p, e := special.PreserveLayers(before, special.LayerUpdate{Changes: changes, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	a, b := before.OwnershipIdentity(), p.Next.OwnershipIdentity()
-	if a[0] == b[0] || a[1] == b[1] || a[2] != b[2] || a[3] != b[3] {
-		t.Fatal("层COW未保真实共享索引/私有页身份")
+	if p.Next == before || before.Info() != beforeInfo || p.Next.Info().DefinitionKey != beforeInfo.DefinitionKey || p.Next.Info().RuntimeCount != beforeInfo.RuntimeCount {
+		t.Fatal("层COW未保独立快照或定义身份")
 	}
-	parts := func(s *special.LayerState, mask uint8) map[uintptr]uint64 {
-		out := map[uintptr]uint64{}
-		if e := s.VisitOwnedAllocations(mask, func(v special.LayerAllocation) error { out[v.Identity] = v.Bytes; return nil }); e != nil {
-			t.Fatal(e)
+	for i, old := range oldRuntime {
+		retained, err := before.Runtime(uint32(i))
+		if err != nil || retained != old {
+			t.Fatal("层更新写穿旧快照", i, err)
 		}
-		return out
-	}
-	oldIndex, newIndex := parts(before, special.LayerOwnedIndex), parts(p.Next, special.LayerOwnedIndex)
-	if len(oldIndex) == 0 || len(oldIndex) != len(newIndex) {
-		t.Fatal("有效special索引票据缺失")
-	}
-	for id, n := range oldIndex {
-		if newIndex[id] != n {
-			t.Fatal("索引按内容键重造或复制")
+		next, err := p.Next.Runtime(uint32(i))
+		expected := old
+		expected.OriginLayer = (old.OriginLayer + 1) & 15
+		if err != nil || next != expected {
+			t.Fatal("新层快照未包含独立作者层变化", i, err)
 		}
 	}
-	allOld, allNew := parts(before, 7), parts(p.Next, 7)
-	var sum, union uint64
-	seen := map[uintptr]bool{}
-	for _, set := range []map[uintptr]uint64{allOld, allNew} {
-		for id, n := range set {
-			sum += n
-			if !seen[id] {
-				seen[id] = true
-				union += n
-			}
-		}
-	}
-	if union >= sum {
-		t.Fatal("真实共享索引没有进入唯一并集")
-	}
+
 }
 
 // 直接走Doc历史与不透明Maintenance Plan；不以纯核或伪造Info替代。

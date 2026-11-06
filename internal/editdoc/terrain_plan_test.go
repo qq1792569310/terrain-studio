@@ -16,7 +16,7 @@ func r10PlanInput(d *Document, before *cliff.State, raw []byte, p *TerrainPlan) 
 	for i := range points {
 		copy(points[i][:], raw[i*7:i*7+7])
 	}
-	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before.Info().GroundStamp, Ground: d.terrainRuntime.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: points, Patch: map[uint32][7]byte{}, Deformation: water.GroundDeformationInactive}}, Next: p.AfterSurface().Info().GroundStamp, Changes: append([]cliff.PointChange(nil), p.changes...), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before.Info().GroundStamp, Ground: d.terrainRuntime.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: points, Patch: map[uint32][7]byte{}, Deformation: water.GroundDeformationInactive}}, Next: p.AfterSurface().Info().GroundStamp, Changes: append([]cliff.PointChange(nil), p.changes...), Limits: cliff.Limits{}}
 	for _, c := range p.changes {
 		in.Before.View.Patch[uint32(c.Index)] = c.After
 	}

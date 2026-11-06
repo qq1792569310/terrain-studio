@@ -48,7 +48,7 @@ func r10BindDoc(t testing.TB, d *Document, count int) {
 	for _, id := range d.terrain.CliffIDs {
 		types = append(types, id)
 	}
-	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: ground, CliffIDs: types, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}, SpecialRuntime: d.pathing.rules.SpecialRuntime}
+	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: ground, CliffIDs: types, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{}, SpecialRuntime: d.pathing.rules.SpecialRuntime}
 	if input.SpecialRuntime != nil {
 		for _, id := range input.SpecialRuntime.ActiveTypes() {
 			input.SpecialModels = append(input.SpecialModels, special.ModelRule{TypeID: id, File: "fixture", NumVar: 1, FileSourceKey: special.Key{1}, NumVarSourceKey: special.Key{2}})
@@ -113,7 +113,7 @@ func r10BindDoc(t testing.TB, d *Document, count int) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Definition: input.SpecialRuntime, Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 64 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Definition: input.SpecialRuntime, Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -125,7 +125,7 @@ func r10BindDoc(t testing.TB, d *Document, count int) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1), MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	bs, e := blight.CompileCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1)}})
 	if e != nil {
 		t.Fatal(e)
 	}

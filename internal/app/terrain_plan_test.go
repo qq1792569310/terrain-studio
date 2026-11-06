@@ -99,7 +99,7 @@ func r10AppFixtureSizedNative(t *testing.T, maintenance bool, width int, nativeR
 	origin := p.Terrain.CenterX
 	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: int32(width), Height: int32(width), CenterX: origin, CenterY: origin, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
 	if nativeRuntime {
-		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: uint32(width), Height: uint32(width), GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: origin, CenterY: origin, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 64 << 20, MaxWorkSteps: 4096}})
+		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: uint32(width), Height: uint32(width), GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: origin, CenterY: origin, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxWorkSteps: 4096}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -110,7 +110,7 @@ func r10AppFixtureSizedNative(t *testing.T, maintenance bool, width int, nativeR
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: uint32(width), Height: uint32(width), Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}}
-	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
+	limits := cliff.Limits{}
 	layout, e := cliff.CompileLayout(cliff.GridInput{Width: uint32(width), Height: uint32(width), AuthorOrigin: cliff.Vec2{origin, origin}})
 	if e != nil {
 		t.Fatal(e)
@@ -172,7 +172,7 @@ func r10AppFixtureSizedNative(t *testing.T, maintenance bool, width int, nativeR
 			return p.Scene.NativePoints.ProjectAuthor(id, [7]byte{0, 0, 0, 0, 0, 0, 15})
 		}
 		return p.Scene.Terrain.Points[id], nil
-	}, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 16777216}})
 	if e != nil {
 		t.Fatal(e)
 	}

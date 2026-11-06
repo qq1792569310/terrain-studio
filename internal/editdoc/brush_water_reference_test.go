@@ -35,7 +35,7 @@ func waterDoc(t testing.TB, minHeight ...float32) *Document {
 	for i := range points {
 		copy(points[i][:], terrain.Points[i*7:])
 	}
-	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{512 << 20, 1 << 24}})
+	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -75,7 +75,7 @@ func r14BindWaterDoc(t testing.TB, d *Document, count int, displayGround ...[4]b
 	for _, id := range d.terrain.CliffIDs {
 		types = append(types, id)
 	}
-	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: ground, CliffIDs: types, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}, SpecialRuntime: d.pathing.rules.SpecialRuntime}
+	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: ground, CliffIDs: types, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{}, SpecialRuntime: d.pathing.rules.SpecialRuntime}
 	if input.SpecialRuntime != nil {
 		for _, id := range input.SpecialRuntime.ActiveTypes() {
 			input.SpecialModels = append(input.SpecialModels, special.ModelRule{TypeID: id, File: "fixture", NumVar: 1, FileSourceKey: special.Key{1}, NumVarSourceKey: special.Key{2}})
@@ -150,7 +150,7 @@ func r14BindWaterDoc(t testing.TB, d *Document, count int, displayGround ...[4]b
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Definition: input.SpecialRuntime, Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 64 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Definition: input.SpecialRuntime, Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -162,7 +162,7 @@ func r14BindWaterDoc(t testing.TB, d *Document, count int, displayGround ...[4]b
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1), MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1)}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -391,7 +391,7 @@ func TestR14NativeNormalMaintenancePreservesAuthorAndOldRoots(t *testing.T) {
 		t.Fatal("旧CP/作者根被normal生产写穿")
 	}
 	view := water.GroundView{Width: 17, Height: 17, Native: p.NativeAfter(), Deformation: water.GroundDeformationInactive}
-	if e = p.Validate(oldSurface, oldBlight, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: oldSurface.Info().GroundStamp, Ground: d.brushRules.Cliff.Height.Ground(), View: view}, Next: p.AfterSurface().Info().GroundStamp, Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}, oldSurface.TopologyCatalogKey()); e != nil {
+	if e = p.Validate(oldSurface, oldBlight, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: oldSurface.Info().GroundStamp, Ground: d.brushRules.Cliff.Height.Ground(), View: view}, Next: p.AfterSurface().Info().GroundStamp, Limits: cliff.Limits{}}, oldSurface.TopologyCatalogKey()); e != nil {
 		t.Fatal("normal-only实际Plan不获完整前驱验证", e)
 	}
 }
@@ -460,7 +460,7 @@ func TestR14WaterHistoryThenDeferredHeightNativeMaintenance(t *testing.T) {
 	validate := func(plan *TerrainPlan, before *cliff.State, blightBefore *blight.State) error {
 		t.Helper()
 		view := water.GroundView{Width: 17, Height: 17, Native: plan.NativeAfter(), Deformation: water.GroundDeformationInactive}
-		return plan.Validate(before, blightBefore, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before.Info().GroundStamp, Ground: d.brushRules.Cliff.Height.Ground(), View: view}, Next: plan.AfterSurface().Info().GroundStamp, Changes: plan.PointChanges(), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}, before.TopologyCatalogKey())
+		return plan.Validate(before, blightBefore, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before.Info().GroundStamp, Ground: d.brushRules.Cliff.Height.Ground(), View: view}, Next: plan.AfterSurface().Info().GroundStamp, Changes: plan.PointChanges(), Limits: cliff.Limits{}}, before.TopologyCatalogKey())
 	}
 	if e := validate(p, beforeSurface, beforeBlight); e != nil {
 		t.Fatal("真实Lower同体计划被拒", e)

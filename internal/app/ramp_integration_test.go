@@ -60,7 +60,7 @@ func r11LogicalBlight(t *testing.T, p *sceneimport.Prepared) {
 		t.Fatal(err)
 	}
 	layout := p.Cliffs.State.Layout().Info()
-	state, err := blight.CompileLogicalCold(blight.ColdInput{Definition: definition, Surface: p.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: 1 << 24, MaxExportBytes: 1 << 24}})
+	state, err := blight.CompileLogicalCold(blight.ColdInput{Definition: definition, Surface: p.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight)}})
 	if err != nil {
 		t.Fatal(err)
 	}
