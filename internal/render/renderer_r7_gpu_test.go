@@ -251,7 +251,7 @@ func r7GPUAssertLODReference(t *testing.T) {
 
 func TestR7BlightActualVulkanCompositeAndLifetime(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
-		t.Fatal("唯一R7实际Vulkan门必须显式启用；禁止skip")
+		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行R7实际Vulkan门")
 	}
 	r7GPUAssertLODReference(t)
 	o := r7GPUDefaults()

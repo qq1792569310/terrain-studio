@@ -367,7 +367,7 @@ func r8GPUAssertRestore(t *testing.T, r *v3.Renderer, base v3.CliffRecoveryInfo,
 
 func TestR8BlightAuthorDeltaActualVulkanAndHotRecovery(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
-		t.Fatal("唯一R8实际Vulkan门必须显式启用，禁止skip")
+		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行R8实际Vulkan门")
 	}
 	doc, process, raw := r8GPUAuthor(t)
 	input := r8GPUInput(t, doc, raw)

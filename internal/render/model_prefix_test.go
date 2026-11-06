@@ -393,8 +393,9 @@ func TestR86mGEOSViewportSubmission(t *testing.T) {
 		particle := page.pre2Geometry[frame.pre2.draws[0].hash]
 		geometry := r.scene.models[scene.Models[0].Key].geosets[0].geometry
 		meshRuns, particleRuns := 0, 0
+		// 屏外主网格从未首用，几何Ref为零；R112起PRE2 run也不带Geometry，只数有效Ref。
 		for _, run := range packet.Passes[0].Runs {
-			if run.Geometry == geometry {
+			if geometry.Valid() && run.Geometry == geometry {
 				meshRuns++
 			}
 			if particle.ref.Valid() && r112RunMatches(page, run, particle.ref, particle.first, particle.count) {

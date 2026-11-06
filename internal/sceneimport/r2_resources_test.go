@@ -288,9 +288,15 @@ func TestR2SceneImportColdRulesCoverFullPaletteAndNonDrawableShadows(t *testing.
 	if err = i.prepareR2Resources(zero, seed, ground, doodads, nil); err != nil || len(zero.PathingRules.TerrainDoodads) != 1 || zero.PathingRules.TerrainDoodads[0].Image.Width != 0 {
 		t.Fatal("known-none特殊terrain被丢行或猜图", err)
 	}
+	// a1aa741起无点引用或越出4位下标的未知地面行只作表头登记、不阻断；被点引用的行仍须有定义。
 	delete(ground.ByID, "T016")
+	skipped := &Prepared{Terrain: seed.Terrain, Profiles: []Profile{profile}}
+	if err = i.prepareR2Resources(skipped, seed, ground, doodads, nil); err != nil || len(skipped.PathingRules.Ground) != 16 {
+		t.Fatal("4位不可达的未知地面行阻断打开或被猜规则", err)
+	}
+	delete(ground.ByID, "T000")
 	if err = i.prepareR2Resources(&Prepared{Terrain: seed.Terrain, Profiles: []Profile{profile}}, seed, ground, doodads, nil); err == nil {
-		t.Fatal("只验证低4位可编辑项，完整17项冷规则却漏项")
+		t.Fatal("被点引用的地面行缺定义仍放行")
 	}
 }
 

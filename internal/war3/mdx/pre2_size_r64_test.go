@@ -194,17 +194,14 @@ func TestR64PRE2SizeParameters(t *testing.T) {
 			if err != nil || legacy.Info().Key != f.definition.Info().Key || legacy.Info().CompilerABI != f.definition.Info().CompilerABI {
 				t.Fatal("公共尺寸拆物理Key/ABI", err)
 			}
-			for _, c := range []struct {
-				domain PRE2VisibilityDomain
-				want   uint64
-			}{{PRE2VisibilityLegacy, 288}, {PRE2VisibilityGame, 544}} {
-				if q, e := f.definition.QuoteVisibilityWork(c.domain); e != nil || q != c.want {
-					t.Fatal("双绑定WorkSteps不是288增量", c.domain, q, e)
-				}
-			}
+			// f1476ce（R66）起QuoteVisibilityWork另计动画EmissionRate（夹具恒为3键），static尺寸基线不再为0；断言相对同夹具static尺寸的增量。
 			base := r63GravityNew(t, r64SizeSource(t, r64SizeSourceInput{mixed: mixed, modelSpace: true}), mixed, true, ClassicNodeLegacy, PRE2VisibilityLegacy)
-			if q, e := base.definition.QuoteVisibilityWork(PRE2VisibilityLegacy); e != nil || q != 0 {
-				t.Fatal("static尺寸多付工作", q, e)
+			for _, domain := range []PRE2VisibilityDomain{PRE2VisibilityLegacy, PRE2VisibilityGame} {
+				q, e := f.definition.QuoteVisibilityWork(domain)
+				b, e2 := base.definition.QuoteVisibilityWork(domain)
+				if e != nil || e2 != nil || q-b != 288 {
+					t.Fatal("双绑定WorkSteps不是288增量", domain, q, b, e, e2)
+				}
 			}
 			if mixed {
 				a, e := base.ribbon.QuoteUpdate(1)
@@ -213,9 +210,14 @@ func TestR64PRE2SizeParameters(t *testing.T) {
 					t.Fatal("mixed QuoteUpdate二付尺寸K", e, e2)
 				}
 			}
+			// 重复绑定不去重：各emitter独立计工作，Game域每emitter另计128基数。
+			legacyOne, e := f.definition.QuoteVisibilityWork(PRE2VisibilityLegacy)
+			gameOne, e2 := f.definition.QuoteVisibilityWork(PRE2VisibilityGame)
 			f.definition.emitters = append(f.definition.emitters, f.definition.emitters[0])
-			if q, e := f.definition.QuoteVisibilityWork(PRE2VisibilityGame); e != nil || q != 960 {
-				t.Fatal("实际重复绑定错误去重", q, e)
+			legacyTwo, e3 := f.definition.QuoteVisibilityWork(PRE2VisibilityLegacy)
+			gameTwo, e4 := f.definition.QuoteVisibilityWork(PRE2VisibilityGame)
+			if e != nil || e2 != nil || e3 != nil || e4 != nil || legacyTwo != 2*legacyOne || gameTwo != 2*gameOne-128 {
+				t.Fatal("实际重复绑定错误去重", legacyOne, legacyTwo, gameOne, gameTwo)
 			}
 		}
 	})

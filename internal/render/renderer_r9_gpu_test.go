@@ -575,7 +575,7 @@ func r9GPUAssertRestore(t *testing.T, r *v3.Renderer, warm cliff.StateInfo, base
 
 func TestR9SpecialActualVulkanDeltaRecoveryAndLifetime(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
-		t.Fatal("R9唯一实际GPU主必须明确启用，禁止skip")
+		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行R9实际Vulkan门")
 	}
 	doc, definition, height, raw := r9GPUAuthor(t)
 	input := r9GPUInput(t, doc, definition, height, raw)

@@ -95,7 +95,7 @@ func TestR38GameNodeRotationArithmeticAndClosure(t *testing.T) {
 				t.Fatal(e)
 			}
 			h := sha256.New()
-			h.Write([]byte("classic-game-node-arithmetic-definition-v3"))
+			h.Write([]byte("classic-game-node-arithmetic-definition-v7"))
 			h.Write([]byte{0, 1})
 			h.Write(old.info.Key[:])
 			var expected ClassicDefinitionKey

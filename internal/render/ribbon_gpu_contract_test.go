@@ -243,32 +243,3 @@ func R16TestInspectPRE2(t testing.TB, r *Renderer, p rendering.SceneFramePacket,
 	}
 	t.Fatal("混合模型没有实际提交非空PRE2", model)
 }
-
-// 保留真正旧包的几何/页/推常量，核新frame有独立CPU正文且不能改旧Ref。
-func R16TestRetainFrameCheck(t testing.TB, r *Renderer, p rendering.SceneFramePacket) func(testing.TB) {
-	t.Helper()
-	old := r.modelFrame
-	page := p.Lease.(*modelPageLease).page
-	refs := make(map[AssetKey]ribbonGeometryRef, len(page.ribbonGeometry))
-	for k, v := range page.ribbonGeometry {
-		refs[k] = v
-	}
-	push := append([]byte(nil), p.Passes[0].Push...)
-	return func(t testing.TB) {
-		t.Helper()
-		if old == nil || old.ribbon == nil || r.modelFrame == old || r.modelFrame.ribbon == nil || r.modelFrame.ribbon.hash == old.ribbon.hash || !reflect.DeepEqual(refs, page.ribbonGeometry) || !bytes.Equal(push, p.Passes[0].Push) {
-			t.Fatal("N00旧包与G01新frame没有真实分离或旧页被修改")
-		}
-		for key, before := range old.ribbon.models {
-			after := r.modelFrame.ribbon.models[key]
-			if after == nil {
-				continue
-			}
-			for i, d := range before.draws {
-				if len(d.vertices) != 0 && len(after.draws[i].vertices) != 0 && &d.vertices[0] == &after.draws[i].vertices[0] {
-					t.Fatal("N00与G01借同一可变顶点正文", key, i)
-				}
-			}
-		}
-	}
-}

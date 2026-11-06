@@ -127,8 +127,8 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		game, err := mdx.CompileClassicGameNodeArithmetic(body, options)
-		if err != nil || game.Info().Key != mdx.ClassicDefinitionKey(r38SceneProtocol("classic-game-node-arithmetic-definition-v2", base.Info().Key)) || game.Info().Key == mdx.ClassicDefinitionKey(r38SceneProtocol("classic-game-node-arithmetic-definition-v1", base.Info().Key)) {
-			t.Fatal("正式v2定义仍与旧旋转语义同名", err)
+		if err != nil || game.Info().Key != mdx.ClassicDefinitionKey(r38SceneProtocol("classic-game-node-arithmetic-definition-v7", base.Info().Key)) || game.Info().Key == mdx.ClassicDefinitionKey(r38SceneProtocol("classic-game-node-arithmetic-definition-v1", base.Info().Key)) {
+			t.Fatal("正式v7定义仍与旧旋转语义同名", err)
 		}
 		prepared, document := r30Prepared(t)
 		fresh, err := PrepareRecovery(context.Background(), document, prepared)

@@ -2,6 +2,7 @@ package render
 
 import (
 	"encoding/binary"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -129,14 +130,12 @@ func TestR6CliffAtomicFrameScopeAndCache(t *testing.T) {
 	accepted := r.modelFrame
 	cache := r.Status().Models
 	acceptedPhase := append([]WaterPhaseState(nil), r.scene.water.lastPhase...)
+	acceptedView := r.view
 	view.Revision++
 	view.Projection = [16]float32{}
-	if err := r.SetView(view); err != nil {
-		t.Fatal(err)
-	}
-	input.SampleSerial = r.lastSampleSerial + 1
-	if err := r.PrepareModelFrame(input); err == nil {
-		t.Fatal("真实Prepare入口坏scope未拒")
+	// R109起零投影在SetView冻结普通DOO视锥时即拒，不再进入Prepare的scope门。
+	if err := r.SetView(view); !errors.Is(err, ErrInvalidInput) || r.view != acceptedView {
+		t.Fatal("坏视图未在SetView原子拒绝", err)
 	}
 	if r.modelFrame != accepted || r.Status().Models != cache || !reflect.DeepEqual(acceptedPhase, r.scene.water.lastPhase) {
 		t.Fatal("坏scope污染旧joint frame/phase/cache")

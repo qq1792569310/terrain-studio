@@ -89,7 +89,7 @@ func r39SceneFullKeys(raw []byte) (legacy, game mdx.ClassicDefinitionKey) {
 	// 先保留R39独立M2协议，再包当前M3；不能从旧N2完整键外包。
 	m3 := r38SceneProtocol("classic-game-material-definition-v3", m2)
 	s1 := r38SceneProtocol("classic-game-scalar-definition-v1", m3)
-	game = r38SceneProtocol("classic-game-node-arithmetic-definition-v2", s1)
+	game = r38SceneProtocol("classic-game-node-arithmetic-definition-v7", s1)
 	return
 }
 
