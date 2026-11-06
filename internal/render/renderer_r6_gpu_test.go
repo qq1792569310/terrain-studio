@@ -204,7 +204,7 @@ func r6GPUInput(t *testing.T, o r6GPUOptions) v3.InitialScene {
 	}
 	profile := cliff.KKWEEditorPreviewProfile()
 	profile.DebugNormals = o.debug
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	plan, err := cliff.PlanSelection(cliff.SelectionInput{Layout: l, Snapshot: snapshot, GroundIDs: ids, CliffIDs: []cliff.FourCC{{'C', 'l', 'f', '0'}}, Profile: profile, Limits: limits})
 	if err != nil {
 		t.Fatal(err)

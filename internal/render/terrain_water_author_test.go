@@ -148,7 +148,7 @@ func R14TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 	if !withSpecial {
 		records, footprints = nil, nil
 	}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -165,7 +165,7 @@ func R14TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 	if withSpecial {
 		pr.TerrainDoodads = []editdoc.TerrainDoodadPathingRule{{TypeID: [4]byte(record.TypeID), Variation: record.DiskValue, X: record.X, Y: record.Y}}
 	}
-	nativePoints, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(raw), Width: uint32(w), Height: uint32(h), GroundCount: uint32(paletteCount), CenterX: origin[0], CenterY: origin[1], DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24}})
+	nativePoints, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(raw), Width: uint32(w), Height: uint32(h), GroundCount: uint32(paletteCount), CenterX: origin[0], CenterY: origin[1], DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -180,7 +180,7 @@ func R14TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: points, Native: nativePoints, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	var cliffIDs []cliff.FourCC
 	for _, s := range ids {
 		if len(s) != 4 {
@@ -267,7 +267,7 @@ func R14TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 			return [7]byte{}, errors.New("点越界")
 		}
 		return points[i], nil
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -370,12 +370,12 @@ func R14TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1)), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1))}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
-	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{Water: &editdoc.TerrainWaterBinding{CatalogKey: [32]byte(s.WaterResources.Info().CatalogHash), DefinitionKey: [32]byte(wet.Water.Definitions[0].Key), SourceKey: [32]byte{14, 4}, HeightOffset: wet.Water.Definitions[0].HeightOffset, DeepLevel: wet.Water.Definitions[0].DeepLevel, NativePoints: nativePoints}, DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}, Materials: u, ScheduleEnabled: true})
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{Water: &editdoc.TerrainWaterBinding{CatalogKey: [32]byte(s.WaterResources.Info().CatalogHash), DefinitionKey: [32]byte(wet.Water.Definitions[0].Key), SourceKey: [32]byte{14, 4}, HeightOffset: wet.Water.Definitions[0].HeightOffset, DeepLevel: wet.Water.Definitions[0].DeepLevel, NativePoints: nativePoints}, DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxWorkSteps: 1 << 24}, Materials: u, ScheduleEnabled: true})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -471,7 +471,7 @@ func R14TestPrefix(t *testing.T, d *editdoc.Document, target [4]byte) *cliff.Cli
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefix, err := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: input.UniverseKey, Before: rt.Catalog, After: compiled, BeforeIDs: before, AfterIDs: after, MaxOwnedBytes: cliff.CatalogBudgetBytes, MaxExportBytes: cliff.CatalogBudgetBytes})
+	prefix, err := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: input.UniverseKey, Before: rt.Catalog, After: compiled, BeforeIDs: before, AfterIDs: after})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -547,7 +547,7 @@ func TestR14WaterAuthorStagesDormantActivationAndReference(t *testing.T) {
 	d, s, _ := R14TestFixture(t)
 	r, f := r14Open(t, s)
 	R11TestMaintain(t, d, r)
-	before, err := r.terrainBudgetIdentity()
+	before, err := r.TerrainIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -577,8 +577,8 @@ func TestR14WaterAuthorStagesDormantActivationAndReference(t *testing.T) {
 		t.Fatal("浅水不等独立非随机点值", final, err)
 	}
 	change := R14TestBridge(t, c)
-	q, err := r.QuoteTerrainApply(change)
-	if err != nil || !q.AfterWaterCreated || q.CandidateWaterTypeCount != 1 || q.AfterWaterCatalog != before.WaterPreparedCatalog || q.AfterNativePointsKey != nativePointsKey(c.Terrain.NativeAfter()) || q.RetainedBytes == 0 {
+	q, err := r.TerrainApplyIdentity(change)
+	if err != nil || !q.AfterWaterCreated || q.CandidateWaterTypeCount != 1 || q.AfterWaterCatalog != before.WaterPreparedCatalog || q.AfterNativePointsKey != nativePointsKey(c.Terrain.NativeAfter()) {
 		t.Fatal("首类型候选报价未按AfterCreated", q, err)
 	}
 	if err = r.Apply(change); err != nil {
@@ -626,7 +626,7 @@ func TestR14WaterAuthorBudgetIdentityAndCandidateAtomicity(t *testing.T) {
 	if err != nil || !created {
 		t.Fatal("真实ensure未产生候选水类型", err)
 	}
-	identity, _ := r.terrainBudgetIdentity()
+	identity, _ := r.TerrainIdentity()
 	bad := c
 	bad.NativePoints = nil
 	bad.Terrain = append([]TerrainPointChange(nil), c.Terrain...)
@@ -634,7 +634,7 @@ func TestR14WaterAuthorBudgetIdentityAndCandidateAtomicity(t *testing.T) {
 	if err = r.Apply(bad); err == nil {
 		t.Fatal("非同根净证被接纳")
 	}
-	after, _ := r.terrainBudgetIdentity()
+	after, _ := r.TerrainIdentity()
 	if after != identity || r.scene.water != nil {
 		t.Fatal("资格失败激活/发布了候选")
 	}

@@ -16,7 +16,7 @@ func r25MarkerNative(t *testing.T, w, h uint32, marked map[[2]uint32]uint32) *wa
 	for i := range points {
 		points[i] = [7]byte{0, 32, 0, 32, 0, 7, 2}
 	}
-	native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{25, 1}, Width: w + 1, Height: h + 1, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24}})
+	native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{25, 1}, Width: w + 1, Height: h + 1, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func r25MarkerNative(t *testing.T, w, h uint32, marked map[[2]uint32]uint32) *wa
 		after.KnownMask[3] |= 0xc0
 		writes = append(writes, water.NativePointWrite{SourceSlot: slot, TargetSlot: slot, Before: before, After: after, DirtyMask: 0x8000})
 	}
-	patch, err := native.Apply(writes, water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24})
+	patch, err := native.Apply(writes, water.NativePointLimits{MaxWorkSteps: 1 << 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestR25NothingMarkerHotClearSetAndWarmCompatibility(t *testing.T) {
 		}
 		after := before
 		after.KnownMask[3] &^= 0xc0
-		unknown, err := native.Apply([]water.NativePointWrite{{SourceSlot: 0, TargetSlot: 0, Before: before, After: after, DirtyMask: 0x8000}}, water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24})
+		unknown, err := native.Apply([]water.NativePointWrite{{SourceSlot: 0, TargetSlot: 0, Before: before, After: after, DirtyMask: 0x8000}}, water.NativePointLimits{MaxWorkSteps: 1 << 24})
 		if err != nil {
 			t.Fatal(err)
 		}

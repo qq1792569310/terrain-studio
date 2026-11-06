@@ -138,7 +138,7 @@ func r15Prefix(t *testing.T, d *editdoc.Document, in R15TestInput, target cliff.
 	if e != nil {
 		t.Fatal(e)
 	}
-	prefix, e := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: input.UniverseKey, Before: rt.Catalog, After: catalog, BeforeIDs: before, AfterIDs: after, MaxOwnedBytes: cliff.CatalogBudgetBytes, MaxExportBytes: cliff.CatalogBudgetBytes})
+	prefix, e := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: input.UniverseKey, Before: rt.Catalog, After: catalog, BeforeIDs: before, AfterIDs: after})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -163,13 +163,13 @@ func TestR15SpecialCandidateFailureBudgetAndOldPackets(t *testing.T) {
 			frozen[run.Geometry] = g
 		}
 	}
-	before, e := r.terrainBudgetIdentity()
+	before, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}
 	change := R14TestBridge(t, R15TestSpecial(t, d, "候选Place", editdoc.SpecialStep{Place: &in.Place}))
-	q, e := r.QuoteTerrainApply(change)
-	if e != nil || q.AfterSpecialRuntimeKey == (AssetKey{}) || q.AfterSpecialAuthorKey == (AssetKey{}) || q.Identity != before || q.PeakBytes < q.RetainedBytes {
+	q, e := r.TerrainApplyIdentity(change)
+	if e != nil || q.AfterSpecialRuntimeKey == (AssetKey{}) || q.AfterSpecialAuthorKey == (AssetKey{}) || q.Identity != before {
 		t.Fatal("special实际候选联合报价缺身份", q, e)
 	}
 	bad := change
@@ -181,7 +181,7 @@ func TestR15SpecialCandidateFailureBudgetAndOldPackets(t *testing.T) {
 	if e = r.Apply(bad); e == nil {
 		t.Fatal("水字保留位误借特殊权限")
 	}
-	after, e := r.terrainBudgetIdentity()
+	after, e := r.TerrainIdentity()
 	if e != nil || before != after {
 		t.Fatal("拒绝候选发布了部分根", e)
 	}
@@ -233,7 +233,7 @@ func TestR15SpecialCandidateFailureBudgetAndOldPackets(t *testing.T) {
 		t.Fatal("新包维护Order未前进")
 	}
 	// 报价仍借实际当前根；旧候选不能由同Revision但不同Order再接纳。
-	if _, e = r.QuoteTerrainApply(change); e == nil {
+	if _, e = r.TerrainApplyIdentity(change); e == nil {
 		t.Fatal("已消费转移可被重复报价接纳")
 	}
 }
