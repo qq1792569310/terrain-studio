@@ -229,7 +229,7 @@ func TestR10CliffFiveOperationsAndSharedRandom(t *testing.T) {
 
 }
 func TestR10CliffStrokeAtomicLimitsAndHistory(t *testing.T) {
-	for _, stage := range []string{"policy", "steps", "trace", "history", "coordinates", "sequence"} {
+	for _, stage := range []string{"policy", "steps", "coordinates", "sequence"} {
 		t.Run(stage, func(t *testing.T) {
 			d := r10Fixture(t, 17, 17, 8192, false)
 			r10Begin(t, d, "atomic", CliffRaiseOne, 1)
@@ -239,7 +239,7 @@ func TestR10CliffStrokeAtomicLimitsAndHistory(t *testing.T) {
 			request := BrushStamp{StrokeID: "atomic", Sequence: 1, World: pointWorld(d, 8, 8)}
 			limits := d.terrainRuntime.limits
 			policy := d.terrainPolicy
-			budget := d.historyLimit
+
 			switch stage {
 			case "policy":
 				d.terrainPolicy = func(v TerrainIntent) error {
@@ -250,10 +250,6 @@ func TestR10CliffStrokeAtomicLimitsAndHistory(t *testing.T) {
 				}
 			case "steps":
 				d.terrainRuntime.limits.MaxWorkSteps = 1
-			case "trace":
-				d.terrainRuntime.limits.MaxTraceBytes = 1
-			case "history":
-				d.historyLimit = 31
 			case "coordinates":
 				request.World[0] = 1e30
 			case "sequence":
@@ -265,7 +261,7 @@ func TestR10CliffStrokeAtomicLimitsAndHistory(t *testing.T) {
 			if d.State() != before || !bytes.Equal(raw, r8Points(t, d)) || d.terrainRuntime.surface != runtime || r8PeekRandom(t, d.random) != 41 || d.stroke.hasAnchor {
 				t.Fatal("失败污染作者/首锚/运行分支/随机")
 			}
-			d.terrainRuntime.limits, d.terrainPolicy, d.historyLimit = limits, policy, budget
+			d.terrainRuntime.limits, d.terrainPolicy = limits, policy
 			r10Stamp(t, d, "atomic", 1, 8, 8)
 			endOK(t, d, "atomic", 1, false)
 			if len(d.history) != 1 {

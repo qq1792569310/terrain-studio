@@ -41,7 +41,7 @@ type cliffAuthor struct {
 	primarySet, dirty, height map[cliff.ChunkID]bool
 	reads, pathing            map[cliff.PointID]bool
 	trace                     hash.Hash
-	steps, traceBytes, draws  uint64
+	steps, draws              uint64
 	err                       error
 }
 
@@ -61,10 +61,10 @@ func (a *cliffAuthor) step(tag byte, id int) {
 		return
 	}
 	a.steps++
-	a.traceBytes += 13
+
 	lim := a.p.d.terrainRuntime.limits
-	if a.steps > lim.MaxWorkSteps || a.traceBytes > lim.MaxTraceBytes {
-		a.err = fmt.Errorf("%w：悬崖原工作/轨迹容量不足", ErrHistoryBudget)
+	if a.steps > lim.MaxWorkSteps {
+		a.err = fmt.Errorf("%w：悬崖作者工作步数超限", ErrInvalidEdit)
 		return
 	}
 	var b [13]byte
@@ -181,7 +181,7 @@ func (a *cliffAuthor) write(x, y int, v [7]byte, topology bool) {
 	}
 	a.trace.Write(old[:])
 	a.trace.Write(v[:])
-	a.traceBytes += 14
+
 	a.pathing[cliff.PointID(target)] = true
 	for _, c := range a.chunks(x, y, 1) {
 		if topology {

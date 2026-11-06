@@ -151,9 +151,6 @@ func (d *Document) planRamp(s *brushSession, req BrushStamp, random *kkwerand.Tr
 	if e := d.validateRampGrant(s.begin.Ramp, s.begin.MaterialGrant); e != nil {
 		return nil, nil, e
 	}
-	if uint64(len(d.terrain.GroundIDs)+1)*32 > d.terrainRuntime.limits.MaxTraceBytes/4 {
-		return nil, nil, ErrHistoryBudget
-	}
 	a := &cliffAuthor{p: pointPlan{d: d, values: map[int][7]byte{}}, random: random, maxLayer: int(d.brushRules.Cliff.Height.Info().MaxLayer), primarySet: map[cliff.ChunkID]bool{}, dirty: map[cliff.ChunkID]bool{}, height: map[cliff.ChunkID]bool{}, reads: map[cliff.PointID]bool{}, pathing: map[cliff.PointID]bool{}, trace: sha256.New()}
 	r := &rampAuthor{core: a, palette: append([][4]byte(nil), d.terrain.GroundIDs...)}
 	a.trace.Write([]byte("R11/5A8FD0/1"))

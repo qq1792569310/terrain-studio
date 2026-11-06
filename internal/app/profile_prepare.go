@@ -289,7 +289,6 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 				c.prepared, c.activeModelCredit = candidate, w.credit
 				c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = clockOwned, clockOwned-clockObjects
 				c.recovery, c.modelRecovery, c.cliffRecovery = nil, nil, nil
-				c.history.quoteValid = false
 				w.published = true
 				return nil
 			})

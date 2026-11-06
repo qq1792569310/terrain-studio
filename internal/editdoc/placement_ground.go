@@ -263,25 +263,15 @@ func (s *brushSession) mergeGroundFollow(follow []PlacementChange) {
 	}
 }
 
-// sealGroundFollow 把手势累计的Z跟随按作者顺序封入历史；字节由最后一次Stamp报价的End租约承担。
-func (a *historyBudgetAttempt) sealGroundFollow(s *brushSession) ([]PlacementChange, error) {
-	if len(s.follow) == 0 {
-		return nil, nil
-	}
-	n, e := historyMul(uint64(len(s.follow)), uint64(unsafe.Sizeof(PlacementChange{})))
-	if e != nil {
-		return nil, e
-	}
-	if e = a.hold(n); e != nil {
-		return nil, e
-	}
+// sealGroundFollow把手势累计的Z跟随按作者顺序封入历史。
+func (d *Document) sealGroundFollow(s *brushSession) []PlacementChange {
 	out := make([]PlacementChange, 0, len(s.follow))
 	for _, c := range s.follow {
 		out = append(out, c)
 	}
-	slots := a.d.slots
+	slots := d.slots
 	sort.Slice(out, func(i, j int) bool {
 		return slots[out[i].After.Handle.Slot].order < slots[out[j].After.Handle.Slot].order
 	})
-	return out, nil
+	return out
 }

@@ -119,14 +119,14 @@ func TestR12NoiseRandomTransactionsAndDualDocument(t *testing.T) {
 			t.Fatal("缺流未失败关闭", err)
 		}
 	})
-	for _, failure := range []string{"policy", "temporary-budget", "history-budget", "coordinate", "revision", "sequence", "cas", "raw-range"} {
+	for _, failure := range []string{"policy", "coordinate", "revision", "sequence", "cas", "raw-range"} {
 		t.Run("失败原子性/"+failure, func(t *testing.T) {
 			d, process := r12NoiseFixture(t, 17, 17, 1, 85)
 			r12BeginNoise(t, d, "failed", 2, BrushSquare)
 			request := BrushStamp{StrokeID: "failed", Sequence: 1, World: pointWorld(d, 4, 4)}
 			cause := errors.New("Noise完整资格拒绝")
 			wantErr := ErrHistoryBudget
-			limit := d.historyLimit
+
 			switch failure {
 			case "policy":
 				d.terrainPolicy = func(intent TerrainIntent) error {
@@ -136,11 +136,6 @@ func TestR12NoiseRandomTransactionsAndDualDocument(t *testing.T) {
 					return cause
 				}
 				wantErr = cause
-			case "temporary-budget":
-				d.historyLimit = 31
-			case "history-budget":
-				d.historyUsed = d.historyLimit - 415
-				d.history, d.cursor = []historyEntry{{cost: d.historyUsed}}, 1
 			case "coordinate":
 				request.World[0], wantErr = -1e20, ErrInvalidEdit
 			case "revision":
@@ -176,7 +171,7 @@ func TestR12NoiseRandomTransactionsAndDualDocument(t *testing.T) {
 			if failure == "raw-range" {
 				return
 			}
-			d.historyLimit, d.historyUsed, d.history, d.cursor, d.revision = limit, 0, nil, 0, 1
+			d.historyUsed, d.history, d.cursor, d.revision = 0, nil, 0, 1
 			d.terrainPolicy = func(TerrainIntent) error { return nil }
 			d.publishState()
 			request.Sequence, request.World = 1, pointWorld(d, 4, 4)

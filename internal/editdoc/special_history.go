@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"slices"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -27,7 +28,6 @@ type specialTraceEvent struct {
 	nativeBefore, nativeAfter [32]byte
 }
 type specialTransaction struct {
-	budget                               *historyBudgetAttempt
 	before, after                        *special.Definition
 	planAfter                            *special.Definition
 	planEvents                           []specialTraceEvent
@@ -46,11 +46,11 @@ type specialTransaction struct {
 
 // registerPointGroup在原调用者注册子组时占位，后续点写仍进入该组。
 func (t *specialTransaction) registerPointGroup() error {
-	points, e := historyNewGroup(t.budget)
+	points, e := historyNewGroup()
 	if e != nil {
 		return e
 	}
-	if e = historyAppendAction(t.budget, t.group, specialHistoryAction{child: points}); e != nil {
+	if e = historyAppendAction(t.group, specialHistoryAction{child: points}); e != nil {
 		return e
 	}
 	t.points = points
@@ -69,11 +69,11 @@ func (d *Document) beginSpecialCandidate(maximum uint32) (*specialTransaction, e
 	if e != nil {
 		return nil, e
 	}
-	group, e := historyNewGroup(d.historyAttempt)
+	group, e := historyNewGroup()
 	if e != nil {
 		return nil, e
 	}
-	t := &specialTransaction{budget: d.historyAttempt, before: before, after: before, group: group, beforeCanonical: d.specialCanonical, quote: q, dirty: map[cliff.ChunkID]bool{}}
+	t := &specialTransaction{before: before, after: before, group: group, beforeCanonical: d.specialCanonical, quote: q, dirty: map[cliff.ChunkID]bool{}}
 	if e = t.registerPointGroup(); e != nil {
 		return nil, e
 	}
@@ -85,17 +85,11 @@ func (d *Document) captureSpecialPoint(w water.NativePointWrite) error {
 	if t == nil || t.points == nil || t.history {
 		return nil
 	}
-	if t.writeCount >= uint64(d.historyLimit)/(uint64(nativeHistoryRecordBytes)+uint64(unsafe.Sizeof(specialHistoryAction{}))) {
-		return ErrHistoryBudget
-	}
 	t.writeCount++
 	if (w.Before.Words[3]^w.After.Words[3])&0x02 != 0 {
 		t.captureRamp(w)
 	}
-	if e := t.budget.hold(uint64(nativeHistoryRecordBytes)); e != nil {
-		return e
-	}
-	return historyAppendAction(t.budget, t.points, specialHistoryAction{writes: []water.NativePointWrite{w}})
+	return historyAppendAction(t.points, specialHistoryAction{writes: []water.NativePointWrite{w}})
 }
 func (t *specialTransaction) sealTrace() {
 	h := sha256.New()
@@ -190,7 +184,7 @@ func (a *cliffAuthor) specialRemove(x, y int32, register bool) (bool, error) {
 	a.specialDirty(old)
 	a.specialTouch(last, false)
 	if register {
-		if e = historyAppendAction(t.budget, t.group, specialHistoryAction{record: special.RawRecord{TypeID: r.TypeID, X: r.X, Y: r.Y}, handle: h}); e != nil {
+		if e = historyAppendAction(t.group, specialHistoryAction{record: special.RawRecord{TypeID: r.TypeID, X: r.X, Y: r.Y}, handle: h}); e != nil {
 			return false, e
 		}
 	}
@@ -216,14 +210,14 @@ func (a *cliffAuthor) specialAppend(record special.RawRecord, h special.Handle, 
 	if hot {
 		if register {
 			addAt = len(t.group.actions)
-			if e = historyAppendAction(t.budget, t.group, specialHistoryAction{add: true, record: record, handle: h}); e != nil {
+			if e = historyAppendAction(t.group, specialHistoryAction{add: true, record: record, handle: h}); e != nil {
 				return false, e
 			}
-			pointGroup, e = historyNewGroup(t.budget)
+			pointGroup, e = historyNewGroup()
 			if e != nil {
 				return false, e
 			}
-			if e = historyAppendAction(t.budget, t.group, specialHistoryAction{child: pointGroup}); e != nil {
+			if e = historyAppendAction(t.group, specialHistoryAction{child: pointGroup}); e != nil {
 				return false, e
 			}
 		}
@@ -700,11 +694,8 @@ func (d *Document) specialCandidateCatalog(base *cliff.TopologyCatalog, snapshot
 			return nil, nil, e
 		}
 	}
-	if q.Key == (cliff.Key{}) || q.ResourceUniverseKey != base.Info().UniverseKey || q.WorkspacePeakUpper > lim.MaxTraceBytes || q.MetadataOwnedUpper > lim.MaxTraceBytes-q.WorkspacePeakUpper {
+	if q.Key == (cliff.Key{}) || q.ResourceUniverseKey != base.Info().UniverseKey {
 		return nil, nil, ErrHistoryBudget
-	}
-	if e = d.preflightDocWorkspace(0, q.WorkspacePeakUpper+q.MetadataOwnedUpper); e != nil {
-		return nil, nil, e
 	}
 	c, e := d.specialCatalogs.CompileSpecialCatalog(SpecialCatalogInput{Before: d.terrainRuntime.catalog, Base: base, After: after, Native: snapshot.View.Native, Stamp: snapshot.Stamp, GroundIDs: d.terrainRuntime.surface.GroundIDs(), CliffIDs: ids, Quote: q, Limits: cliff.Limits{MaxOwnedBytes: q.MetadataOwnedUpper, MaxExportBytes: lim.MaxExportBytes}})
 	if e != nil {
@@ -746,11 +737,6 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if d.specialUniverse == nil || d.terrainRuntime == nil || d.pathing == nil || d.nativePoints == nil || d.brushRules == nil || d.brushRules.Cliff == nil {
 		return ChangeSet{}, ErrUnsupported
 	}
-	hb, e := d.beginHistoryBudget(meta, HistoryBudgetSpecial, "", 0)
-	if e != nil {
-		return ChangeSet{}, e
-	}
-	defer hb.close()
 	d.resetNativeCandidate()
 	defer func() { d.specialPending = nil; d.resetNativeCandidate() }()
 	t, e := d.beginSpecialCandidate(d.currentSpecial().Info().RuntimeCount + uint32(len(edit.Steps)))
@@ -767,8 +753,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	}
 	defer random.Abort()
 	a := d.newCliffAuthor(random, 0, d.nativePoints)
-	d.nativeHeld[0] = d.nativePoints
-	d.nativeHeldCount = 1
+
 	a.p.before = d.nativePoints
 	t.stepCount = uint32(len(edit.Steps))
 	for _, step := range edit.Steps {
@@ -833,13 +818,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	afterKey := d.effectiveSpecialTailKey(d.specialCanonical || t.structural, [32]byte(t.after.AuthorKey()))
 	changed := len(points) > 0 || beforeKey != afterKey
 	if !t.structural && !changed {
-		if e = hb.projectUnchanged(nil); e != nil {
-			return ChangeSet{}, e
-		}
-		if e = hb.admitFinal(); e != nil {
-			return ChangeSet{}, e
-		}
-		hb.commit()
+
 		result.Noop = true
 		d.remember(result, f)
 		random.Commit()
@@ -880,7 +859,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 			return ChangeSet{}, e
 		}
 	}
-	specialBytes, e := checkedSpecialHistoryBytes(t.group, hb)
+	specialBytes, e := checkedSpecialHistoryBytes(t.group)
 	if e != nil || specialBytes > math.MaxInt64 {
 		return ChangeSet{}, ErrHistoryBudget
 	}
@@ -889,36 +868,19 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 		return ChangeSet{}, ErrHistoryBudget
 	}
 	cost += int64(specialBytes)
-	if cost < 0 || cost > d.historyLimit-d.historyUsed {
-		return ChangeSet{}, ErrHistoryBudget
-	}
 	if changed && d.revision == ^uint64(0) {
 		return ChangeSet{}, ErrInvalidEdit
 	}
 	var historyPlan historyAppendPlan
 	if changed {
-		stored, e := historyClone(hb, points)
+		stored := slices.Clone(points)
+		storedFollow := slices.Clone(follow)
+		historyPlan, e = d.appendHistoryPlan(historyEntry{points: stored, updated: storedFollow, special: t.group, terrainSource: TerrainHistorySpecial, cost: cost})
 		if e != nil {
 			return ChangeSet{}, e
 		}
-		storedFollow, e := historyClone(hb, follow)
-		if e != nil {
-			return ChangeSet{}, e
-		}
-		historyPlan, e = hb.appendPlan(historyEntry{points: stored, updated: storedFollow, special: t.group, terrainSource: TerrainHistorySpecial, cost: cost})
-		if e != nil {
-			return ChangeSet{}, e
-		}
-		if e = hb.project(historyPlan.view(d), plan, true); e != nil {
-			return ChangeSet{}, e
-		}
-	} else if e = hb.project(historyStorageView{entries: d.history, directory: d.history}, plan, false); e != nil {
-		return ChangeSet{}, e
 	}
 	if e = d.checkPoliciesTerrain(points, d.dirtyWithWork(d.dirtyChunks(points), work), nil, nil, nil, plan); e != nil {
-		return ChangeSet{}, e
-	}
-	if e = hb.admitFinal(); e != nil {
 		return ChangeSet{}, e
 	}
 	if changed {
@@ -941,7 +903,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if native != nil {
 		d.nativePoints = native.after
 	}
-	hb.commit()
+
 	result.Revision = d.revision
 	result.Noop = !changed
 	result.Points = points
