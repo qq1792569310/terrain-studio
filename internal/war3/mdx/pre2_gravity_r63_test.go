@@ -164,10 +164,10 @@ func (f *r63GravityFixture) publish(t testing.TB, e r63GravityEvent) {
 func (f *r63GravityFixture) emitter(t testing.TB) *pre2Emitter {
 	t.Helper()
 	m := f.system.models[f.key]
-	if m == nil || len(m.emitters) != 1 || f.system.emitters[m.emitters[0]] == nil {
+	if m == nil || len(m.emitters) != 1 || f.system.getEmitter(m.emitters[0]) == nil {
 		t.Fatal("R63模型与emitter实际目录缺失")
 	}
-	return f.system.emitters[m.emitters[0]]
+	return f.system.getEmitter(m.emitters[0])
 }
 
 func r63GravityTrack(frames []int32, values []float32, mode uint32) *classicTrack {
@@ -543,7 +543,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 			}
 			tx.Commit()
 			cold := f.system.models[coldKey]
-			ce := f.system.emitters[cold.emitters[0]]
+			ce := f.system.getEmitter(cold.emitters[0])
 			if ce.parameters.gravity != 9 || ce.modelTrackCache[3] != 0 || cold.nodeDomainBound || cold.visibilityDomainBound || len(ce.live) != 0 {
 				t.Fatal("新clone继承已发Gravity实例续态")
 			}
@@ -554,7 +554,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 		f := r63GravityNew(t, raw, false, true, ClassicNodeLegacy, PRE2VisibilityLegacy)
 		ids := []uint64{1, 2}
 		coldDigest := f.system.digest(f.system.stamp, ids)
-		proto := f.system.emitters[f.system.prototypes[1].emitters[0]]
+		proto := f.system.getEmitter(f.system.prototypes[1].emitters[0])
 		proto.modelTrackCache[3] = 2
 		f.emitter(t).modelTrackCache[3] = 2
 		if f.system.digest(f.system.stamp, ids) != coldDigest {
@@ -606,7 +606,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 		if err := failed.PublishParams(f.key, in); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("实际pool预算未触发后置失败", err)
 		}
-		fe := failed.emitters[failed.models[f.key].emitters[0]]
+		fe := failed.getEmitter(failed.models[f.key].emitters[0])
 		if fe.modelTrackCache[3] != 2 || !failed.models[f.key].nodeDomainBound || !failed.models[f.key].visibilityDomainBound || failed.models[f.key].published {
 			t.Fatal("错误要求失败候选回滚真实hint/绑定")
 		}

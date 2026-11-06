@@ -164,7 +164,7 @@ func r37MixedPose(t testing.TB, raw []byte) (*RibbonModelState, *ModelPublicatio
 		if e = c.Publish(in, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return tick, nil }, PublishPRE2Node: func(n *ModelNodePublication) error { return ps.PublishModelNode(key, n) }}); e != nil {
 			t.Fatal("共同实际pose", e)
 		}
-		emitter := ps.emitters[ps.models[key].emitters[0]]
+		emitter := ps.getEmitter(ps.models[key].emitters[0])
 		wantLive := 0
 		wantDelta := float32(.001)
 		if i == 1 {
@@ -437,7 +437,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		if e = system.PublishParams(key, in); e != nil {
 			t.Fatal(e)
 		}
-		emitter := system.emitters[system.models[key].emitters[0]]
+		emitter := system.getEmitter(system.models[key].emitters[0])
 		if emitter.flags&0x800 == 0 || emitter.flags&0x80 != 0 || len(emitter.live) != 0 {
 			t.Fatal("方向夹具未以真实小步激活Held", emitter.flags, len(emitter.live))
 		}
@@ -482,7 +482,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		in.NodeDomain = ClassicNodeGameArithmetic
 		e = s.PublishParams(key, in)
 		m := s.models[key]
-		if !errors.Is(e, ErrPRE2Budget) || m.published || !m.nodeDomainBound || len(s.emitters[m.emitters[0]].particles) == 0 {
+		if !errors.Is(e, ErrPRE2Budget) || m.published || !m.nodeDomainBound || len(s.getEmitter(m.emitters[0]).particles) == 0 {
 			t.Fatal("没有触发真实后部预算失败/半候选绑定", e)
 		}
 		digest := s.digest(s.stamp, []uint64{})

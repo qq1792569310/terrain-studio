@@ -72,7 +72,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 	t.Run("source_siblings_reclone_and_no_write", func(t *testing.T) {
 		source, key := r113PRE2Setup(t, r13PRE2Source(1, "", "", nil), 1, .5)
 		id := source.models[key].emitters[0]
-		e := source.emitters[id]
+		e := source.getEmitter(id)
 		// R13事前冻结：rate8/life2形成18个槽、32容量，四次出生按LIFO取17..14。
 		free := r13PRE2Free(e)
 		if len(e.particles) != 18 || len(e.live) != 4 || len(free) != 14 || e.live[0] != 17 || e.live[3] != 14 || free[len(free)-1] != 13 {
@@ -94,30 +94,31 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if first.emitters[id] == e || second.emitters[id] == e || first.models[key] == source.models[key] ||
-			r113PRE2Pool(first.emitters[id]) != oldPool || r113PRE2Pool(second.emitters[id]) != oldPool ||
-			first.emitters[id].pre2EmitterState != oldState || second.emitters[id].pre2EmitterState != oldState {
+		if first.getEmitter(id) == e || second.getEmitter(id) == e || first.models[key] == source.models[key] ||
+			r113PRE2Pool(first.getEmitter(id)) != oldPool || r113PRE2Pool(second.getEmitter(id)) != oldPool ||
+			first.getEmitter(id).pre2EmitterState != oldState || second.getEmitter(id).pre2EmitterState != oldState {
 			t.Fatal("克隆未保独立小头、共享参数正文及两个backing")
 		}
-		if err = first.Step(.125); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool || first.emitters[id].pre2EmitterState != oldState {
+		if err = first.Step(.125); err != nil || r113PRE2Pool(first.getEmitter(id)) != oldPool || first.getEmitter(id).pre2EmitterState != oldState {
 			t.Fatal("全局40跳过仍复制了参数正文或改写了粒子池", err)
 		}
 		tiny := r13Publish(1, float32(math.Ldexp(1, -23)))
-		if err = first.PublishParams(key, tiny); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool {
+		if err = first.PublishParams(key, tiny); err != nil || r113PRE2Pool(first.getEmitter(id)) != oldPool {
 			t.Fatal("微小delta的头发布仍复制了粒子池", err)
 		}
-		for emitterID, current := range first.emitters {
-			if current.stateShared || current.pre2EmitterState == source.emitters[emitterID].pre2EmitterState {
+		for _, current := range first.emitters {
+			emitterID := current.id
+			if current.stateShared || current.pre2EmitterState == source.getEmitter(emitterID).pre2EmitterState {
 				t.Fatal("首次参数写没有一次分离本候选全部状态头", emitterID)
 			}
 		}
-		ownedState := first.emitters[id].pre2EmitterState
+		ownedState := first.getEmitter(id).pre2EmitterState
 		if err = first.Step(0); err != nil {
 			t.Fatal("Step0有live必须真实进入写门", err)
 		}
-		r113PRE2Detached(t, first.emitters[id], oldPool)
-		firstPool := r113PRE2Pool(first.emitters[id])
-		if err = first.Step(0); err != nil || r113PRE2Pool(first.emitters[id]) != firstPool || first.emitters[id].pre2EmitterState != ownedState {
+		r113PRE2Detached(t, first.getEmitter(id), oldPool)
+		firstPool := r113PRE2Pool(first.getEmitter(id))
+		if err = first.Step(0); err != nil || r113PRE2Pool(first.getEmitter(id)) != firstPool || first.getEmitter(id).pre2EmitterState != ownedState {
 			t.Fatal("独占参数正文或池的后续写又复制", err)
 		}
 		r113PRE2Unchanged(t, source, before)
@@ -125,30 +126,30 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		if err = source.PublishParams(key, r13Publish(1, .125)); err != nil {
 			t.Fatal(err)
 		}
-		r113PRE2Detached(t, source.emitters[id], oldPool)
+		r113PRE2Detached(t, source.getEmitter(id), oldPool)
 		r113PRE2Unchanged(t, second, before)
 		if err = second.PublishParams(key, r13Publish(1, .125)); err != nil {
 			t.Fatal(err)
 		}
-		r113PRE2Detached(t, second.emitters[id], oldPool)
-		if r113PRE2Pool(source.emitters[id]) == r113PRE2Pool(second.emitters[id]) {
+		r113PRE2Detached(t, second.getEmitter(id), oldPool)
+		if r113PRE2Pool(source.getEmitter(id)) == r113PRE2Pool(second.getEmitter(id)) {
 			t.Fatal("两个写分支仍共享同一可写池")
 		}
 		reclone, err := first.WarmClone()
-		if err != nil || r113PRE2Pool(reclone.emitters[id]) != firstPool {
+		if err != nil || r113PRE2Pool(reclone.getEmitter(id)) != firstPool {
 			t.Fatal("再clone未共享当前分支的池", err)
 		}
 		recloneBefore := r113PRE2Snapshot(t, reclone)
 		if err = first.Step(.125); err != nil {
 			t.Fatal(err)
 		}
-		r113PRE2Detached(t, first.emitters[id], firstPool)
+		r113PRE2Detached(t, first.getEmitter(id), firstPool)
 		r113PRE2Unchanged(t, reclone, recloneBefore)
 		firstBefore := r113PRE2Snapshot(t, first)
 		if err = reclone.PublishParams(key, r13Publish(1, .125)); err != nil {
 			t.Fatal(err)
 		}
-		r113PRE2Detached(t, reclone.emitters[id], firstPool)
+		r113PRE2Detached(t, reclone.getEmitter(id), firstPool)
 		r113PRE2Unchanged(t, first, firstBefore)
 		again, err := before.BorrowEmitter(0)
 		if err != nil || !reflect.DeepEqual(again.Live, oldLive) || !reflect.DeepEqual(frozen.Live, oldLive) {
@@ -160,13 +161,13 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		key := PRE2ModelKey{"doc", 1, 1}
 		r13Construct(t, source, r13PRE2Definition(t, 1, "", "", nil), key)
 		id := source.models[key].emitters[0]
-		oldState := source.emitters[id].pre2EmitterState
+		oldState := source.getEmitter(id).pre2EmitterState
 		// 显式预算使BeginStep经系统临时浅拷贝，真实emitter上的共享位仍须约束源根。
 		candidate, err := source.BeginStep(source.stamp, source.options.Budget)
 		if err != nil {
 			t.Fatal(err)
 		}
-		e := candidate.emitters[id]
+		e := candidate.getEmitter(id)
 		e.flags |= 0xc0
 		if err = candidate.globalStepEmitter(e, 0); err != nil || e.flags&0xc0 != 0 || e.pre2EmitterState != oldState {
 			t.Fatal("仅清flags分离了参数正文", err)
@@ -175,7 +176,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			t.Fatal("空池仅flags步进分离了参数正文", err)
 		}
 		before := r113PRE2Snapshot(t, candidate)
-		if err = source.PublishParams(key, r13Publish(1, 0)); err != nil || source.emitters[id].pre2EmitterState == oldState || e.pre2EmitterState != oldState {
+		if err = source.PublishParams(key, r13Publish(1, 0)); err != nil || source.getEmitter(id).pre2EmitterState == oldState || e.pre2EmitterState != oldState {
 			t.Fatal("临时浅拷贝路径未隔离源根的后续参数写", err)
 		}
 		r113PRE2Unchanged(t, candidate, before)
@@ -190,8 +191,8 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			candidate := r16PRE2Candidate(t, source, r16Stamp(uint64(serial+1)))
 			id := source.models[key].emitters[0]
 			before := r113PRE2Snapshot(t, source)
-			pool := r113PRE2Pool(source.emitters[id])
-			oldState := source.emitters[id].pre2EmitterState
+			pool := r113PRE2Pool(source.getEmitter(id))
+			oldState := source.getEmitter(id).pre2EmitterState
 			c := r16Candidate(t, model, uint64(serial+1), 1)
 			if err := c.AdvanceAnimation(ModelAnimationInput{AnimationCurrentMS: &tick}); err != nil {
 				t.Fatal(err)
@@ -199,14 +200,14 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 			if err := c.Publish(r16Pose(8), ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return tick, nil }, PublishPRE2Node: func(n *ModelNodePublication) error { return candidate.PublishModelNode(key, n) }}); err != nil {
 				t.Fatal("真实opaque node发布失败", err)
 			}
-			if len(candidate.emitters[id].live) != (serial+1)*2 {
-				t.Fatal("rate8乘两次.25的事前出生数改变", len(candidate.emitters[id].live))
+			if len(candidate.getEmitter(id).live) != (serial+1)*2 {
+				t.Fatal("rate8乘两次.25的事前出生数改变", len(candidate.getEmitter(id).live))
 			}
-			if candidate.emitters[id].pre2EmitterState == oldState || source.emitters[id].pre2EmitterState != oldState {
+			if candidate.getEmitter(id).pre2EmitterState == oldState || source.getEmitter(id).pre2EmitterState != oldState {
 				t.Fatal("混合Ribbon同步参数发布未隔离状态正文")
 			}
 			if serial != 0 {
-				r113PRE2Detached(t, candidate.emitters[id], pool)
+				r113PRE2Detached(t, candidate.getEmitter(id), pool)
 			}
 			r113PRE2Unchanged(t, source, before)
 			var err error
@@ -236,7 +237,7 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			in.Time.FrameMS = 100
 			err = candidate.PublishParams(key, in)
 			{
-				e := candidate.emitters[ids[1]]
+				e := candidate.getEmitter(ids[1])
 				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([2]int{256, 256}) {
 					t.Fatal("完整峰值边界未保rate100的230/256池", err, len(e.particles), r113PRE2Pool(e))
 				}
@@ -258,27 +259,27 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 		source, key := r113PRE2Setup(t, r13PRE2Source(1, "", "", nil), 1, .5)
 		before := r113PRE2Snapshot(t, source)
 		id := source.models[key].emitters[0]
-		pool := r113PRE2Pool(source.emitters[id])
+		pool := r113PRE2Pool(source.getEmitter(id))
 		candidate, err := source.WarmClone()
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err = candidate.RetireInstance(key); err != nil || r113PRE2Pool(candidate.emitters[id]) != pool {
+		if err = candidate.RetireInstance(key); err != nil || r113PRE2Pool(candidate.getEmitter(id)) != pool {
 			t.Fatal("退休头写不应复制尾池", err)
 		}
-		if err = candidate.Step(.5); err != nil || r113PRE2Pool(candidate.emitters[id]) != pool {
+		if err = candidate.Step(.5); err != nil || r113PRE2Pool(candidate.getEmitter(id)) != pool {
 			t.Fatal("退休尾首次40跳过不应复制", err)
 		}
 		if err = candidate.Step(.125); err != nil {
 			t.Fatal(err)
 		}
-		r113PRE2Detached(t, candidate.emitters[id], pool)
+		r113PRE2Detached(t, candidate.getEmitter(id), pool)
 		for n := 0; n < 8 && candidate.ModelReferences(key) != 0; n++ {
 			if err = candidate.Step(.5); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if candidate.ModelReferences(key) != 0 || candidate.models[key] != nil || candidate.emitters[id] != nil {
+		if candidate.ModelReferences(key) != 0 || candidate.models[key] != nil || candidate.getEmitter(id) != nil {
 			t.Fatal("退休寿尽未释放本候选的目录和池引用")
 		}
 		r113PRE2Unchanged(t, source, before)
@@ -286,13 +287,13 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 	t.Run("empty_live_capacity_and_aux_release", func(t *testing.T) {
 		source, key := r113PRE2Setup(t, r13PRE2Source(1, "", "", nil), 1, .01)
 		id := source.models[key].emitters[0]
-		if len(source.emitters[id].live) != 0 || cap(source.emitters[id].live) != 32 {
+		if len(source.getEmitter(id).live) != 0 || cap(source.getEmitter(id).live) != 32 {
 			t.Fatal("合法短delta未保len0/cap32目录")
 		}
 		before := r113PRE2Snapshot(t, source)
-		pool := r113PRE2Pool(source.emitters[id])
+		pool := r113PRE2Pool(source.getEmitter(id))
 		candidate, err := source.WarmClone()
-		if err != nil || r113PRE2Pool(candidate.emitters[id]) != pool {
+		if err != nil || r113PRE2Pool(candidate.getEmitter(id)) != pool {
 			t.Fatal("len0实际cap未共享", err)
 		}
 		if err = candidate.Step(0); err != nil {
@@ -309,11 +310,11 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			if err = candidate.Step(0); err != nil {
 				t.Fatal(err)
 			}
-			if step < releaseAt && r113PRE2Pool(candidate.emitters[id]) != pool {
+			if step < releaseAt && r113PRE2Pool(candidate.getEmitter(id)) != pool {
 				t.Fatal("空池在独立预期释放步之前复制或释放", step, releaseAt)
 			}
 		}
-		e := candidate.emitters[id]
+		e := candidate.getEmitter(id)
 		if e.particles != nil || e.live != nil || e.slots != nil || candidate.Cost().AllocatedParticles != 0 || candidate.sums.allocated != candidate.Cost().AllocatedParticles {
 			t.Fatal("原aux释放未仅清当前两个backing或预算和未归零")
 		}

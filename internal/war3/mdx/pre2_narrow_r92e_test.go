@@ -48,7 +48,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	draws := tx.Draws()
 	held, active, retired := slices.Clone(candidate.held), slices.Clone(candidate.active), slices.Clone(candidate.retired)
 	model := candidate.models[second]
-	emitter := candidate.emitters[model.emitters[0]]
+	emitter := candidate.getEmitter(model.emitters[0])
 	if len(candidate.held) == 0 || len(candidate.active) == 0 || len(emitter.particles) == 0 || len(emitter.live) == 0 {
 		t.Fatal("夹具未形成可观察的目录和新实例真实粒子池")
 	}
@@ -56,7 +56,8 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	pool := &emitter.particles[0]
 	emitterRefs := make(map[uint64]*pre2Emitter, len(candidate.emitters))
 	emitterValues := make(map[uint64]pre2Emitter, len(candidate.emitters))
-	for id, e := range candidate.emitters {
+	for _, e := range candidate.emitters {
+		id := e.id
 		emitterRefs[id] = e
 		value := *e
 		state := *e.pre2EmitterState
@@ -77,11 +78,11 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 		if candidate.options.Budget != budget || candidate.options.Density != before.options.Density || candidate.configuredBudget != before.configuredBudget || candidate.stamp != before.stamp || candidate.nextID != before.nextID || candidate.aux != before.aux || candidate.sums != before.sums || candidate.Cost() != cost || tx.Draws() != draws {
 			t.Fatal("收窄改写了预算以外的候选值或随机事务")
 		}
-		if candidate.models[second] != model || candidate.emitters[model.emitters[0]] != emitter || &emitter.particles[0] != pool || &candidate.held[0] != heldRef || &candidate.active[0] != activeRef || !slices.Equal(candidate.held, held) || !slices.Equal(candidate.active, active) || !slices.Equal(candidate.retired, retired) {
+		if candidate.models[second] != model || candidate.getEmitter(model.emitters[0]) != emitter || &emitter.particles[0] != pool || &candidate.held[0] != heldRef || &candidate.active[0] != activeRef || !slices.Equal(candidate.held, held) || !slices.Equal(candidate.active, active) || !slices.Equal(candidate.retired, retired) {
 			t.Fatal("收窄复制或改写了目录、模型、发射器或池引用")
 		}
 		for id, value := range emitterValues {
-			if candidate.emitters[id] != emitterRefs[id] || !reflect.DeepEqual(*candidate.emitters[id], value) {
+			if candidate.getEmitter(id) != emitterRefs[id] || !reflect.DeepEqual(*candidate.getEmitter(id), value) {
 				t.Fatal("收窄改写了发射器、粒子或局部随机状态", id)
 			}
 		}

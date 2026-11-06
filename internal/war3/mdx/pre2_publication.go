@@ -21,7 +21,7 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if int(ord) >= len(m.emitters) || m.definition.emitters[ord].public.NodeIndex != node.info.SourceNode {
 		return p2err("单node源序不符")
 	}
-	e := s.emitters[m.emitters[ord]]
+	e := s.getEmitter(m.emitters[ord])
 	if e == nil {
 		return p2err("单node物理槽缺失")
 	}

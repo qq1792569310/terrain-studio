@@ -142,7 +142,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 	}
 	h.u64(uint64(len(ids)))
 	for _, id := range ids {
-		e := s.emitters[id]
+		e := s.getEmitter(id)
 		h.u64(e.id)
 		h.raw(e.definition.info.Key[:])
 		h.u32(e.ordinal)
@@ -268,7 +268,7 @@ func (s *PRE2System) SnapshotForRenderModels(input PRE2SnapshotInput, models []P
 	liveCount := 0
 	for _, key := range models {
 		for _, id := range s.models[key].emitters {
-			e := s.emitters[id]
+			e := s.getEmitter(id)
 			if s.omitPristineRenderEmitter(e) {
 				continue
 			}
@@ -332,7 +332,7 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 	}
 	docEmitters, liveCount := 0, 0
 	ids := make([]uint64, 0, len(s.emitters))
-	for id, e := range s.emitters {
+	for _, e := range s.emitters {
 		if e.model.DocID == input.Stamp.DocID {
 			if renderOnly && s.omitPristineRenderEmitter(e) {
 				continue
@@ -342,7 +342,7 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 		} else if renderOnly {
 			continue
 		}
-		ids = append(ids, id)
+		ids = append(ids, e.id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	stamp := input.Stamp
@@ -360,7 +360,7 @@ func (s *PRE2System) freezeSnapshot(stamp PRE2ClockStamp, ids []uint64, emitterC
 	live := make([]PRE2LiveParticle, liveCount)
 	liveOffset := 0
 	for _, id := range ids {
-		e := s.emitters[id]
+		e := s.getEmitter(id)
 		if e.model.DocID != stamp.DocID {
 			continue
 		}

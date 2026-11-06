@@ -44,10 +44,10 @@ func r56StepSystem(t testing.TB, life float32, squirt bool, rateTrack string) (*
 func r56StepEmitter(t testing.TB, s *PRE2System, key PRE2ModelKey) *pre2Emitter {
 	t.Helper()
 	m := s.models[key]
-	if m == nil || len(m.emitters) != 1 || s.emitters[m.emitters[0]] == nil {
+	if m == nil || len(m.emitters) != 1 || s.getEmitter(m.emitters[0]) == nil {
 		t.Fatal("R56真实模型发射器目录缺失")
 	}
-	return s.emitters[m.emitters[0]]
+	return s.getEmitter(m.emitters[0])
 }
 
 // 每次先按真实毫秒差全局推进，再进入公开参数发布；暂停seek跳过全局推进。

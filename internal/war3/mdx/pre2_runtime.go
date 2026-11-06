@@ -54,6 +54,12 @@ type pre2Model struct {
 	visibilityDomainBound bool
 }
 
+// 身份索引只随真实插删分离；共享位也约束BeginStep临时浅拷贝所指的源根。
+type pre2EmitterIndex struct {
+	slots  map[uint64]int
+	shared bool
+}
+
 // PRE2System由宿主共同逻辑owner独占；三个目录及aux属于进程，而非某个文档或渲染器。
 type PRE2System struct {
 	options               PRE2SystemOptions
@@ -63,7 +69,8 @@ type PRE2System struct {
 	aux                   pre2Random
 	prototypes            map[PRE2PrototypeID]*pre2Prototype
 	models                map[PRE2ModelKey]*pre2Model
-	emitters              map[uint64]*pre2Emitter
+	emitters              []*pre2Emitter
+	emitterIndex          *pre2EmitterIndex
 	held, active, retired []uint64
 	sums                  pre2BudgetSums
 }
@@ -85,7 +92,49 @@ func NewPRE2System(options PRE2SystemOptions) (*PRE2System, error) {
 	if !p2finite(options.Density) || options.Density < 0 {
 		return nil, p2err("密度必须为有限非负值")
 	}
-	return &PRE2System{options: options, configuredBudget: options.Budget, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, models: map[PRE2ModelKey]*pre2Model{}, emitters: map[uint64]*pre2Emitter{}}, nil
+	return &PRE2System{options: options, configuredBudget: options.Budget, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, models: map[PRE2ModelKey]*pre2Model{}, emitterIndex: &pre2EmitterIndex{slots: map[uint64]int{}}}, nil
+}
+
+func (s *PRE2System) getEmitter(id uint64) *pre2Emitter {
+	slot, exists := s.emitterIndex.slots[id]
+	if !exists {
+		return nil
+	}
+	return s.emitters[slot]
+}
+
+func (s *PRE2System) detachEmitterIndex() {
+	if !s.emitterIndex.shared {
+		return
+	}
+	index := &pre2EmitterIndex{slots: make(map[uint64]int, len(s.emitters))}
+	for id, slot := range s.emitterIndex.slots {
+		index.slots[id] = slot
+	}
+	s.emitterIndex = index
+}
+
+func (s *PRE2System) insertEmitter(e *pre2Emitter) {
+	s.detachEmitterIndex()
+	s.emitterIndex.slots[e.id] = len(s.emitters)
+	s.emitters = append(s.emitters, e)
+}
+
+func (s *PRE2System) removeEmitter(id uint64) {
+	slot, exists := s.emitterIndex.slots[id]
+	if !exists {
+		return
+	}
+	s.detachEmitterIndex()
+	last := len(s.emitters) - 1
+	if slot != last {
+		moved := s.emitters[last]
+		s.emitters[slot] = moved
+		s.emitterIndex.slots[moved.id] = slot
+	}
+	s.emitters[last] = nil
+	s.emitters = s.emitters[:last]
+	delete(s.emitterIndex.slots, id)
 }
 func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE2System, error) {
 	if s == nil || stamp.DocID == "" || len(stamp.DocID) > 128 {
@@ -164,15 +213,14 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 		out.models[key] = &modelHeads[i]
 		i++
 	}
-	out.emitters = make(map[uint64]*pre2Emitter, len(s.emitters))
+	s.emitterIndex.shared = true
+	out.emitters = make([]*pre2Emitter, len(s.emitters))
 	emitterHeads := make([]pre2Emitter, len(s.emitters))
-	i = 0
-	for id, e := range s.emitters {
+	for i, e := range s.emitters {
 		// 只改真实小头的共享位，flags清理不写共享正文。
 		e.stateShared = true
 		emitterHeads[i] = *e
-		out.emitters[id] = &emitterHeads[i]
-		i++
+		out.emitters[i] = &emitterHeads[i]
 	}
 	return &out, nil
 }
@@ -276,7 +324,7 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 	e := &pre2Emitter{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype, flags: source.public.NativeFlags, pre2EmitterState: &pre2EmitterState{random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}}
 	// M18每节点cursor冷初始化未闭；显式sentinel保既有冷F1公开兼容边界。
 	e.modelTrackCache[7] = -1
-	s.emitters[e.id] = e
+	s.insertEmitter(e)
 	s.addEmitterSums(e)
 	s.held = append(s.held, e.id)
 	return e, nil
@@ -345,7 +393,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 			return err
 		}
 		// 709740/709BA0复制静态参数；新构造的局部流、池和accumulator不复制。
-		source := s.emitters[sourceID]
+		source := s.getEmitter(sourceID)
 		e.parameters = source.parameters
 		e.flags = source.flags & 0x79f
 		m.emitters = append(m.emitters, e.id)
@@ -364,7 +412,7 @@ func p2remove(directory []uint64, id uint64) []uint64 {
 	return directory
 }
 func (s *PRE2System) retireEmitter(id uint64) {
-	e := s.emitters[id]
+	e := s.getEmitter(id)
 	if e == nil {
 		return
 	}
@@ -378,7 +426,7 @@ func (s *PRE2System) retireEmitter(id uint64) {
 	} else {
 		s.held = p2remove(s.held, id)
 		s.removeEmitterSums(e)
-		delete(s.emitters, id)
+		s.removeEmitter(id)
 	}
 }
 func (s *PRE2System) RetireInstance(key PRE2ModelKey) error {
@@ -394,7 +442,7 @@ func (s *PRE2System) RetireInstance(key PRE2ModelKey) error {
 	}
 	active := 0
 	for _, id := range m.emitters {
-		if e := s.emitters[id]; e != nil && e.flags&0x800 != 0 {
+		if e := s.getEmitter(id); e != nil && e.flags&0x800 != 0 {
 			active++
 		}
 	}
@@ -433,7 +481,7 @@ func (s *PRE2System) ModelReferences(key PRE2ModelKey) uint64 {
 	}
 	var count uint64
 	for _, id := range m.emitters {
-		if s.emitters[id] != nil {
+		if s.getEmitter(id) != nil {
 			count++
 		}
 	}
@@ -453,21 +501,21 @@ func (s *PRE2System) Step(seconds float32) error {
 		return p2err("全局时间不是有限f32")
 	}
 	for i := len(s.active) - 1; i >= 0; i-- {
-		e := s.emitters[s.active[i]]
+		e := s.getEmitter(s.active[i])
 		if err := s.globalStepEmitter(e, seconds); err != nil {
 			return err
 		}
 	}
 	for i := len(s.retired) - 1; i >= 0; i-- {
 		id := s.retired[i]
-		e := s.emitters[id]
+		e := s.getEmitter(id)
 		if err := s.globalStepEmitter(e, seconds); err != nil {
 			return err
 		}
 		if len(e.live) == 0 {
 			s.retired = p2remove(s.retired, id)
 			s.removeEmitterSums(e)
-			delete(s.emitters, id)
+			s.removeEmitter(id)
 		}
 	}
 	s.dropReleasedModels()

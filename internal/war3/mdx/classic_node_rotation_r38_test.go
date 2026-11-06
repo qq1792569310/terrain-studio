@@ -337,7 +337,7 @@ func TestR38GameNodeRotationArithmeticAndClosure(t *testing.T) {
 		// sampleNodes/pub为节点90度；真实PRE2后级另乘原Rz(pi/2)，Emitter约180度。
 		wantEmitter := [9]float32{-1, 0, 0, 0, -1, 0, 0, 0, 1}
 		for _, model := range ps.models {
-			emitter := ps.emitters[model.emitters[0]]
+			emitter := ps.getEmitter(model.emitters[0])
 			for i, want := range wantEmitter {
 				if math.IsNaN(float64(emitter.world[i])) || math.Abs(float64(emitter.world[i]-want)) > 1e-6 {
 					t.Fatal("实际PRE2轴修正空间不是独立180度目标", emitter.world)
@@ -351,7 +351,7 @@ func TestR38GameNodeRotationArithmeticAndClosure(t *testing.T) {
 		state, pub, ps := r37MixedPose(t, raw)
 		r38NaNGroup(t, r37Sample(t, d, ClassicTime{}, pub).Groups[0])
 		for _, m := range ps.models {
-			em := ps.emitters[m.emitters[0]]
+			em := ps.getEmitter(m.emitters[0])
 			if len(em.live) != 8 {
 				t.Fatal("真实KGRT PRE2无八次出生", len(em.live))
 			}

@@ -296,10 +296,11 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	}
 	newActive := 0
 	for ordinal, id := range m.emitters {
-		if s.emitters[id] == nil {
+		e := s.getEmitter(id)
+		if e == nil {
 			return p2err("模型物理slot已释放")
 		}
-		if s.emitters[id].flags&0x800 == 0 && math.Abs(float64(input.Deltas[ordinal].Seconds)) >= math.Ldexp(1, -22) {
+		if e.flags&0x800 == 0 && math.Abs(float64(input.Deltas[ordinal].Seconds)) >= math.Ldexp(1, -22) {
 			newActive++
 		}
 	}
@@ -318,7 +319,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		return err
 	}
 	for _, ordinal := range m.definition.publicationOrder {
-		e := s.emitters[m.emitters[ordinal]]
+		e := s.getEmitter(m.emitters[ordinal])
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}

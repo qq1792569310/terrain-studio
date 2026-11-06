@@ -69,8 +69,8 @@ func TestR13PRE2ConstructorCloneHeldAndSharedCRT(t *testing.T) {
 	d := r13PRE2Definition(t, 1, "", "", nil)
 	key := PRE2ModelKey{"doc", 10, 1}
 	process := r13Construct(t, s, d, key)
-	proto := s.emitters[s.prototypes[1].emitters[0]]
-	clone := s.emitters[s.models[key].emitters[0]]
+	proto := s.getEmitter(s.prototypes[1].emitters[0])
+	clone := s.getEmitter(s.models[key].emitters[0])
 	if proto.random.value != 0x00294823 || clone.random.value != 0x18be6784 || len(s.held) != 2 || len(s.active) != 0 || len(clone.live) != 0 {
 		t.Fatal("构造两词/clone私有流/目录不符", proto, clone)
 	}
@@ -126,7 +126,7 @@ func TestR13PRE2PublicationPostorderAndNativeGlobalSkip(t *testing.T) {
 		t.Fatal("下一全局重复推进已经发布的实例", err)
 	}
 	for _, id := range ids {
-		if s.emitters[id].flags&0xc0 != 0 {
+		if s.getEmitter(id).flags&0xc0 != 0 {
 			t.Fatal("原全局未清40/80")
 		}
 	}
@@ -150,7 +150,7 @@ func TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL(t *testing.T) {
 	d := r13PRE2Definition(t, 1, "ModelSpace,", "", nil)
 	key := PRE2ModelKey{"doc", 1, 1}
 	r13Construct(t, s, d, key)
-	e := s.emitters[s.models[key].emitters[0]]
+	e := s.getEmitter(s.models[key].emitters[0])
 	e.flags |= 1
 	if err := s.ensurePool(e); err != nil {
 		t.Fatal(err)
@@ -290,7 +290,7 @@ func TestR13PRE2PoolGrowthPreservesCapacity(t *testing.T) {
 	d := r13PRE2Definition(t, 1, "", "", nil)
 	key := PRE2ModelKey{"doc", 1, 1}
 	r13Construct(t, s, d, key)
-	e := s.emitters[s.models[key].emitters[0]]
+	e := s.getEmitter(s.models[key].emitters[0])
 	if err := s.ensurePool(e); err != nil {
 		t.Fatal(err)
 	}

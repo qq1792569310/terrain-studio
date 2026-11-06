@@ -96,8 +96,8 @@ func TestPRE2SnapshotFrozenLiveDirectory(t *testing.T) {
 		t.Fatal("全量或render冷项目录改变", err, full.EmitterCount())
 	}
 	ids := make([]uint64, 0, len(f.system.emitters))
-	for id := range f.system.emitters {
-		ids = append(ids, id)
+	for _, e := range f.system.emitters {
+		ids = append(ids, e.id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	if full.Info().Digest != f.system.digest(f.stamp, ids) {
@@ -263,7 +263,7 @@ func TestPRE2SnapshotRenderDigestScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 私有池来自上述公开构造和发布；先分离真实池，再单独改动未被Live消费的续态。
-	e := candidate.emitters[candidate.models[f.keys[1]].emitters[0]]
+	e := candidate.getEmitter(candidate.models[f.keys[1]].emitters[0])
 	candidate.detachPool(e)
 	e.random.value++
 	candidate.aux.indices++

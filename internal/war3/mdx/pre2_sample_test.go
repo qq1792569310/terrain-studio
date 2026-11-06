@@ -75,7 +75,7 @@ func TestR13PRE2TracksTRSPivotAndCurrentDrawWorld(t *testing.T) {
 	if err = s.PublishParams(key, in); err != nil {
 		t.Fatal(err)
 	}
-	e := s.emitters[s.models[key].emitters[0]]
+	e := s.getEmitter(s.models[key].emitters[0])
 	if math.Float32bits(e.world[8]) != 0x3f7fffff {
 		t.Fatal("原固定Z旋转的m22早舍入被硬填1", e.world)
 	}

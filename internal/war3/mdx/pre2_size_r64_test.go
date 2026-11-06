@@ -130,7 +130,7 @@ func TestR64PRE2SizeParameters(t *testing.T) {
 			ids := []uint64{1, 2}
 			cold := f.system.digest(f.system.stamp, ids)
 			for _, id := range ids {
-				f.system.emitters[id].modelTrackCache[5], f.system.emitters[id].modelTrackCache[6] = 2, 2
+				f.system.getEmitter(id).modelTrackCache[5], f.system.getEmitter(id).modelTrackCache[6] = 2, 2
 			}
 			if f.system.digest(f.system.stamp, ids) != cold {
 				t.Fatal("prototype/冷unbound增加尺寸段")
@@ -463,7 +463,7 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 			if err := next.PublishParams(f.key, in); err != nil {
 				t.Fatal("R65合法Speed/Variation源未成功出生IEEE", domain, err)
 			}
-			e := next.emitters[next.models[f.key].emitters[0]]
+			e := next.getEmitter(next.models[f.key].emitters[0])
 			if len(e.live) != 1 {
 				t.Fatal("R65合法速度IEEE丢失live", domain, e.live)
 			}
@@ -532,7 +532,7 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 		if err = next.PublishParams(f.key, in); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("未触发真实后置预算失败", err)
 		}
-		e := next.emitters[next.models[f.key].emitters[0]]
+		e := next.getEmitter(next.models[f.key].emitters[0])
 		if next.models[f.key].published || e.modelTrackCache[5] != 2 || e.modelTrackCache[6] != 2 {
 			t.Fatal("尺寸半失败状态边界不同")
 		}

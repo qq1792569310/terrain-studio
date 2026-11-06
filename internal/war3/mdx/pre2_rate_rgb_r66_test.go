@@ -189,7 +189,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 			ids := []uint64{1, 2}
 			cold := h.system.digest(h.system.stamp, ids)
 			for _, id := range ids {
-				h.system.emitters[id].modelTrackCache[4] = 2
+				h.system.getEmitter(id).modelTrackCache[4] = 2
 			}
 			if h.system.digest(h.system.stamp, ids) != cold {
 				t.Fatal("prototype/cold unbound纳Rate hint")
@@ -384,7 +384,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 			t.Fatal(err)
 		}
 		tx.Commit()
-		cold := f.system.emitters[f.system.models[coldKey].emitters[0]]
+		cold := f.system.getEmitter(f.system.models[coldKey].emitters[0])
 		if cold.parameters.rate != 7 || cold.modelTrackCache[4] != 0 || len(cold.live) != 0 {
 			t.Fatal("冷clone未保prototype静态Rate/冷hint", cold.parameters.rate, cold.modelTrackCache)
 		}
@@ -410,7 +410,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		if err = next.PublishParams(g.key, in); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("未触发真实unsigned目标的后置预算失败", err)
 		}
-		failed := next.emitters[next.models[g.key].emitters[0]]
+		failed := next.getEmitter(next.models[g.key].emitters[0])
 		if next.models[g.key].published || !next.models[g.key].nodeDomainBound || !next.models[g.key].visibilityDomainBound || failed.modelTrackCache[4] != 2 {
 			t.Fatal("Rate半候选边界不同", failed.modelTrackCache)
 		}

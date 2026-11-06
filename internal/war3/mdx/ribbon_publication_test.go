@@ -166,7 +166,7 @@ func TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2(t *testing.T) {
 		t.Fatal("混合后序被分组改序", events, err)
 	}
 	// 真实token经pre2_publication.go写入该emitter；源节点静态identity、实例仅X平移8。
-	emitter := ps.emitters[ps.models[key].emitters[0]]
+	emitter := ps.getEmitter(ps.models[key].emitters[0])
 	wantWorld := [12]uint32{0xb33bbd2e, 0x3f800000, 0, 0xbf800000, 0xb33bbd2e, 0, 0, 0, 0x3f7fffff, 0x41000000, 0, 0}
 	for i, want := range wantWorld {
 		if got := math.Float32bits(emitter.world[i]); got != want {
