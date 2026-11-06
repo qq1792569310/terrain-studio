@@ -90,13 +90,8 @@ func prepareTerrainMaterials(input InitialScene, state *cliff.State) (*terrainMa
 		return nil, fmt.Errorf("%w：材质完整表/State/作者正文不一致", ErrConflict)
 	}
 	chunks := int((input.Terrain.Width+2)/4) * int((input.Terrain.Height+2)/4)
-	// 含Rows副本、实际纹理头map、绑定与两位表，及ScheduleChunks一次只读临时副本。
-	bytes := uint64(len(in.GroundIDs))*8 + uint64(len(in.Bindings))*(3*uint64(unsafe.Sizeof(TopologyGroundBinding{}))+128)
-	bytes += uint64(len(input.Textures)) * (uint64(unsafe.Sizeof(TextureAsset{})) + 64)
-	bytes += uint64(chunks) * (2 + uint64(unsafe.Sizeof(cliff.ChunkSchedule{})))
-	bytes += uint64(in.Universe.Info().MaterialCount) * uint64(unsafe.Sizeof(editdoc.GroundMaterialRule{}))
-	if uint64(in.Universe.Info().MaterialCount) != uint64(len(in.Bindings)) || bytes > cliff.CatalogBudgetBytes || in.Universe.Info().OwnedBytes > cliff.CatalogBudgetBytes-bytes {
-		return nil, fmt.Errorf("%w：材质目录声明/联合预算", ErrUnsupported)
+	if uint64(in.Universe.Info().MaterialCount) != uint64(len(in.Bindings)) {
+		return nil, fmt.Errorf("%w：材质目录条数与绑定不同", ErrConflict)
 	}
 	rows := in.Universe.Rows()
 	textures := make(map[AssetKey]TextureAsset, len(input.Textures))
@@ -188,23 +183,12 @@ func (m *terrainMaterialData) plan(delta ChangeSet, state *cliff.State) (*terrai
 			return nil, fmt.Errorf("%w：append来源/原因/原序不完整", ErrConflict)
 		}
 	}
-	base, e := cliffInstanceBytes(state.Cost())
-	if e != nil {
-		return nil, e
-	}
-	owned := m.candidateBytes(len(got.AfterGroundIDs), delta.TerrainPlan.Info().EventKind == editdoc.TerrainEventMaintenance)
-	if owned > cliff.InstanceBudgetBytes || base > cliff.InstanceBudgetBytes-owned {
-		return nil, fmt.Errorf("%w：完整表/绑定/调度候选联合实例预算", ErrUnsupported)
-	}
 	out := *m
 	out.state = m.state
 	out.state.GroundIDs = append([][4]byte(nil), got.AfterGroundIDs...)
 	out.state.PaletteKey = cliff.Key(got.AfterPaletteKey)
 	out.summary = delta.TerrainPlan.Info().AfterSchedule
 	if delta.TerrainPlan.Info().EventKind == editdoc.TerrainEventMaintenance {
-		if uint64(len(m.resident))*uint64(unsafe.Sizeof(cliff.ChunkSchedule{})) > cliff.InstanceBudgetBytes {
-			return nil, ErrUnsupported
-		}
 		out.resident = make([]bool, len(m.resident))
 		out.cache = make([]bool, len(m.cache))
 		for _, c := range state.ScheduleChunks() {

@@ -389,25 +389,10 @@ func (c *Controller) apply(e event) (err error) {
 			return err
 		}
 	}
-	workspace, err := terrainBridgeWorkspace(d, p)
-	if err != nil {
-		return err
-	}
-	credit, err := c.acquireTerrainWorkspace(workspace, terrainPreparedRoot(p))
-	if err != nil {
-		return fmt.Errorf("作者版本%d已保留，桥接首次getter预扣失败：%w", d.Revision, err)
-	}
-	var applyCredit *terrainWorkspaceCredit
-	defer func() {
-		// B暂存仍有信用时先完成C的最后使用和accepted重基，再退B的阶段峰值。
-		credit.release()
-		applyCredit.release()
-	}()
-	c.mu.RLock()
-	head := c.renderTail[0]
-	c.mu.RUnlock()
-	if err = c.retainTerrainPrefix(credit, []renderTailEntry{head}); err != nil {
-		return err
+	if p.RampReady() {
+		if err = validateHostTerrainProofs(d.Terrain); err != nil {
+			return err
+		}
 	}
 	delta, err := bridgeDelta(d, p, revision)
 	if err != nil {
@@ -423,17 +408,6 @@ func (c *Controller) apply(e event) (err error) {
 	}
 	if clock == nil {
 		return errors.New("作者已提交，但模型时钟未就绪")
-	}
-	clockObjects, err := terrainClockObjects(len(clock.objects) + len(delta.Upsert))
-	if err != nil {
-		return err
-	}
-	c.mu.RLock()
-	clockFixed := c.terrainBudget.clockFixed
-	c.mu.RUnlock()
-	clockAfterOwned, err := terrainMemoryBytes(terrainMemoryPart{1, clockFixed}, terrainMemoryPart{1, clockObjects})
-	if err != nil {
-		return err
 	}
 	clockPatch, err := clock.plan(delta)
 	if err != nil {
@@ -452,10 +426,6 @@ func (c *Controller) apply(e event) (err error) {
 		}
 		if quote.Identity != ownerQuote.Identity || quote.CommandID != d.CommandID || quote.AfterRevision != d.Revision || quote.AfterOrder != d.Terrain.Info().AfterOrder {
 			return errors.New("局部Apply报价不在同owner/原Plan终点")
-		}
-		applyCredit, err = c.acquireTerrainWorkspace(quote.PeakBytes)
-		if err != nil {
-			return fmt.Errorf("作者版本%d已保留，B局部工作区预扣失败：%w", d.Revision, err)
 		}
 	}
 	if err = acceptWaterTransition(clock, p, d.Terrain); err != nil {
@@ -494,9 +464,6 @@ func (c *Controller) apply(e event) (err error) {
 	clock.commit(clockPatch)
 	publishUnitItemMirror(p, delta)
 	publishUnitItemEdits(p, d, delta)
-	if p.RampReady() {
-		c.terrainBudget.clockOwned = clockAfterOwned
-	}
 	publishTerrainMirror(p, surfacePlan, accepted)
 	if d.Terrain != nil {
 		p.Scene.Blight.State = d.Terrain.AfterBlight()
@@ -520,7 +487,6 @@ func (c *Controller) apply(e event) (err error) {
 		}
 	}
 	c.mu.Unlock()
-	c.commitTerrainCredit(credit, p, ownerQuote)
 	if !e.maintenance {
 		c.markFrameGoal(e.job, status)
 	} else {

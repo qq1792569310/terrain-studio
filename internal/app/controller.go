@@ -679,17 +679,6 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 		c.finishLoadError(item, err)
 		return
 	}
-	seedBytes, err := terrainSeedWorkspace(doc, prepared)
-	if err != nil {
-		c.finishLoadError(item, err)
-		return
-	}
-	credit, err := c.acquireTerrainWorkspace(seedBytes)
-	if err != nil {
-		c.finishLoadError(item, fmt.Errorf("恢复InitialScene/fresh镜像预扣失败：%w", err))
-		return
-	}
-	defer credit.release()
 	modelCredit, err := c.runtime.newModelColdCredit(item.ctx)
 	if err != nil {
 		c.finishLoadError(item, err)
@@ -712,14 +701,12 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 	if mapWeather.addition != nil {
 		fresh.Weather = mapWeather.addition.Catalog
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit, modelCredit: modelCredit, mapWeather: mapWeather})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, modelCredit: modelCredit, mapWeather: mapWeather})
 }
 
 func (c *Controller) sendInstallation(e event) {
 	e.reply = make(chan error, 1)
-	e.terrainCredit.retain()
 	if err := e.modelCredit.retain(); err != nil {
-		e.terrainCredit.release()
 		c.finishLoadError(work{job: e.job, generation: e.generation}, err)
 		c.closeCandidate(e.doc)
 		return
@@ -733,17 +720,15 @@ func (c *Controller) sendInstallation(e event) {
 		}
 	case <-c.ctx.Done():
 		e.modelCredit.release()
-		e.terrainCredit.release()
 		c.closeCandidate(e.doc)
 	}
 }
 
 func (c *Controller) finishInstallationEvent(e *event, err error) {
-	credit, reply := e.terrainCredit, e.reply
+	reply := e.reply
 	e.modelCredit.release()
 	e.modelCredit = nil
 	e.prepared, e.doc, e.modelClock, e.modelRecovery, e.shadowRecovery, e.cliffRecovery, e.surface, e.terrainCredit, e.coldBudget = nil, nil, nil, nil, nil, nil, nil, nil, nil
-	credit.release()
 	e.authorPolicy, e.historyBinding = nil, nil
 	if reply != nil {
 		reply <- err
@@ -1083,8 +1068,6 @@ func (c *Controller) install(e event) (result error) {
 	previousCamera := c.camera
 	previousScene := c.scene
 	c.mu.RUnlock()
-	var installCredit *terrainWorkspaceCredit
-	defer func() { installCredit.release() }()
 	prepared := e.prepared
 	coldKept := false
 	defer func() {
@@ -1142,50 +1125,6 @@ func (c *Controller) install(e event) (result error) {
 			if previous.Scene.Water != nil && recoveryQuote.Identity.WaterCatalog != previous.Scene.Water.Phase.CatalogHash {
 				return errors.New("恢复报价与原WaterCatalog不符")
 			}
-			comparison, err := terrainRecoveryWorkspace(previous, prepared, len(tail))
-			if err != nil {
-				return err
-			}
-			tailWork, err := terrainRecoveryTailWorkspace(previous, tail)
-			if err != nil {
-				return err
-			}
-			objects := max(len(previous.Placements), len(prepared.Placements), len(clock.objects), len(prepared.Scene.Objects))
-			for _, entry := range tail {
-				if entry.delta != nil {
-					objects += len(entry.delta.Added)
-				}
-			}
-			clockWork, err := terrainClockWorkspace(previous, objects)
-			if err != nil {
-				return err
-			}
-			dncWork, err := dncCloneWorkspace(prepared)
-			if err != nil {
-				return err
-			}
-			clockWork, err = terrainMemoryBytes(terrainMemoryPart{1, clockWork}, terrainMemoryPart{1, dncWork})
-			if err != nil {
-				return err
-			}
-			oldMirror, err := terrainPreparedResident(previous)
-			if err != nil {
-				return err
-			}
-			work, err := terrainMemoryBytes(terrainMemoryPart{1, comparison}, terrainMemoryPart{1, tailWork}, terrainMemoryPart{1, clockWork}, terrainMemoryPart{1, oldMirror}, terrainMemoryPart{1, recoveryQuote.RecoveryPeakBytes})
-			if err != nil {
-				return err
-			}
-			c.mu.RLock()
-			cpRoot := c.terrainBudget.cpRoot
-			c.mu.RUnlock()
-			installCredit, err = c.acquireTerrainWorkspace(work, terrainPreparedRoot(previous), cpRoot)
-			if err != nil {
-				return fmt.Errorf("三CP/比较/候选Open分配前预扣：%w", err)
-			}
-			if err = c.retainTerrainPrefix(installCredit, tail); err != nil {
-				return err
-			}
 		}
 		if err := restoreTerrainView(previous, prepared); err != nil {
 			return err
@@ -1225,9 +1164,6 @@ func (c *Controller) install(e event) (result error) {
 			c.recovery, c.modelRecovery, c.cliffRecovery = checkpoint, modelCheckpoint, cliffCheckpoint
 			c.cliffCatalog = cliffCatalog
 			c.mu.Unlock()
-			if previous.RampReady() {
-				c.checkpointTerrainCredit(installCredit, terrainPreparedRoot(previous), recoveryQuote.RecoveryRetainedBytes)
-			}
 		}
 		prepared.Scene.ModelRecovery, prepared.Scene.CliffRecovery = modelCheckpoint, cliffCheckpoint
 		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail, e.recoveryOrder); err != nil {
@@ -1334,21 +1270,6 @@ func (c *Controller) install(e event) (result error) {
 		r.Close()
 		return historyErr
 	}
-	var clockOwned, clockFixed uint64
-	documentOwned := historyActual.Costs.DocumentOwnedBytes
-	if prepared.RampReady() {
-		clockOwned, err = terrainClockWorkspace(prepared, len(clock.objects))
-		if err != nil {
-			r.Close()
-			return err
-		}
-		objects, countErr := terrainClockObjects(len(clock.objects))
-		if countErr != nil || objects > clockOwned {
-			r.Close()
-			return editdoc.ErrHistoryBudget
-		}
-		clockFixed = clockOwned - objects
-	}
 	var restoredWeather *weatherDocument
 	commitWeather, abortWeather := func() {}, func() {}
 	weatherPublished := false
@@ -1394,20 +1315,6 @@ func (c *Controller) install(e event) (result error) {
 		c.prepared = prepared
 		c.activeModelCredit = e.modelCredit
 		c.renderer = r
-		if !sameDoc {
-			c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
-			if prepared.TopologyReady() {
-				c.terrainBudget.initialCatalog = catalogIdentity(prepared.Cliffs.Topology.Catalog)
-				c.terrainBudget.documentCatalog = prepared.Cliffs.Topology.Catalog
-				c.terrainBudget.documentNative = prepared.Scene.NativePoints
-			}
-		} else {
-			c.terrainBudget.documentOwned, c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = documentOwned, clockOwned, clockFixed
-			if prepared.TopologyReady() {
-				c.terrainBudget.documentCatalog = prepared.Cliffs.Topology.Catalog
-				c.terrainBudget.documentNative = prepared.Scene.NativePoints
-			}
-		}
 		// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
 		clock.installed(c.ownerNow)
 		c.playback = clock
@@ -1511,7 +1418,6 @@ func (c *Controller) install(e event) (result error) {
 		r.Close()
 		return fmt.Errorf("真实FX逻辑安装/暖尾未接纳：%w", err)
 	}
-	c.commitTerrainCredit(installCredit, prepared, installedQuote)
 	c.host.SetSceneFrameSource(&historyFrameSource{Renderer: r, controller: c})
 	if old != nil {
 		err = old.Close()

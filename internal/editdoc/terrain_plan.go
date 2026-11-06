@@ -910,10 +910,6 @@ func (d *Document) completeTerrainIdentity(p *TerrainPlan, meta Meta, work *clif
 }
 func (d *Document) paletteDelta(before, after *cliff.State, authorCount uint32) (TerrainPaletteDelta, error) {
 	u := d.terrainRuntime.materials
-	lim := d.terrainRuntime.limits
-	if uint64(after.RuntimeGroundCount()) > lim.MaxExportBytes/4 || uint64(after.RuntimeGroundCount()) > lim.MaxTraceBytes/12 {
-		return TerrainPaletteDelta{}, ErrHistoryBudget
-	}
 	old, ids := before.GroundIDs(), after.GroundIDs()
 	delta := TerrainPaletteDelta{UniverseKey: u.info.Key, BeforePaletteKey: before.PaletteKey(), AfterPaletteKey: after.PaletteKey(), BeforeCount: uint32(len(old)), AfterGroundIDs: make([][4]byte, len(ids))}
 	if len(ids) < len(old) || authorCount > uint32(len(ids)-len(old)) {

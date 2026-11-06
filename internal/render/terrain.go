@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
-	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
@@ -113,18 +112,6 @@ func newTerrainWithNative(s TerrainSource, mapping []GroundTexture, textures map
 		return nil, err
 	}
 	// 同步Open只借输入；后续Apply写自己的7B镜像，不穿透C正文或旧恢复输入。
-	if scheduled {
-		bytes, e := cliffInstanceBytes(prepared[0].Cost())
-		if e != nil {
-			return nil, e
-		}
-		// 初始完整N的映射/对象键和随后palette安装的候选副本也在分配前预留。
-		perPalette := uint64(8) + 2*uint64(unsafe.Sizeof(GroundTexture{})) + uint64(unsafe.Sizeof(cliff.TextureObjectKey{})) + 64
-		owned := uint64(len(s.Points))*7 + uint64(len(s.GroundTiles))*perPalette
-		if owned > cliff.InstanceBudgetBytes || bytes > cliff.InstanceBudgetBytes-owned {
-			return nil, fmt.Errorf("%w：作者镜像与派生联合实例预算", ErrUnsupported)
-		}
-	}
 	s.Points = append([][7]byte(nil), s.Points...)
 	s.GroundTiles = append([]uint32(nil), s.GroundTiles...)
 	if err := validateNativeSource(native, s); err != nil {

@@ -42,14 +42,7 @@ func NewTerrainWaterBinding(source WaterSource) (*TerrainWaterBinding, error) {
 	if source.Phase.CatalogHash != (AssetKey{}) && source.Phase.CatalogHash != catalog {
 		return nil, fmt.Errorf("%w：准备水目录与相位身份不同", ErrConflict)
 	}
-	var size terrainByteBudget
-	size.add(1, uint64(unsafe.Sizeof(TerrainWaterBinding{})))
-	size.add(1, uint64(unsafe.Sizeof(WaterDefinition{}))+uint64(unsafe.Sizeof(WaterPhaseState{}))+uint64(unsafe.Sizeof(water.DepthDefinition{}))+uint64(unsafe.Sizeof(water.GroundDefinition{}))+8)
-	size.add(uint64(len(source.Definitions[0].Frames)), uint64(unsafe.Sizeof(WaterTextureSlot{})))
-	if err = size.check("潜在水目录"); err != nil {
-		return nil, err
-	}
-	out := &TerrainWaterBinding{source: source, info: TerrainWaterBindingInfo{CatalogHash: catalog, RetainedBytes: size.bytes, TypeCount: 1}}
+	out := &TerrainWaterBinding{source: source, info: TerrainWaterBindingInfo{CatalogHash: catalog, TypeCount: 1}}
 	out.ground, err = water.CompileGround(source.GroundRules)
 	if err != nil {
 		return nil, err
