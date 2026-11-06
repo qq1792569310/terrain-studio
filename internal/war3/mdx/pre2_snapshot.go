@@ -98,10 +98,6 @@ func (h *p2hash) sum() (out [32]byte) {
 	h.h.Sum(out[:0])
 	return out
 }
-func (h *p2hash) reset() {
-	h.h.Reset()
-	h.used = 0
-}
 func (h *p2hash) model(k PRE2ModelKey) {
 	h.text(k.DocID)
 	h.u64(k.ModelInstanceID)
@@ -129,7 +125,7 @@ func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 	return h.sum()
 }
 
-// 原完整逻辑字流就近复用；render条件包装复用同一hasher，不另建System摘要。
+// 完整Snapshot与诊断入口共用原逻辑字流，不包含render专用域。
 func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []uint64) {
 	h.text("KKWE-PRE2-LOGICAL-1")
 	h.stamp(stamp)
@@ -236,9 +232,44 @@ func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, err
 	return s.snapshot(input, false)
 }
 
-// SnapshotForRender只省当前Doc已知pristine冷项，默认Snapshot仍保完整正文。
+// SnapshotForRender只省当前Doc已知pristine冷项，以独立域摘要实际冻结正文。
 func (s *PRE2System) SnapshotForRender(input PRE2SnapshotInput) (*PRE2RenderSnapshot, error) {
 	return s.snapshot(input, true)
+}
+
+func (s *PRE2RenderSnapshot) renderDigest(stamp PRE2ClockStamp) [32]byte {
+	h := p2hash{h: sha256.New()}
+	h.text("V3-PRE2-RENDER-1\x00")
+	h.stamp(stamp)
+	h.u64(uint64(len(s.emitters)))
+	for i := range s.emitters {
+		e := &s.emitters[i]
+		h.raw(e.DefinitionKey[:])
+		h.u64(e.ModelInstanceID)
+		h.u64(e.EmitterInstanceID)
+		h.u64(e.Generation)
+		h.u32(e.SourceOrdinal)
+		h.u32(uint32(e.NodeDomain))
+		h.u32(uint32(e.VisibilityDomain))
+		for _, v := range e.NodeWorld {
+			h.f32(v)
+		}
+		for _, v := range e.SortCenter {
+			h.f32(v)
+		}
+		h.u32(e.RuntimeFlags)
+		if e.Retired {
+			h.u32(1)
+		} else {
+			h.u32(0)
+		}
+		h.u64(uint64(len(e.Live)))
+		for _, live := range e.Live {
+			h.u32(live.PoolSlot)
+			h.particle(live.Particle)
+		}
+	}
+	return h.sum()
 }
 
 func (s *PRE2System) omitPristineRenderEmitter(e *pre2Emitter) bool {
@@ -255,35 +286,27 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 		return nil, p2err("只读样本必须绑定当前完整逻辑候选")
 	}
 	docEmitters, liveCount := 0, 0
-	omitted := false
-	for _, e := range s.emitters {
+	ids := make([]uint64, 0, len(s.emitters))
+	for id, e := range s.emitters {
 		if e.model.DocID == input.Stamp.DocID {
 			if renderOnly && s.omitPristineRenderEmitter(e) {
-				omitted = true
 				continue
 			}
 			docEmitters++
 			liveCount += len(e.live)
+		} else if renderOnly {
+			continue
 		}
-	}
-	ids := make([]uint64, 0, len(s.emitters))
-	for id := range s.emitters {
 		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	stamp := input.Stamp
-	h := p2hash{h: sha256.New()}
-	s.writeLogicalDigest(&h, stamp, ids)
-	full := h.sum()
-	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision, Digest: full}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
+	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
 	live := make([]PRE2LiveParticle, liveCount)
 	liveOffset := 0
 	for _, id := range ids {
 		e := s.emitters[id]
 		if e.model.DocID != stamp.DocID {
-			continue
-		}
-		if renderOnly && s.omitPristineRenderEmitter(e) {
 			continue
 		}
 		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
@@ -295,15 +318,10 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 		liveOffset = liveEnd
 		out.emitters = append(out.emitters, v)
 	}
-	if omitted {
-		h.reset()
-		h.raw(full[:])
-		h.text("KKWE-PRE2-RENDER-COLD-1\x00")
-		h.u64(uint64(len(out.emitters)))
-		for _, e := range out.emitters {
-			h.u64(e.EmitterInstanceID)
-		}
-		out.info.Digest = h.sum()
+	if renderOnly {
+		out.info.Digest = out.renderDigest(stamp)
+	} else {
+		out.info.Digest = s.digest(stamp, ids)
 	}
 	return out, nil
 }

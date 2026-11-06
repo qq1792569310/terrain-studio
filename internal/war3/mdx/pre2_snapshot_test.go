@@ -24,11 +24,6 @@ func (h *pre2SnapshotHashProbe) Write(v []byte) (int, error) {
 	return h.Hash.Write(v)
 }
 
-func (h *pre2SnapshotHashProbe) Reset() {
-	h.Hash.Reset()
-	h.stream = h.stream[:0]
-}
-
 func TestPRE2SnapshotBufferedDigestStream(t *testing.T) {
 	payload := make([]byte, 4099)
 	for i := range payload {
@@ -88,12 +83,6 @@ func TestPRE2SnapshotBufferedDigestStream(t *testing.T) {
 			if got := h.sum(); got != sha256.Sum256(want) || !bytes.Equal(probe.stream, want) {
 				t.Fatal("Sum后追加未保原字流", got)
 			}
-			h.text("待丢弃的缓冲尾")
-			h.reset()
-			h.raw(payload[:32])
-			if got := h.sum(); got != sha256.Sum256(payload[:32]) || !bytes.Equal(probe.stream, payload[:32]) {
-				t.Fatal("Reset保留了此前的缓冲正文", got)
-			}
 		})
 	}
 }
@@ -114,21 +103,8 @@ func TestPRE2SnapshotFrozenLiveDirectory(t *testing.T) {
 	if full.Info().Digest != f.system.digest(f.stamp, ids) {
 		t.Fatal("全量Snapshot与逻辑摘要入口不一致")
 	}
-	fullDigest := full.Info().Digest
-	wantRenderStream := append([]byte(nil), fullDigest[:]...)
-	tag := "KKWE-PRE2-RENDER-COLD-1\x00"
-	wantRenderStream = binary.LittleEndian.AppendUint64(wantRenderStream, uint64(len(tag)))
-	wantRenderStream = append(wantRenderStream, tag...)
-	wantRenderStream = binary.LittleEndian.AppendUint64(wantRenderStream, 4)
-	for i := 0; i < 4; i++ {
-		e, eerr := render.BorrowEmitter(i)
-		if eerr != nil {
-			t.Fatal(eerr)
-		}
-		wantRenderStream = binary.LittleEndian.AppendUint64(wantRenderStream, e.EmitterInstanceID)
-	}
-	if render.Info().Digest != sha256.Sum256(wantRenderStream) {
-		t.Fatal("render冷项目录包装字流改变")
+	if render.Info().Digest == full.Info().Digest {
+		t.Fatal("render与完整逻辑摘要未区分身份域")
 	}
 	oldInfo := []PRE2SnapshotInfo{full.Info(), render.Info()}
 	oldEntries := make([][]PRE2EmitterSnapshot, 2)
@@ -199,7 +175,137 @@ func TestPRE2SnapshotFrozenLiveDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	allRendered, err := f.system.SnapshotForRender(PRE2SnapshotInput{Stamp: f.stamp})
-	if err != nil || allRendered.EmitterCount() != 6 || allRendered.Info() != allPublished.Info() {
-		t.Fatal("未省冷项的render快照额外包装了摘要或漏掉目录", err)
+	if err != nil || allRendered.EmitterCount() != 6 || allRendered.Info().Digest == allPublished.Info().Digest {
+		t.Fatal("未省冷项的render快照漏掉目录或失去独立摘要域", err)
+	}
+	fullInfo, renderInfo := allPublished.Info(), allRendered.Info()
+	fullInfo.Digest, renderInfo.Digest = [32]byte{}, [32]byte{}
+	if fullInfo != renderInfo {
+		t.Fatal("render分域改变了快照clock身份")
+	}
+	for i := 0; i < allRendered.EmitterCount(); i++ {
+		fullEntry, fullErr := allPublished.Emitter(i)
+		renderEntry, renderErr := allRendered.Emitter(i)
+		if fullErr != nil || renderErr != nil || !reflect.DeepEqual(fullEntry, renderEntry) {
+			t.Fatal("未省冷项的render改变了冻结正文", i, fullErr, renderErr)
+		}
+	}
+}
+
+func TestPRE2SnapshotRenderDigestStream(t *testing.T) {
+	// 输入值在摘要调用前固定；独立小端编码不使用产品hasher或快照输出回填预期。
+	stamp := PRE2ClockStamp{DocID: "文档\x00", Revision: 0x0102030405060708, TerrainOrder: 2, SimulationRevision: 3, SampleSerial: 4, StepSerial: 5, PosePublishSerial: 6, CameraRevision: 7}
+	emitters := []PRE2EmitterSnapshot{
+		{DefinitionKey: ClassicDefinitionKey{1, 2, 3, 4, 31: 32}, ModelInstanceID: 11, EmitterInstanceID: 12, Generation: 13, SourceOrdinal: 14, NodeDomain: ClassicNodeDomain(1), VisibilityDomain: PRE2VisibilityDomain(0), NodeWorld: ClassicMatrix48{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}, SortCenter: [3]float32{-1.25, math.Float32frombits(0x80000000), 3.5}, RuntimeFlags: 0x12345678, Retired: true, Live: []PRE2LiveParticle{
+			{PoolSlot: 17, Particle: PRE2Particle{Position: [3]float32{1, 2, 3}, Stage: 4, Velocity: [3]float32{5, 6, 7}, Age: 8}},
+			{PoolSlot: 9, Particle: PRE2Particle{Position: [3]float32{10, 11, 12}, Stage: 13, Velocity: [3]float32{14, 15, 16}, Age: 17}},
+		}},
+		{DefinitionKey: ClassicDefinitionKey{0: 255, 31: 1}, ModelInstanceID: 21, EmitterInstanceID: 22, Generation: 23, SourceOrdinal: 24, NodeDomain: ClassicNodeDomain(0), VisibilityDomain: PRE2VisibilityDomain(1), NodeWorld: classicIdentity48(), SortCenter: [3]float32{25, 26, 27}, RuntimeFlags: 28},
+	}
+	var stream []byte
+	u32 := func(v uint32) { stream = binary.LittleEndian.AppendUint32(stream, v) }
+	u64 := func(v uint64) { stream = binary.LittleEndian.AppendUint64(stream, v) }
+	f32 := func(v float32) { u32(math.Float32bits(v)) }
+	text := func(v string) { u64(uint64(len(v))); stream = append(stream, v...) }
+	text("V3-PRE2-RENDER-1\x00")
+	text(stamp.DocID)
+	for _, v := range []uint64{0x0102030405060708, 2, 3, 4, 5, 6, 7} {
+		u64(v)
+	}
+	u64(2)
+	for _, e := range emitters {
+		stream = append(stream, e.DefinitionKey[:]...)
+		u64(e.ModelInstanceID)
+		u64(e.EmitterInstanceID)
+		u64(e.Generation)
+		u32(e.SourceOrdinal)
+		u32(uint32(e.NodeDomain))
+		u32(uint32(e.VisibilityDomain))
+		for _, v := range e.NodeWorld {
+			f32(v)
+		}
+		for _, v := range e.SortCenter {
+			f32(v)
+		}
+		u32(e.RuntimeFlags)
+		retired := uint32(0)
+		if e.Retired {
+			retired = 1
+		}
+		u32(retired)
+		u64(uint64(len(e.Live)))
+		for _, live := range e.Live {
+			u32(live.PoolSlot)
+			for _, v := range live.Particle.Position {
+				f32(v)
+			}
+			u32(live.Particle.Stage)
+			for _, v := range live.Particle.Velocity {
+				f32(v)
+			}
+			f32(live.Particle.Age)
+		}
+	}
+	snapshot := &PRE2RenderSnapshot{emitters: emitters}
+	if got, want := snapshot.renderDigest(stamp), sha256.Sum256(stream); got != want {
+		t.Fatal("render独立域未完整覆盖固定输入字流", got, want)
+	}
+}
+
+func TestPRE2SnapshotRenderDigestScope(t *testing.T) {
+	f := r86anPRE2Setup(t, 3)
+	before, err := f.system.SnapshotForRender(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := f.system.WarmClone()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 私有池来自上述公开构造和发布；先分离真实池，再单独改动未被Live消费的续态。
+	e := candidate.emitters[candidate.models[f.keys[1]].emitters[0]]
+	e.detachPool()
+	e.random.value++
+	candidate.aux.indices++
+	e.particles[e.free[0]].Age = 123
+	e.free[0], e.free[1] = e.free[1], e.free[0]
+	tx, err := f.process.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Abort()
+	if err = candidate.CloneInstance(PRE2ModelKey{DocID: "其它文档", ModelInstanceID: 100, Generation: 2}, 1, tx); err != nil {
+		t.Fatal(err)
+	}
+	tx.Commit()
+	hidden, err := candidate.SnapshotForRender(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil || hidden.Info() != before.Info() {
+		t.Fatal("隐藏续态或其它文档改变了render摘要", err)
+	}
+	full, err := candidate.Snapshot(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil || full.Info().Digest == f.snapshot.Info().Digest {
+		t.Fatal("完整Snapshot丢失了隐藏续态诊断", err)
+	}
+	for i := 0; i < before.EmitterCount(); i++ {
+		want, _ := before.Emitter(i)
+		got, eerr := hidden.Emitter(i)
+		if eerr != nil || !reflect.DeepEqual(got, want) {
+			t.Fatal("隐藏续态修改了冻结正文", i, eerr)
+		}
+	}
+	e.particles[e.live[0]].Age += .125
+	visible, err := candidate.SnapshotForRender(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil || visible.Info().Digest == hidden.Info().Digest {
+		t.Fatal("实际Live正文未进入render摘要", err)
+	}
+	stamp := f.stamp
+	stamp.SampleSerial++
+	advanced, err := candidate.BeginStep(stamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamped, err := advanced.SnapshotForRender(PRE2SnapshotInput{Stamp: stamp})
+	if err != nil || stamped.Info().Digest == visible.Info().Digest {
+		t.Fatal("完整stamp未进入render摘要", err)
 	}
 }
