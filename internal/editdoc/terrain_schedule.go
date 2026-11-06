@@ -72,7 +72,8 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			return cliff.SchedulePathingResult{}, ErrInvalidEdit
 		}
 		if pathing == nil {
-			pathing = newPathingPlan(d.pathing)
+			// 整湖维护只保真实COW页，旧值直接从source读取，不逐格复制进哈希表。
+			pathing = &pathingPlan{source: d.pathing, pages: make(map[int][]pathingCell)}
 		}
 		view := pointPlan{d: d, native: step.Surface.NativePoints()}
 		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Surface, step.Chunk)
@@ -279,10 +280,10 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 	if pathing != nil {
 		cw := int(p.surface.Next.Layout().Info().ChunkWidth)
 		extra := map[cliff.ChunkID]bool{}
-		for index := range pathing.before {
+		pathing.forEachBefore(func(index int, _ byte) {
 			x, y := index%d.pathing.width, index/d.pathing.width
 			extra[cliff.ChunkID(y/16*cw+x/16)] = true
-		}
+		})
 		var sorted []cliff.ChunkID
 		for id := range extra {
 			sorted = append(sorted, id)

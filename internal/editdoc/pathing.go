@@ -49,6 +49,7 @@ type pathingPlan struct {
 	source  *pathingState
 	palette [][4]byte
 	pages   map[int][]pathingCell
+	// 维护候选不建逐格原值表；旧值由仍持有的source页提供。
 	before  map[int]byte
 	touched bool
 	cold    bool
@@ -76,8 +77,10 @@ func (p *pathingPlan) set(index int, next pathingCell) error {
 		p.source.pages[index/pathingPageCells][index%pathingPageCells] = next
 		return nil
 	}
-	if _, ok := p.before[index]; !ok {
-		p.before[index] = pathingDisk(p.source.cell(index).layers, 3)
+	if p.before != nil {
+		if _, ok := p.before[index]; !ok {
+			p.before[index] = pathingDisk(p.source.cell(index).layers, 3)
+		}
 	}
 	pi := index / pathingPageCells
 	page := p.pages[pi]
@@ -159,17 +162,38 @@ func (p *pathingPlan) count(index, layer int, mask byte, add bool) error {
 	return p.set(index, c)
 }
 
+func (p *pathingPlan) forEachBefore(visit func(int, byte)) {
+	if p.before != nil {
+		for index, before := range p.before {
+			visit(index, before)
+		}
+		return
+	}
+	for pi, page := range p.pages {
+		old := p.source.pages[pi]
+		for i, cell := range page {
+			if cell != old[i] {
+				visit(pi*pathingPageCells+i, pathingDisk(old[i].layers, 3))
+			}
+		}
+	}
+}
+
 func (p *pathingPlan) changes() []PathingChange {
 	indices := make([]int, 0, len(p.before))
-	for index, before := range p.before {
+	p.forEachBefore(func(index int, before byte) {
 		if pathingDisk(p.cell(index).layers, 3) != before {
 			indices = append(indices, index)
 		}
-	}
+	})
 	sort.Ints(indices)
 	out := make([]PathingChange, 0, len(indices))
 	for _, index := range indices {
-		out = append(out, PathingChange{index % p.source.width, index / p.source.width, p.before[index], pathingDisk(p.cell(index).layers, 3)})
+		before := p.before[index]
+		if p.before == nil {
+			before = pathingDisk(p.source.cell(index).layers, 3)
+		}
+		out = append(out, PathingChange{index % p.source.width, index / p.source.width, before, pathingDisk(p.cell(index).layers, 3)})
 	}
 	return out
 }
@@ -184,14 +208,14 @@ func (d *Document) installPathing(p *pathingPlan) {
 		return
 	}
 	s := p.source
-	for index, before := range p.before {
+	p.forEachBefore(func(index int, before byte) {
 		if s.diskCell(index, before) != s.saved[index] {
 			s.diff--
 		}
 		if s.diskCell(index, pathingDisk(p.cell(index).layers, 3)) != s.saved[index] {
 			s.diff++
 		}
-	}
+	})
 	for index, page := range p.pages {
 		s.pages[index] = page
 	}

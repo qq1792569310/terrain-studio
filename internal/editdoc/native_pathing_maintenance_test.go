@@ -265,6 +265,178 @@ func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
 	})
 }
 
+func TestMaintenancePathingFrozenPointReuse(t *testing.T) {
+	for _, native := range []bool{false, true} {
+		t.Run(fmt.Sprintf("Native=%t", native), func(t *testing.T) {
+			var d *Document
+			if native {
+				d = waterDoc(t)
+			} else {
+				d, _, _ = r21HeightDocument(t, 17, 17, 8192)
+			}
+			stage := d.terrainRuntime.surface
+			view := pointPlan{d: d, native: stage.NativePoints()}
+			cached := newTerrainPathingKernel(&view, d.pathing)
+			cached.stage, cached.stagePoints = stage, make(map[int]terrainPathingPoint)
+			referenceView := pointPlan{d: d, native: stage.NativePoints()}
+			reference := newTerrainPathingKernel(&referenceView, d.pathing)
+			reference.stage = stage
+			for x := 0; x < 16; x++ {
+				for y := 0; y < 16; y++ {
+					if got, want := cached.flags(x, y), reference.flags(x, y); got != want || view.err != nil || referenceView.err != nil {
+						t.Fatal("冻结阶段点复用改变六类许可", x, y, got, want, view.err, referenceView.err)
+					}
+				}
+			}
+			want := reference.point(2, 2)
+			inherited := errors.New("先前真实读取错误")
+			view.err = inherited
+			if cached.point(2, 2) != want || view.err != inherited {
+				t.Fatal("缓存成功命中吞掉继承错误")
+			}
+			view.err = nil
+			cached.point(-1, 0)
+			failure := view.err
+			if failure == nil {
+				t.Fatal("无效物理点未失败")
+			}
+			view.err = inherited
+			cached.point(-1, 0)
+			if view.err != failure {
+				t.Fatal("缓存失败未重放本次读取错误")
+			}
+			cached.point(2, 2)
+			if view.err != failure {
+				t.Fatal("后续成功命中清掉读取失败")
+			}
+			view.err = nil
+			// 来源：作者核读pointPlan覆盖；维护核只读冻结Stage，不共享可变作者缓存。
+			index := 2*17 + 2
+			if native {
+				r, err := stage.NativePoints().Record(uint32(index))
+				if err != nil {
+					t.Fatal(err)
+				}
+				r.Words[0]++
+				view.records = map[int]water.NativePointRecord{index: r}
+			} else {
+				changed := d.pointValue(index)
+				changed[0]++
+				view.values = map[int][7]byte{index: changed}
+			}
+			author := newTerrainPathingKernel(&view, d.pathing)
+			if author.stagePoints != nil || author.point(2, 2)[0] != want[0]+1 || cached.point(2, 2) != want {
+				t.Fatal("阶段点复用串入可变作者或借用作者覆盖")
+			}
+			if native {
+				r := view.records[index]
+				r.Words[0]++
+				view.records[index] = r
+			} else {
+				changed := view.values[index]
+				changed[0]++
+				view.values[index] = changed
+			}
+			if author.point(2, 2)[0] != want[0]+2 || cached.point(2, 2) != want {
+				t.Fatal("下一次作者点读被缓存旧值替代")
+			}
+		})
+	}
+}
+
+func TestMaintenancePathingPageCandidateAtomicity(t *testing.T) {
+	d, seed, rules := r21HeightDocument(t, 18, 14, 8192)
+	r11Maintain(t, d)
+	before := r21ScalarCells(seed, rules)
+	for i := range before {
+		before[i].layers |= []uint32{0, 0x40, 0x80, 0xc0}[i%4] | 0x08040200
+		before[i].counts = [2]uint32{31, 0x01010101}
+		d.pathing.pages[i/pathingPageCells][i%pathingPageCells] = before[i]
+	}
+	// 原图字节与打开时派生不同，未净改的格保存时仍须保留原字节。
+	d.pathing.base = bytes.Clone(d.pathing.serialize()[16:])
+	d.pathing.original = bytes.Repeat([]byte{17}, len(before))
+	d.pathing.saved = bytes.Clone(d.pathing.original)
+	d.pathing.diff = 0
+	held := append([][]pathingCell(nil), d.pathing.pages...)
+	applyOK(t, d, "维护页来源高度", Edit{Height: []HeightEdit{{Rect: [4]int{0, 0, 17, 13}, DeltaRaw: 1}}})
+	afterSeed := seed
+	afterSeed.Points = bytes.Clone(seed.Points)
+	for i := 0; i < seed.Width*seed.Height; i++ {
+		binary.LittleEndian.PutUint16(afterSeed.Points[i*7:], 8193)
+	}
+	afterScalar := r21ScalarCells(afterSeed, rules)
+	want := append([]pathingCell(nil), before...)
+	var changes []PathingChange
+	wantDisk := bytes.Clone(d.pathing.original)
+	width := d.pathing.width
+	for i := range want {
+		want[i].layers = before[i].layers&^0x3f | afterScalar[i].layers&0x3f
+		old, next := pathingDisk(before[i].layers, 3), pathingDisk(want[i].layers, 3)
+		if old != next {
+			changes = append(changes, PathingChange{i % width, i / width, old, next})
+			wantDisk[i] = next
+		}
+	}
+	if len(changes) == 0 {
+		t.Fatal("夹具没有真实WPM净变化")
+	}
+	stage := d.terrainRuntime.surface
+	candidate := &pathingPlan{source: d.pathing, pages: make(map[int][]pathingCell)}
+	var visited uint32
+	for _, chunk := range stage.ScheduleChunks() {
+		result, err := candidate.rebuildTerrainMaintenanceChunk(&pointPlan{d: d}, stage, chunk.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		visited += result.VisitedCells
+	}
+	if candidate.before != nil || visited != uint32(len(before)) || !reflect.DeepEqual(candidate.changes(), changes) {
+		t.Fatal("页候选未从实际源页产生完整升序净变化", visited)
+	}
+	for i, cell := range want {
+		if candidate.cell(i) != cell || held[i/pathingPageCells][i%pathingPageCells] != before[i] {
+			t.Fatal("页候选改动控制位、其它层、计数或旧页", i)
+		}
+		if err := candidate.set(i, before[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(candidate.changes()) != 0 {
+		t.Fatal("恢复原值后仍产生WPM净变化")
+	}
+	// 失败发生在全部候选完成后的策略封口，必须保作者、运行根和WPM零发布。
+	state, body := d.State(), d.pathing.serialize()
+	failure := errors.New("维护候选封口失败")
+	policy := d.terrainPolicy
+	d.terrainPolicy = func(TerrainIntent) error { return failure }
+	_, err := d.PlanMaintenance(command(d, "维护页封口失败"), r21MaintenanceInput(d))
+	d.terrainPolicy = policy
+	if !errors.Is(err, failure) || d.State() != state || d.terrainRuntime.surface != stage || !bytes.Equal(d.pathing.serialize(), body) {
+		t.Fatal("失败维护发布了部分候选", err)
+	}
+	change := r11Maintain(t, d)
+	if !reflect.DeepEqual(change.Pathing, changes) || d.terrainRuntime.surface.PathingPending() || change.Terrain.AfterSurface() != d.terrainRuntime.surface {
+		t.Fatal("实际维护遗漏寻路、改变净变化或终点身份")
+	}
+	r21CheckCells(t, d, want, true)
+	if !bytes.Equal(d.pathing.diskBody()[16:], wantDisk) {
+		t.Fatal("页候选改变保存内容或覆盖未改原图格")
+	}
+	dirty := 0
+	for i, v := range wantDisk {
+		if v != d.pathing.saved[i] {
+			dirty++
+		}
+		if held[i/pathingPageCells][i%pathingPageCells] != before[i] {
+			t.Fatal("提交维护写穿旧页", i)
+		}
+	}
+	if d.pathing.diff != dirty {
+		t.Fatal("页候选提交后Dirty计数错误", d.pathing.diff, dirty)
+	}
+}
+
 func r21MaintenanceInput(d *Document) cliff.ScheduleInput {
 	s := d.terrainRuntime.surface
 	q := s.ScheduleInfo()
