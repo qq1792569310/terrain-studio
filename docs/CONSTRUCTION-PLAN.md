@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十二批：按不可变根取消编辑作者阶段的重复资格和地表比较。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f283c47／perf-effects-node-r40，build-r40 ready。 |
-| 阶段 | 第四十一批及profile-r38已完成；根已确认作者阶段两处未变根的整段重复计算，本批合同审定，待A实施。 |
+| 阶段 | 第四十二批完整实现已合入35e2f74，根11父CPU首次全过；新WT已清，待正式实图及阶段后profile。 |
 | 基线提交 | 本批从8e14842（产品6db026e）开始；正常对照f283c47、profile-r38源deb4f88。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A仅cliff/topology.go、dependencies.go、新topology_reuse_test.go及editdoc/terrain_plan.go、新terrain_qualification_reuse_test.go；不改app/render/FW。详见本批合同。 |
-| 下一步 | A完整实施后根源审/定向CPU/合并清理，一次正常build-r41/combined-r41；正常提交后profile-r39四窗。GPU未改不重复gpu-r4。 |
+| 下一步 | 正式build-r41/combined-r41同图全流程；正常结果提交后profile-r39四窗。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新profile矩形planTerrain0.24CPU秒，拓扑0.23秒（含维护）；同根复用可省重复查询/并集及地表逐格比较，实际编辑收益待本批实图，不许缩资格或漏地表变化。 |
-| 最近验证 | 正常f283c47全流程首过；profile-r38源deb4f88、24阶段/28替换四窗首过，848Present/20.0219s，诊断42.354FPS单列，正常43.781FPS不替换。 |
+| 最近验证 | terrain-root-reuse-cpu-r0源62b02e7：cliff五父5.959s、editdoc五父0.611s、sceneimport一父0.620s，全部首过/exit0；正常基线仍f283c47/43.781FPS。 |
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
@@ -26,7 +26,7 @@
 - A新GPT-6.1 Sol/max，tmp/wt/perf-terrain-root-reuse、codex/perf-terrain-root-reuse。仅`internal/war3/cliff/{topology.go,dependencies.go,topology_reuse_test.go}`与`internal/editdoc/{terrain_plan.go,terrain_qualification_reuse_test.go}`；根调研/源审/集中验证/合并清理，A只具体实现及gofmt/两个包静态编译。不得另派代理或修改app/render/FW/旧测试。
 - `HeightDependencies.updateChunks`在ids为空时直接返回`d.pagedCopy()`：保持原非paged→paged表示和真实bytes归一化，已有paged根直接复用，不为零变更造新头/空map。有实际ids保原更新与排序算法、前后依赖内容和首错。不能因结果看似相同复用已经改变的依赖根。
 - 拓扑资格先做原完整qualify集合、排序和一次before.deps.Query。只有before.deps与next.deps是同一不可变对象时直接保该完整结果；否则仍查next并按原mergeQualification求前后并集。NativeVisits/Execution等非资格字段仍来自before，全部资格点/格/块及升序/nil形状保持；原未知位、身份、层态与策略校验不删，不加跨笔缓存或全局池。
-- `prepareAuthor`已经处于公开PrepareAuthor的guardNativeRead内，其内部改调用现`prepareTopologyWithSealNative(before,in,nil,false)`，沿现维护通路不生成私有qualification；真实拓扑/显示/封口、调度、错误传播保持。AuthorBatch仍走该同一入口。PlanBytes/RetainedMetadataBytes按实际删去的私有目录减账，不伪造原成本；不删字段、不改公开PrepareTopology完整行为、不增加第二套public API。
+- `prepareAuthor`已经处于公开PrepareAuthor的guardNativeRead内，其内部改调用现`prepareTopologyWithSealNative(before,in,nil,false)`，沿现维护通路不生成私有qualification；真实拓扑/显示/封口、调度、错误传播保持。在原资格位置的`else if in.Work.Deferred`只对原Work.QualificationPoints保layout.validPoint与原InvalidInput/dependencies错误；这是原Query隐含的输入检查迁出，不增加新准入层，普通维护不受影响。AuthorBatch仍走该同一入口。PlanBytes/RetainedMetadataBytes按实际删去的私有目录减账，不伪造原成本；不删字段、不改公开PrepareTopology完整行为、不增加第二套public API。
 - editdoc.planTerrain保原改点+Work.QualificationPoints+PathingPoints的queries及有序去重，取前后实际HeightDependencies；同指针时一次原Query，并将三项完整已排序资格列交本计划独占保存，根不同时保原双Query及并集排序。旧Plan/State不可变，实际TerrainPolicy、未知位、保存/历史/作者事务接纳顺序保持；不把私人cliff目录替代不同种子的实际策略目录。
 - 在两个State均Scheduled且points与groundPublications两个不可变根分别相同的确切条件下，跳过末尾surfaceCandidates的GroundCell/Point逐格比较，ChangedSurfaceCells保持原空结果。根不同或未调度仍完整执行原比较。不得只按Deferred、净作者点或revision推测地表不变；Palette/PrimaryDisplay/真正维护/前缀与special变更不能误跳。已有mark、法线、DisplayDelta、调度封口/原错误时点保持，不扩大成其它派生优化。
 - 新精简父`TestTopologyUnchangedRootsReuse`用真实冷构造/调度/作者/维护路径覆盖：原paged依赖在无chunk改动时复用且旧根保持；原非paged输入仍转paged且bytes真实；高度作者地表未变时patch为空且不持私有资格目录，公开Full PrepareTopology仍保完整目录与真实元数据差额；后继真正维护、display/拓扑变更仍产生原地表输出。新增editdoc父`TestTerrainPlanQualificationRootReuse`以真实作者/策略读取验证同根和不同根的完整资格点/格/块、原queries额外资格/PathingPoints、独立平坦网格预期及旧计划保持。不得手造合法State或从got回填期望；允许私有根指针断言，但注明其不可变结构来源，主要断言仍是公开正文和旧根。
@@ -34,6 +34,12 @@
 - 正常build-r41/combined-r41沿同原图/机位/三类HTTP编辑/Undo/Redo/暖恢复/保存审计/新PID冷开/三图；重点看作者段、矩形Undo及拖动实际尾，不以CPU局部节省直接推断客户端收益。正常结果先提交，再profile-r39原24阶段/28替换四窗；GPU未变不重复gpu-r4。
 
 本批tmp额度1GiB，0.17.52/FW7bcb102/libs14ec、Go1.26/遥测off及临时modfile规则保持。原图/config/用户文件/旧暂停与拒绝清理目标不动，不push/tag；新WT合入后及时清理。
+
+实施及定向检查点（2026-11-08）：A62b02e73819da4bf8535891e1ef860a16dcaeeed→主线35e2f74，五文件386增/43删，两个新父316行。根源审三生产文件及新增越界检查，确认同根判定不按revision或Deferred猜测，原异根资格并集和实际变化比较保留；作者外层guardNativeRead未删。新editdoc测试的Meta最初在锁内调用State，根源审发现后交A移到加锁前，运行前已修，不记测试失败。
+
+集中CPU首轮11父全部通过：cliff五父包5.959s，editdoc五父0.611s，sceneimport一父0.620s，exit0/stderr空。新父覆盖真实冷槽非paged→paged与成本、平坦调度完整入口/轻作者元数据差额、越界资格旧错误、实际维护与崖墙地表变化；真实文档把三个分离角分别作为改点/额外资格/寻路种子，策略读取完整固定点格块预期、异根真实笔刷及旧计划不变。其余父保原生法线、历史/失败原子性及实际策略读者。原件terrain-root-reuse-cpu-r0.{source,status,command,go-env,jsonl,stderr.log}，Go1.26实际遥测off；无race/整仓/FW全套/GPU重复。
+
+根串行合入并按已核绝对目标标准Git移除干净新WT，累计75，分支/证据和旧暂停/拒绝目标保持。当前实现与定向correctness闭合，实图作者耗时/编辑尾/保存冷开仍待build-r41/combined-r41，不以少查询次数直接宣称收益。
 
 ## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
 
