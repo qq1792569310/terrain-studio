@@ -9,13 +9,13 @@
 | 轮次 | 综合性能第十批：普通声明盒剔除结果复用，普通节点/标量复用已核锚点求时；第九批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式6046425／perf-state-share-r8。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.309 FPS、冷开10.879s、保存1.883s、稳态Private1497MiB、小笔画0.482s；综合优秀目标未完成。 |
-| 基线提交 | 第九批产品2ed008a（含8829e67、daac25e），正式实图6046425；上批对照c3c8d46保原来源。 |
+| 基线提交 | 第十批产品5299529（含80f9f5b）已合入；正常对照仍第九批6046425。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B：render/doodad_visibility.go、renderer.go及R108测试；app/effect_frame.go、scalar_runtime.go、effects_integration_test.go最小只读接线。随后C：app/playback_clock.go、node_runtime.go、scalar_runtime.go中的已核锚点求时。不改HTTP、FW或保存。 |
-| 下一步 | B剔除结果施工中，完成合入后再从新主线派C，避免同一scalar_runtime.go并行改写。之后集中正常实图；第九批三WT已清，本目标共22个，不重复剖析。 |
+| 下一步 | B、C已串行合入并通过分源CPU和根效果时钟组合；构建perf-cull-reuse-r9后集中正常实图。两WT已清，本目标共24个，不重复剖析。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r8中doodadCulled累计1.56CPU秒并分配约183MiB；每帧app预选和renderer收集重复计算，同scene对象与View未变时可复用冻结集合。整体收益仍待组合实图。 |
-| 最近验证 | 第九批三路定向CPU及根2ed008a五父组合通过；6046425正常实图编辑／历史／恢复／保存审计／新PID冷开通过，返回及冷开各128项标量查询通过，三图已看。未跑整包/race或独立GPU时间。 |
+| 最近验证 | 第十批B三父（R108含11子）、C三父12子分源首轮通过；根5299529的R13效果时钟/暂停/暖恢复/旧冻结输入组合通过。本批正式实图待验，正常最近仍6046425。 |
 
 ## 综合性能第十批实施合同（2026-11-07）
 
@@ -29,6 +29,8 @@
 WT tmp/wt/perf-doodad-cull-reuse、分支codex/perf-doodad-cull-reuse，由B一人拥有上述render实现及app最小接线，根负责文档／源审／合入／测试与清理。临时材料仍tmp/perf-20261107及2GiB范围，当前r8剖析仍可用于未变调用链，不重复选题测量。
 
 同批C串行接续：prepareOrdinaryNodes与prepareOrdinaryScalars已经从clock.objects按完整ObjectID取得anchor并校验完整asset/source，之后ResolveClassicTime又查一次相同对象。两函数的times由同一个clock冻结产生，整个runtime候选内没有作者/时钟目录变更；这不是外部输入信任边界。将frozenModelTimes内“由已给anchor查询冷assets并resolveAnchor”的部分提为私有resolveAnchoredTime，原公开ResolveClassicTime仍保对象/generation/asset门并调用它；上述两个内部消费者沿现完整来源门后直接用已得anchor。保冷定义缺失错误、时间/global、cursor、F、publication及原检查顺序，不新增缓存/列/代次、不提前批算时间，也不删除跨队列身份检查。白名单仅上述三app文件；C从B合入后的主线建tmp/wt/perf-anchored-time。定向沿TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86axStaticNodePublication三父，不为纯内部消除重复查表新建测试框架。最后根在合并源补一次实际效果时钟组合和正常实图，旧分源结果保持各自来源。
+
+实施检查点：B 63cdfc0→80f9f5b，C f5c89a2→5299529；各自三父首轮通过，原件doodad-cull-cpu-r0.jsonl、anchored-time-cpu-r0.jsonl。根在5299529补TestR13EffectsIntegerClockPauseWarmAndFrozenInput一父通过（combined10-r0.jsonl），未重复R108或整包。R108真实SetView、成功及资源失败Apply、无对象地形事件、旧集合和旧packet断言到达；纯app空集合/屏外/派生原断言保持。根源审无遗留问题，均实际遥测off、无产品/CPU失败；两WT及junction已清，分支保留。尚待正式实图，不冒当前FPS改善。
 
 ## 综合性能第九批实施合同（2026-11-07）
 
