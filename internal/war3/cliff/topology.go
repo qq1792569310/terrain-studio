@@ -1345,9 +1345,14 @@ func prepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 			return nil, SchedulePatch{}, e
 		}
 	}
+	// 更新已收齐且没有阶段观察者，同页只复制一次，封口前撤销写权。
+	writer := &scheduleWriter{}
+	r.writer = writer
 	for _, v := range updates {
 		scheduleSet(&r, v)
 	}
+	writer.freeze()
+	r.writer = nil
 	r.seal(n.layout)
 	n.schedule = &r
 	n.refreshTopologyCost()
