@@ -71,7 +71,7 @@ type doodadCullSelection interface {
 	Count() int
 }
 
-// 只选择实际提交的PRE2正文；模型参数、全局步进及派生实例仍沿完整运行态推进。
+// 只冻结实际提交的PRE2正文；完整运行态仍由发布候选管理。
 func snapshotEffectsForRender(system *mdx.PRE2System, stamp mdx.PRE2ClockStamp, drawModels []render.PRE2ModelIdentity, culled doodadCullSelection) (*mdx.PRE2RenderSnapshot, error) {
 	input := mdx.PRE2SnapshotInput{Stamp: stamp}
 	if culled == nil || culled.Count() == 0 {
@@ -276,7 +276,12 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 						model.pre2VisibilityF = false
 					}
 				}
-				if e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen); e != nil {
+				if asset.PRE2 != nil && !ordinaryPRE2UpdateDue(id, &model, frozen, culled) {
+					e = candidate.DeferModelUpdate(model.key)
+				} else {
+					e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen)
+				}
+				if e != nil {
 					return e
 				}
 				if asset.PRE2 != nil {
@@ -514,6 +519,15 @@ func shoreIdentity(chunks map[uint32][]effectModel) (uint64, [3]uint64, [32]byte
 	mask.Sum(maskRoot[:0])
 	instances.Sum(instanceRoot[:0])
 	return count, families, maskRoot, instanceRoot
+}
+
+func ordinaryPRE2UpdateDue(id render.ObjectID, model *effectModel, frozen bool, culled doodadCullSelection) bool {
+	if model.first || frozen || !model.pre2VisibilityF || culled == nil || !culled.Contains(id) {
+		return true
+	}
+	const intervalMS = 250
+	phase := uint64(id.Slot%16) * intervalMS / 16
+	return (uint64(uint32(model.currentMS))+phase)/intervalMS != (uint64(uint32(model.previousMS))+phase)/intervalMS
 }
 
 func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render.ModelAsset, modelTime mdx.ClassicTime, camera mdx.ClassicCamera, paused bool) error {
