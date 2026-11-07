@@ -285,6 +285,15 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	return nil
 }
 func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) error {
+	return s.publishParams(key, input, 0, false)
+}
+
+// PublishParamsUniformDelta以seconds统一发布该模型全部发射器，不消费input.Deltas。
+func (s *PRE2System) PublishParamsUniformDelta(key PRE2ModelKey, input PRE2PublishInput, seconds float32) error {
+	return s.publishParams(key, input, seconds, true)
+}
+
+func (s *PRE2System) publishParams(key PRE2ModelKey, input PRE2PublishInput, seconds float32, uniform bool) error {
 	if s == nil {
 		return p2err("系统未构造")
 	}
@@ -292,12 +301,18 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	if m == nil || m.retired {
 		return p2err("发布模型不在实际目录")
 	}
-	if len(input.Deltas) != len(m.emitters) {
-		return p2err("发布delta数量不完整")
-	}
-	for i, v := range input.Deltas {
-		if v.SourceOrdinal != uint32(i) || !p2finite(v.Seconds) {
-			return p2err("发布delta乱序或非有限")
+	if uniform {
+		if !p2finite(seconds) {
+			return p2err("统一发布delta不是有限f32")
+		}
+	} else {
+		if len(input.Deltas) != len(m.emitters) {
+			return p2err("发布delta数量不完整")
+		}
+		for i, v := range input.Deltas {
+			if v.SourceOrdinal != uint32(i) || !p2finite(v.Seconds) {
+				return p2err("发布delta乱序或非有限")
+			}
 		}
 	}
 	if !validClassicNodeDomain(input.NodeDomain) || m.nodeDomainBound && m.nodeDomain != input.NodeDomain {
@@ -312,7 +327,11 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}
-		if e.flags&0x800 == 0 && math.Abs(float64(input.Deltas[ordinal].Seconds)) >= math.Ldexp(1, -22) {
+		delta := seconds
+		if !uniform {
+			delta = input.Deltas[ordinal].Seconds
+		}
+		if e.flags&0x800 == 0 && math.Abs(float64(delta)) >= math.Ldexp(1, -22) {
 			newActive++
 		}
 	}
@@ -344,7 +363,10 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		pivotStack := classicMatrix48(stacks.stack(m.definition.plan.groups[ordinal][0]))
 		world := p2multiply48(pivotStack, rotation)
 		center := p2sortCenter(classicMatrix48(nativeNodeMatrix(input.ModelWorld)), m.definition.emitters[ordinal].public.SourcePivot)
-		delta := input.Deltas[ordinal].Seconds
+		delta := seconds
+		if !uniform {
+			delta = input.Deltas[ordinal].Seconds
+		}
 		if err = s.publishNodeRuntime(e, world, center, delta); err != nil {
 			return err
 		}
@@ -354,7 +376,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	return nil
 }
 
-// 两条发布入口只共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
+// 参数发布和单node回调共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
 func (s *PRE2System) publishNodeRuntime(e *pre2Emitter, world ClassicMatrix48, center [3]float32, delta float32) error {
 	s.detachEmitterState(e)
 	e.world, e.sortCenter = world, center
