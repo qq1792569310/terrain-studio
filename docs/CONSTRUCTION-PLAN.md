@@ -11,8 +11,8 @@
 | 阶段 | 最近正常实图15.091 FPS、冷开11.017s、保存1.926s、稳态Private1466.43MiB、小笔画0.343s；综合优秀目标未完成。 |
 | 基线提交 | 第十七批产品848945a（含3ac6531/7b9ac5d），测试修正aba8d7f；正式及三阶段诊断a4b3c8f，前正常e40c71b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1仅mdx/pre2_runtime.go的reserveDirectory/p2copyDirectory及直接测试；本阶段不再增加地形/保存或其他产品项。 |
-| 下一步 | 目录增长合入并正式实图后，更新稳态及small/drag/rect编辑profile，再按编辑≥渲染>载入>内存排序；根评估主要CPU工作迁GPU的实际收益。41WT已清，旧基线不重跑。 |
+| 本批白名单 | 目录增长57e93d0已合入；只剩根正式实图、阶段提交和更新profile，本阶段不再增加地形/保存或其他产品项。 |
+| 下一步 | 正式combined-r17验收并提交后更新profile-r15稳态及small/drag/rect，再按编辑≥渲染>载入>内存排序，评估主要CPU工作迁GPU。42WT已清，旧基线不重跑。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
 | 最近验证 | A1四父/C三父首过；A2和根组合各一次测试夹具/计数失败，均只复验受影响父通过，分次覆盖。a4b3c8f正常HTTP编辑/历史/恢复/保存审计/新PID冷开/两次128项查询通过，三图已看；同源三阶段profile-r14首轮完成。 |
@@ -35,6 +35,8 @@
 - 五父一次：新父、TestR13PRE2ConstructorCloneHeldAndSharedCRT、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation、TestR86anPRE2WarmCloneImmutableDirectories。旧随机/槽序/冻结摘要expected保持；不跑整包/race/checkptr，不另建微基准矩阵。
 
 复用A1在tmp/wt/perf-pre2-directory-growth实施，证据pre2-directory-growth-cpu-r0.jsonl及go-env-r0.json，沿原2GiB/Go1.26.0/遥测off环境。根组合用R13时钟/暂停和R16混合两个app父，再单次正常combined-r17/build-r17；完成并提交后更新profile-r15稳态及编辑窗口。地形和保存按上文用户新路线延后决定，不给子代理调研、归档或产品验收任务，不依据热点总量直接改全包或删来源门。
+
+实施与CPU：A源0bba3f4→57e93d0，根已源审Grow只改变目录预留、暖复制独占且不带无用cap、粒子容量和原逻辑摘要未动。五父首轮通过（0.221s）；根57e93d0上R13时钟/暂停与R16混合两父首轮通过（0.511s），原件combined18-r0.jsonl及来源/status/go-env。实际Go1.26.0、遥测off；本WT/junction已清、累计42WT，只保两用户未跟踪文件。尚待正式实图，不以少分配推定编辑或FPS收益。
 
 ## 综合性能第十七批实施合同（2026-11-07）
 
