@@ -29,7 +29,6 @@ type effectModel struct {
 	currentMS, previousMS int32
 	first                 bool
 	pre2VisibilityF       bool
-	deltas                []mdx.PRE2EmitterDelta
 	definition            *mdx.PRE2Definition
 	ribbon                *mdx.RibbonModelState
 	publication           *mdx.ModelPublication
@@ -168,10 +167,6 @@ func (r *ProcessRuntime) construct(system *mdx.PRE2System, directory map[render.
 			return m, err
 		}
 		m.definition = directory[asset.RuntimeSourceKey].Definition
-		m.deltas = make([]mdx.PRE2EmitterDelta, asset.PRE2.Info().EmitterCount)
-		for n := range m.deltas {
-			m.deltas[n].SourceOrdinal = uint32(n)
-		}
 	}
 	if err := r.constructRibbon(directory, nextPrototype, &m, asset); err != nil {
 		return m, err

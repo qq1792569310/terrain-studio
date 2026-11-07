@@ -524,12 +524,7 @@ func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render
 	model.previousMS, model.first = model.currentMS, false
 	// NativeAnimationHandleRetained包含静态PRE2，不用SEQS有无省掉可信FX尾写。
 	// 本版没有外部sequence终止回调；若以后接回调，应保原中止时不覆盖缓存的分支。
-	deltas := append([]mdx.PRE2EmitterDelta(nil), model.deltas...)
-	for n := range deltas {
-		deltas[n].Seconds = delta
-	}
-	model.deltas = deltas
-	if err := system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, VisibilityPreF: model.pre2VisibilityF, NodePose: model.nodeResult}); err != nil {
+	if err := system.PublishParamsUniformDelta(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, VisibilityPreF: model.pre2VisibilityF, NodePose: model.nodeResult}, delta); err != nil {
 		return err
 	}
 	model.pre2VisibilityF = true
