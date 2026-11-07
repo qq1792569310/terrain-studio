@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+模型准备结果的确认由原Doc宿主同步完成，只按既有sample/simulation匹配更新私有bundle重试标记，不再为此进入作者/FX进程FIFO。原ctx取消、进程关闭、帧身份与最终呈现回执保持；该标记不开放后台写入，不新增异步任务或修改冻结正文。实际作者/CRT/效果发布及资源退休仍沿原所有权。
+
 地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
 
 NodePoseResult.PublishedAt(sampleSerial, posePublishSerial)只读Published与本帧两个序号，nil返回false，不触发完整Info/BodyKey；完整摘要及来源验证入口不变。宿主普通效果可复用同次成功节点候选已核的锚/实际Time，延期旧Time不得进入实际PRE2更新。工作量按冻结源目录计数，真实附件根按原槽序冻结，不持可写作者或跨帧时钟缓存。

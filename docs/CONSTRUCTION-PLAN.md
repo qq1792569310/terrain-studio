@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第三十批：编辑资格复用已读Before/After湿角，干阶段跳过无消费者的岸浪选择。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bf6bc68／perf-shore-policy-r29，后续独立槽。 |
-| 阶段 | 第三十批正常实图与r27已收口：正常29.006 FPS，岸浪资格0.11→0.03CPU秒、拖动Stamp128→93ms；宿主长帧仍大，综合优秀未完成。 |
-| 基线提交 | 产品f880073；正常bf6bc68、profile源9819419。 |
+| 轮次 | 第三十一批：模型准备结果由原宿主直接确认，解除呈现前无计算的作者FIFO等待。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；上一正式bf6bc68，本批build-r30独立槽。 |
+| 阶段 | 第三十批已收口；wait-profile-r1定位结果回写最长185ms，第三十一批合同已审定、待实施。综合优秀未完成。 |
+| 基线提交 | 产品f880073；正常bf6bc68、profile源9819419、窄诊断08eebc7。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：sceneimport/terrain_policy.go、topology_policy.go、新shore_policy_gate_test.go。根文档/集中组合/实图；editdoc、纯核、app/render/FW/libs不改。 |
-| 下一步 | 根一次窄profile补三个未计时FIFO入口，只drag/rect各一窗定位长Tick；未授权新产品并发改动。57WT已清。 |
+| 本批白名单 | C复用pre2_preview_app：app/ribbon_runtime.go及新model_frame_result_owner_test.go。根文档/集中组合/实图；不改ProcessRuntime.run、其它入口、render/纯核/FW/libs。 |
+| 下一步 | C独立WT实现并定向CPU/race；根源审与两项组合，再build-r30/combined-r30，提交后更新23阶段profile-r28。57WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r27 drag Tick194.80ms而prepareModelFrame最大62.31；rect prepareModelFrame最大186.10ms而发布56.32/renderer7.68。beginHostRound/modelFrameResult/weatherHostRound小事件仍排队，需新计时证明等待位置。 |
-| 最近验证 | C四父/根一父、combined-r29、profile-r27首过；原正常FPS与诊断分列。无新race/全套或旧追加组重跑。 |
+| 待证假设 | modelFrameResult同宿主只写bundle.pending，不消费CRT/模拟；解除等待能否缩短编辑呈现尾、等待是否迁至下一轮时钟/发布，须正常实图和新profile判定。 |
+| 最近验证 | wait-profile-r0为标签顺序工具失败，0命令；同EXE修入口后r1拖动/矩形7命令及23阶段通过。未改产品或重跑旧收益。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,20 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十一批宿主结果确认合同（2026-11-07）
+
+第三十批之后的窄诊断使用08eebc7源码、23阶段/27替换EXE。r0沿用四窗标签而只发送drag请求，探针顺序等待steady导致握手超时；已打开原图但0编辑命令，失败驱动和result/console保留。仅将窄驱动标签改为drag,rect，复用同EXE的新r1成功7命令。drag的Tick/prepareModelFrame最大116.43/114.03ms，其中modelFrameResult最大86.46、总90.70ms；rect最大224.39/222.81ms，其中回写最大185.16、总447.64ms。beginHostRound仅drag一次5.16ms、rect为计时分辨率内0，weatherHostRound两窗为0；CPU采样及inclusive端点不作独立GPU时间。原件wait-profile-{r0,r1}.console.log、profile/xfsj-wait-profile-{r0,r1}、profile-overlay-waits-r0及wait-profile-r0-driver.py，正常FPS仍沿combined-r29，不以窄诊断更新正常指标。
+
+根已核实际生产读写：lastBundle只在effect_frame.publishEffectsForScope和scalar_runtime.reframeEffects同宿主准备中替换，pending仅由ribbon_runtime.modelFrameResult写、发布重试门读。两个回写生产调用均在同次Controller.prepareModelFrame，位于DNC/renderer准备之后；普通作者worker只改Document，profile/weather后台描述不读写bundle正文，安装/维护/暖恢复仍由宿主事件顺序接纳。该确认不消费CRT、时钟、PRE2、作者或GPU资源，无需为单个宿主私有重试标记取得进程模拟owner。其余实际模拟与作者FIFO保持。
+
+- C复用pre2_preview_app，在新tmp/wt/perf-model-frame-result-owner实施；仅app/ribbon_runtime.go及新model_frame_result_owner_test.go。保留现私有方法签名以维持调用者与诊断口径，移除modelFrameResult的r.run排队，直接在原宿主确认同SampleSerial/SimulationRevision的bundle.pending。注释明确lastBundle/pending属于该Doc宿主，不能从后台调用；不改bundle来源匹配、正文、clock或旧快照。
+- 保原非nil runtime时的ctx取消与closed错误检查、原错误文本；nil ctx仍有效，nil runtime沿原直接执行含义。该操作不再取得FIFO票，票耗尽限制不适用于它；不新建锁/atomic字段/回调队列/goroutine，不挪动其它r.run入口，不异步确认。关闭、Doc/Revision/generation/lease及实际呈现回执仍走原生命周期路径。
+- 新精简测试用实际已发布bundle，通道控制另一个真实r.run事件占用FIFO，确认成功/失败回写能在释放事件前结束，旧sample/simulation不能覆盖当前重试状态；沿原ctx取消/关闭门保持正文与pending，nil ctx可用。测试不依赖耗时阈值判收益，超时只防死等，退出前释放并等待后台事件。复用原场景，不造假renderer或新测试框架。
+- C一次CPU三父：新TestModelFrameResultOwnerAcknowledgement、TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle、TestR86nScopePendingDefersFrozenFrame；一次race仅新父，检查跨原FIFO与宿主标记的实际并发。根组合两父TestR3ControllerFrameGoalsBindSimulationAndFreshSample、TestControllerFrameErrorNeedsCurrentSuccessfulReceipt。无全套或旧追加拖动组。
+- 根build-r30/combined-r30沿原正常实图、编辑/历史/恢复/保存冷开及三机位；提交正常结果后profile-r28沿原四窗并保留新增三个计时入口。重点比较编辑呈现尾与Tick，不能只凭回写耗时归零宣称解决交互长帧，若等待迁到其它入口应如实记录并重新排序下一热点。
+
+本批针对已测CPU同步等待，移到GPU不会消除这个队列；GPU粒子驻留/quad仍保下一计算路径候选，不据此否定GPU方案。tmp额度2GiB，Go1.26.0/遥测off及固定FW临时modfile保持；新WT不动占位/链接，根合并后清理。旧拒绝目标/config/原图/用户文件/正式证据保留，不push/tag。
 
 ## 第三十批岸浪资格湿角复用合同（2026-11-07）
 
