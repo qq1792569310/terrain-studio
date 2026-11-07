@@ -6,16 +6,28 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十二批三路已合入，定向/混合CPU及正常实图通过，继续整体优化。 |
+| 轮次 | 综合性能第十三批：PRE2固定发射器身份与可变小头分离、模型身份索引共享；第十二批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f2404a2／perf-hint-author-r11。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.102 FPS、冷开10.215s、保存1.803s、稳态Private1500.37MiB、小笔画0.394s；综合优秀目标未完成。 |
 | 基线提交 | 第十二批产品b9ce7be（含f3f9ed0、178dd67），正式f2404a2；上批a2d2b81保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、必要私有hint候选文件和直接测试；C：app/scalar_runtime.go、node_runtime.go及事件/灯对固定数据的机械读取适配、直接私有测试；独立C岸线任务仅app/effect_frame.go中的shoreIdentity与shore_game_r32_test.go。不改HTTP、shader、保存或原数值。 |
-| 下一步 | 本批三WT/junction已清，累计29WT。根已沿既有r11的未变PRE2 WarmClone定位固定身份头/模型map复制，继续确认共享边界后下一批实施，不重复剖析或旧基线。 |
+| 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配。不改app、HTTP、shader、保存、随机或数值。 |
+| 下一步 | 独立WT实施下列PRE2布局合同；根源审、集中混合消费与正常同图验收，合入后及时清理。此前29WT已清，不重复r11剖析或旧基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批FPS约提高3.9%、两类Private降低，但加载/保存略慢、小笔画较慢；不从单次波动判单模块有效/无效。PRE2固定身份与候选头分离仍有减复制空间，不能以采样分配直接推FPS或常驻内存。 |
+| 待证假设 | r11的未变WarmClone中emitterHeads942.18MiB、model map222.62MiB、modelHeads208.21MiB。只复制可变字段并共享未变模型索引可减流量；实际FPS/内存/编辑收益待测，不从单次波动判模块无效。 |
 | 最近验证 | A六父、普通作者头C六父、岸线C一父及根混合两父首轮通过；f2404a2正式HTTP编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时。 |
+
+## 综合性能第十三批实施合同（2026-11-07）
+
+根沿既有profile-pre2-warm-r11.txt核当前未变源码：WarmClone逐次重建model map并复制完整发射器头。pre2Emitter的id/definition/ordinal/model/prototype只有newEmitter构造写入，nodeDomain/visibilityDomain、flags、stateShared才是可变小头；模型只在CloneInstance插入及dropReleasedModels真实释放时删除。构造、发布、全局步与退休随机顺序由原emitters目录及held/active/retired控制，不依赖models map遍历顺序。
+
+- A将五项固定发射器字段放入每发射器不可变身份头，newEmitter完整构造后只读共享；WarmClone仍独占复制可变小头，状态正文和粒子池保持既有首写分离。nodeDomain/visibilityDomain不可误移到固定头，不加热nil防御、旧根回链或对象池。原随机抽词、ID递增和加入目录时机保持。
+- PRE2 models使用冻结完整PRE2ModelKey→槽索引及独立的模型指针列。每次WarmClone复制可写pre2Model头和指针列，共享索引；仅真实插入/删除才分离索引与反向key列。可复用现emitterIndex的局部共享位方式，必须覆盖BeginStep带budget的临时系统浅拷贝。查不到仍返回nil，完整Doc/实例/代次作为key，不压缩来源门。
+- 插入追加新指针，删除可将最后一项指针换槽并同步两向索引、清尾；不得挪动仍被本次调用借用的pre2Model正文。dropReleasedModels按实际退休且零引用删除，换槽后继续处理该槽，不能漏模型或提前退休。模型目录物理顺序不进入Snapshot或随机流，完整/render摘要仍按原EmitterID顺序；原型、发射器身份目录、held/active/retired与粒子池均不另改布局。
+- 只改私有表示和直接调用；SnapshotForRenderModels及完整Snapshot的来源、同代选择、旧快照冻结、发布F/域绑定/失败语义不变。引用model map的私有测试可机械改为getter，不削弱数值、错误、随机和旧根断言；引用新身份头须注明源码来源，不在测试中改写共享头。
+- 定向CPU六父：TestR13PRE2ConstructorCloneHeldAndSharedCRT、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR86anPRE2WarmCloneImmutableDirectories，以及精简的新TestPRE2ModelIndexSharedMutation。新父覆盖共享索引、候选和源/兄弟首次插删各自分离、换槽与反向键一致、完整身份区分；旧父补固定身份共享但域/flags独立、旧冻结根不变。其它测试仅编译适配，不跑整包/race。
+
+独立tmp/wt/perf-pre2-model-heads由新A具体实施，证据pre2-heads-cpu-r0.jsonl及pre2-heads-go-env-r0.json，继续tmp/perf-20261107和2GiB范围。根串行合入后以R13 FIFO和R16混合发布两父作app消费组合，再一次正常同图；不为该私有布局重跑原机调研或旧性能基线。
 
 ## 综合性能第十二批实施合同（2026-11-07）
 

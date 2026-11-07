@@ -34,6 +34,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 岸线mask/instance摘要可按每模型局部固定108字节缓冲批量写入：共同前24字节仍为chunk、CellX、CellY、Mask、Family、Rotation位型六个LE32；实例尾为ID/Generation两LE64、asset key/source各32原字节及sequence的LE32。两个原域、chunk升序与块内顺序不变，不缓存或省略实际目录。
 
+第十三批PRE2发射器固定id/definition/ordinal/model/prototype可共用不可变身份头，域绑定/flags/共享位和状态正文保原独占/COW边界。模型完整身份索引仅随真实插删分离，每候选仍复制可写模型头；物理槽可变但完整key、EmitterID摘要顺序、随机、发布与真实退休时机保持。删除换槽只移动指针，不挪正文；旧根和兄弟候选均不能被索引或头写入污染。
+
 
 
 
