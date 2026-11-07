@@ -194,11 +194,16 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 		maximum := r31AppearanceNumber(0x7f7fffff)
 		alpha := "Alpha 2 { Linear,GlobalSeqId 0,0:" + maximum + ",700:" + maximum + ",}"
 		d, _ := r34ScalarCompile(t, r34ScalarSource(`Sequences 1 { Anim "Stand" { Interval {0,701}, } }`, "GlobalSequences 1 { Duration 1000, }", alpha, alpha), ClassicBinaryMDX)
-		_, result, sample := r34ScalarPrepare(t, d, nil, ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0, GlobalElapsedMS: 900}, Opacity: 255})
+		in := ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0, GlobalElapsedMS: 900}, Opacity: 255}
+		state, result, sample := r34ScalarPrepare(t, d, nil, in)
 		g, a, _ := result.Geoset(0)
 		l, v, _ := result.Layer(0)
 		if !math.IsNaN(float64(math.Float32frombits(g))) || !math.IsNaN(float64(math.Float32frombits(l))) || a != 0 || v != 0 || !math.IsNaN(float64(sample.Geosets[0].RawAlpha)) {
 			t.Fatal("有限键的中间NaN被拒绝、夹成常数或byte错误", g, a, l, v)
+		}
+		unchanged, repeated, _ := r34ScalarPrepare(t, d, state, in)
+		if unchanged != state || repeated == result || repeated.Info().BodyKey != result.Info().BodyKey {
+			t.Fatal("相同NaN位型仍应共享冻结状态并新建结果头")
 		}
 		// 这里只证unordered/负零和实际位提取；不固定原机NaN符号/payload全域。
 		z, _ := r34ScalarCompile(t, r34ScalarSource("", "", "Alpha 1 { DontInterp,0:-0,}", "Alpha 1 { DontInterp,0:-0,}"), ClassicTextMDL)
@@ -206,6 +211,51 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 		r34ScalarValues(t, result, 0x80000000, 0, 0x80000000, 0)
 		if math.Float32bits(classicScalarClamp(float32(math.Inf(1)))) != 0x3f800000 || math.Float32bits(classicScalarClamp(float32(math.Inf(-1)))) != 0 {
 			t.Fatal("ordered边界不同")
+		}
+	})
+	t.Run("unchanged_state_and_opacity_only_headers", func(t *testing.T) {
+		source := strings.Replace(string(r34ScalarSource("", "", "static Alpha 0,", "static Alpha 1,")), `Bone "root" {`, `Bone "root" { Translation 2 { Linear, 0:{0,0,0}, 1000:{1,0,0}, }`, 1)
+		d, _ := r34ScalarCompile(t, []byte(source), ClassicBinaryMDX)
+		if d.StaticPose() {
+			t.Fatal("合法动态节点未进入非静态定义分支")
+		}
+		cold, err := d.NewScalarState()
+		if err != nil || cold.bodyKey != classicScalarBodyKey(cold) {
+			t.Fatal("冷状态未在完整填值后保存正文摘要", err)
+		}
+		in := ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0}, Opacity: 255}
+		first, result, _ := r34ScalarPrepare(t, d, cold, in)
+		in.Time.FrameMS, in.PreF = 250, true
+		next, current, _ := r34ScalarPrepare(t, d, first, in)
+		if first != cold || next != first || result == current || current.state != next || current.Info().Time != in.Time || !current.Info().PreF || result.Info().Time.FrameMS != 0 || result.Info().PreF || current.Info().BodyKey != cold.bodyKey {
+			t.Fatal("未变标量没有共享状态，或本次时间/F头覆盖旧结果")
+		}
+		if allocs := testing.AllocsPerRun(10, func() {
+			s, r, e := d.PrepareScalar(next, in)
+			if e != nil || s != next || r.state != next {
+				t.Fatal("未变分支未到达状态共享", e)
+			}
+		}); allocs != 1 {
+			t.Fatal("未变分支应只分配本次结果头", allocs)
+		}
+		in.Opacity = 127
+		opaque, changed, _ := r34ScalarPrepare(t, d, next, in)
+		r34ScalarValues(t, changed, 0, 0, 0x3f800000, 255)
+		if opaque == next || opaque.opacity != 127 || next.opacity != 255 || &opaque.geos[0] != &next.geos[0] || &opaque.layers[0] != &next.layers[0] || opaque.bodyKey != next.bodyKey || changed.Info().BodyKey != current.Info().BodyKey || changed.Info().Opacity != 127 {
+			t.Fatal("仅opacity变化必须分离状态头并共享未变列及正文摘要")
+		}
+	})
+	t.Run("raw_zero_sign_changes_body", func(t *testing.T) {
+		alpha := "Alpha 2 { DontInterp,GlobalSeqId 0,0:0,500:-0,}"
+		d, _ := r34ScalarCompile(t, r34ScalarSource("", "GlobalSequences 1 { Duration 1000, }", alpha, alpha), ClassicTextMDL)
+		in := ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0}, Opacity: 255}
+		positive, before, _ := r34ScalarPrepare(t, d, nil, in)
+		in.Time.GlobalElapsedMS = 500
+		negative, after, _ := r34ScalarPrepare(t, d, positive, in)
+		r34ScalarValues(t, before, 0, 0, 0, 0)
+		r34ScalarValues(t, after, 0x80000000, 0, 0x80000000, 0)
+		if positive == negative || positive.geos[0].left != negative.geos[0].left || positive.layers[0].left != negative.layers[0].left || &positive.geos[0] == &negative.geos[0] || &positive.layers[0] == &negative.layers[0] || before.Info().BodyKey == after.Info().BodyKey || positive.bodyKey != classicScalarBodyKey(positive) || negative.bodyKey != classicScalarBodyKey(negative) {
+			t.Fatal("正负零位型变化丢失，或旧根/摘要被覆盖")
 		}
 	})
 	t.Run("carry_opacity_and_private_instances", func(t *testing.T) {
@@ -217,7 +267,7 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 		r34ScalarValues(t, result, 0x3f000000, 63, 0x3f800000, 255)
 		_, other, _ := r34ScalarPrepare(t, d, cold, ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0}, Opacity: 255, PreF: true})
 		r34ScalarValues(t, other, 0x3f800000, 255, 0x3f800000, 255)
-		if first.geos[0].alpha != 127 || cold.geos[0].raw != 1 || next == first || &next.geos[0] == &first.geos[0] {
+		if first.geos[0].alpha != 127 || cold.geos[0].raw != 1 || next == first || &next.geos[0] == &first.geos[0] || &next.layers[0] != &first.layers[0] || next.bodyKey == first.bodyKey || next.bodyKey != result.Info().BodyKey {
 			t.Fatal("实例/候选carry互写")
 		}
 		bad := ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 999}, Opacity: 0}
@@ -265,9 +315,15 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 		if err != nil || !newPub.scalarPreF {
 			t.Fatal("新pose未捕获前F", err)
 		}
-		_, sameBody, _ := r34ScalarPrepare(t, d, scalar, ClassicScalarPrepareInput{Time: newPub.ClassicInput(255).Time, Opacity: 255, Publication: newPub})
-		if result.Info().BodyKey != sameBody.Info().BodyKey || result.Info().PoseKey == sameBody.Info().PoseKey {
+		sameState, sameBody, _ := r34ScalarPrepare(t, d, scalar, ClassicScalarPrepareInput{Time: newPub.ClassicInput(255).Time, Opacity: 255, Publication: newPub})
+		if sameState != scalar || sameBody == result || result.Info().PreF || !sameBody.Info().PreF || !sameBody.Info().HasPublication || result.Info().BodyKey != sameBody.Info().BodyKey || result.Info().PoseKey == sameBody.Info().PoseKey {
 			t.Fatal("同输出证明与逻辑pose身份混淆")
+		}
+		badTime := newPub.ClassicInput(255).Time
+		badTime.FrameMS++
+		frozenKey, frozenGeo, frozenLayer := scalar.bodyKey, scalar.geos[0], scalar.layers[0]
+		if n, r, e := d.PrepareScalar(scalar, ClassicScalarPrepareInput{Time: badTime, Opacity: 0, Publication: newPub}); e == nil || n != nil || r != nil || scalar.bodyKey != frozenKey || scalar.geos[0] != frozenGeo || scalar.layers[0] != frozenLayer {
+			t.Fatal("publication时间门失败仍改变冻结状态", e)
 		}
 		bad := newPub.ClassicInput(255)
 		bad.Scalar = result
@@ -328,7 +384,8 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 			}
 			return nil
 		}
-		if err = VisitClassicScalarAllocations([]ClassicScalarBudgetRoot{{State: before}, {State: next, Result: result}, {Result: result}}, visitor); err != nil || retained != 2*q.StateBytes+q.ResultBytes {
+		// 此合法静态源的全部标量未变，State头与两列都复用，只计一份真实状态和结果。
+		if err = VisitClassicScalarAllocations([]ClassicScalarBudgetRoot{{State: before}, {State: next, Result: result}, {Result: result}}, visitor); err != nil || before != next || retained != q.StateBytes+q.ResultBytes {
 			t.Fatal("共享next/root去重后持有量不符", retained, err)
 		}
 		fresh, err := CompileClassicGameScalar(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8})

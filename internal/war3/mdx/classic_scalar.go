@@ -12,6 +12,7 @@ import (
 // 状态是宿主逻辑实例的不可变正文，不持时钟、F、Definition或以前的状态。
 type ClassicScalarState struct {
 	definition ClassicDefinitionKey
+	bodyKey    [32]byte
 	opacity    uint8
 	geos       []classicScalarGeo
 	layers     []classicScalarLayer
@@ -118,6 +119,7 @@ func (d *ClassicDefinition) NewScalarState() (*ClassicScalarState, error) {
 			s.layers[l.ID] = classicScalarLayer{raw: l.StaticAlpha, left: math.MaxUint32, visibility: classicPackMaterialUnit(l.StaticAlpha, true)}
 		}
 	}
+	s.bodyKey = classicScalarBodyKey(s)
 	return s, nil
 }
 
@@ -140,12 +142,17 @@ func (d *ClassicDefinition) PrepareScalar(before *ClassicScalarState, in Classic
 		preF = p.scalarPreF
 		pose = classicScalarPoseKey(p)
 	}
-	next := &ClassicScalarState{definition: d.info.Key, opacity: in.Opacity, geos: make([]classicScalarGeo, len(before.geos)), layers: make([]classicScalarLayer, len(before.layers))}
-	copy(next.geos, before.geos)
-	copy(next.layers, before.layers)
+	next := before
+	if in.Opacity != before.opacity {
+		state := *before
+		state.opacity = in.Opacity
+		next = &state
+	}
+	var geosChanged, layersChanged, bodyChanged bool
 	opacity := float32(float32(in.Opacity) / float32(255))
 	for i, g := range d.geos {
-		value := next.geos[i]
+		previous := before.geos[i]
+		value := previous
 		// 原外部alpha setter先按旧raw重包；没有轨道写入也须保本次opacity。
 		if in.Opacity != before.opacity {
 			value.alpha = classicPackMaterialAlpha(value.raw, opacity, true)
@@ -158,10 +165,24 @@ func (d *ClassicDefinition) PrepareScalar(before *ClassicScalarState, in Classic
 			value.raw = classicScalarClamp(raw)
 			value.alpha = classicPackMaterialAlpha(value.raw, opacity, true)
 		}
-		next.geos[i] = value
+		visibleChanged := math.Float32bits(value.raw) != math.Float32bits(previous.raw) || value.alpha != previous.alpha
+		if visibleChanged || value.left != previous.left {
+			if next == before {
+				state := *before
+				next = &state
+			}
+			if !geosChanged {
+				next.geos = make([]classicScalarGeo, len(before.geos))
+				copy(next.geos, before.geos)
+				geosChanged = true
+			}
+			next.geos[i] = value
+			bodyChanged = bodyChanged || visibleChanged
+		}
 	}
 	for i, layer := range d.layers {
-		value := next.layers[i]
+		previous := before.layers[i]
+		value := previous
 		time := in.Time
 		if in.Publication != nil {
 			time = ribTrackTime(layer.alpha, time, in.Publication.globals)
@@ -171,10 +192,26 @@ func (d *ClassicDefinition) PrepareScalar(before *ClassicScalarState, in Classic
 			raw = classicScalarClamp(raw)
 			value.raw, value.visibility = raw, classicPackMaterialUnit(raw, true)
 		}
-		next.layers[i] = value
+		visibleChanged := math.Float32bits(value.raw) != math.Float32bits(previous.raw) || value.visibility != previous.visibility
+		if visibleChanged || value.left != previous.left {
+			if next == before {
+				state := *before
+				next = &state
+			}
+			if !layersChanged {
+				next.layers = make([]classicScalarLayer, len(before.layers))
+				copy(next.layers, before.layers)
+				layersChanged = true
+			}
+			next.layers[i] = value
+			bodyChanged = bodyChanged || visibleChanged
+		}
+	}
+	if bodyChanged {
+		next.bodyKey = classicScalarBodyKey(next)
 	}
 	r := &ClassicScalarResult{state: next, info: ClassicScalarResultInfo{DefinitionKey: d.info.Key, PoseKey: pose, Time: in.Time, Domain: ClassicScalarGame, Opacity: in.Opacity, PreF: preF, HasPublication: in.Publication != nil}}
-	r.info.BodyKey = classicScalarBodyKey(next)
+	r.info.BodyKey = next.bodyKey
 	return next, r, nil
 }
 
@@ -281,7 +318,7 @@ func classicScalarBodyKey(s *ClassicScalarState) [32]byte {
 		h.Write([]byte{v.visibility})
 	}
 	var key [32]byte
-	copy(key[:], h.Sum(nil))
+	h.Sum(key[:0])
 	return key
 }
 
@@ -305,7 +342,7 @@ func classicScalarPoseKey(p *ModelPublication) [32]byte {
 		h.Write([]byte{0})
 	}
 	var key [32]byte
-	copy(key[:], h.Sum(nil))
+	h.Sum(key[:0])
 	return key
 }
 

@@ -62,11 +62,27 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 		seq := `Sequences 2 { Anim "Stand" { Interval {0,2000}, } Anim "One" { Interval {3000,4000}, } }`
 		layer := `Alpha 4 { DontInterp,0:0.04,1000:0.02,0:0.015625,3000:0.25, }`
 		one, _ := r34ScalarCompile(t, r34ScalarSource(seq, "", "static Alpha 1,", layer), ClassicTextMDL)
-		before, _ := r36CursorHistory(t, one)
+		before, previous := r36CursorHistory(t, one)
 		next, noWrite, _ := r36CursorPrepare(t, one, before, 1, 3000, true)
 		r34ScalarValues(t, noWrite, 0x3f800000, 255, 0x3c800000, 3)
-		if next.layers[0].left != 3 || before.layers[0].left != 2 {
+		if next.layers[0].left != 3 || before.layers[0].left != 2 || next == before || &next.layers[0] == &before.layers[0] || &next.geos[0] != &before.geos[0] || next.bodyKey != before.bodyKey || noWrite.Info().BodyKey != previous.Info().BodyKey {
 			t.Fatal("F1单键no-write误丢定位更新或覆盖before")
+		}
+		q, err := one.QuoteScalar()
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[any]bool{}
+		var retained uint64
+		// 此源只分离层列，两个状态的GEOS仍是同一真实分配，必须在原并集账中扣重。
+		if err = VisitClassicScalarAllocations([]ClassicScalarBudgetRoot{{State: before, Result: previous}, {State: next, Result: noWrite}}, func(id any, n uint64) error {
+			if !seen[id] {
+				seen[id] = true
+				retained += n
+			}
+			return nil
+		}); err != nil || retained != 2*q.StateBytes+2*q.ResultBytes-uint64(unsafe.Sizeof(classicScalarGeo{})) {
+			t.Fatal("单列分离的真实共享分配并集不符", retained, err)
 		}
 		_, written, _ := r36CursorPrepare(t, one, next, 1, 3000, false)
 		r34ScalarValues(t, written, 0x3f800000, 255, 0x3e800000, 63)
@@ -78,8 +94,12 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 		cold, _ := d.NewScalarState()
 		one, result, _ := r36CursorPrepare(t, d, cold, 0, 0, true)
 		r34ScalarValues(t, result, 0x3f800000, 255, 0x3f800000, 255)
-		if one.geos[0].left != 0 || one.layers[0].left != 0 {
+		if one.geos[0].left != 0 || one.layers[0].left != 0 || one == cold || &one.geos[0] == &cold.geos[0] || &one.layers[0] == &cold.layers[0] || one.bodyKey != cold.bodyKey {
 			t.Fatal("F1单键必须先接纳first hint")
+		}
+		repeated, current, _ := r36CursorPrepare(t, d, one, 0, 1, true)
+		if repeated != one || current == result || current.Info().Time.FrameMS != 1 || result.Info().Time.FrameMS != 0 || current.Info().BodyKey != result.Info().BodyKey {
+			t.Fatal("已建立的相同hint仍应共享状态并保本次结果头")
 		}
 		one, result, _ = r36CursorPrepare(t, d, one, 0, 0, false)
 		r34ScalarValues(t, result, 0x3e800000, 63, 0x3e800000, 63)
@@ -185,7 +205,8 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 	t.Run("immutable_quotes_and_linear_work", func(t *testing.T) {
 		d, raw := r34ScalarCompile(t, r34ScalarSource(r36CursorSequences, "", r36CursorGeo, r36CursorLayer), ClassicBinaryMDX)
 		q, err := d.QuoteScalar()
-		if err != nil || unsafe.Sizeof(classicScalarGeo{}) != 12 || unsafe.Sizeof(classicScalarLayer{}) != 12 || unsafe.Offsetof(classicScalarGeo{}.left) != 4 || unsafe.Offsetof(classicScalarGeo{}.alpha) != 8 || unsafe.Offsetof(classicScalarLayer{}.visibility) != 8 || unsafe.Sizeof(ClassicScalarState{}) != 88 || q.StateBytes != 112 || q.ResultBytes != 120 || q.WorkStepsUpper != 432 {
+		// 来源为本包实际amd64私有布局：原88字节头增加32字节BodyKey，两个12字节列及Result不变。
+		if err != nil || unsafe.Sizeof(classicScalarGeo{}) != 12 || unsafe.Sizeof(classicScalarLayer{}) != 12 || unsafe.Offsetof(classicScalarGeo{}.left) != 4 || unsafe.Offsetof(classicScalarGeo{}.alpha) != 8 || unsafe.Offsetof(classicScalarLayer{}.visibility) != 8 || unsafe.Sizeof(ClassicScalarState{}) != 120 || q.StateBytes != 144 || q.ResultBytes != 120 || q.WorkStepsUpper != 432 {
 			t.Fatal("真实布局/逐绑定工作报价不符", q, err)
 		}
 		before, _ := d.NewScalarState()
@@ -201,11 +222,12 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 				retained += n
 			}
 			return nil
-		}); err != nil || retained != 344 {
+		}); err != nil || retained != 408 {
 			t.Fatal("真实cursor正文未被Visitor计入或共享next重复记账", retained, err)
 		}
 		frozen := append([]classicScalarGeo(nil), next.geos...)
-		if n, r, e := d.PrepareScalar(next, ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 99}, Opacity: 0}); e == nil || n != nil || r != nil || !reflect.DeepEqual(next.geos, frozen) {
+		frozenLayers, frozenKey, frozenInfo := append([]classicScalarLayer(nil), next.layers...), next.bodyKey, result.Info()
+		if n, r, e := d.PrepareScalar(next, ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 99}, Opacity: 0}); e == nil || n != nil || r != nil || !reflect.DeepEqual(next.geos, frozen) || !reflect.DeepEqual(next.layers, frozenLayers) || next.bodyKey != frozenKey || result.Info() != frozenInfo {
 			t.Fatal("失败候选改了已接纳hint", e)
 		}
 		fresh, e := CompileClassicGameScalar(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8})
