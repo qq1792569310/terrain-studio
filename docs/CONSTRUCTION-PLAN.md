@@ -6,16 +6,27 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第九批已验：冷纹理地图正文借用补线、节点摘要批量写入、标量状态按实际变化分离。 |
+| 轮次 | 综合性能第十批：普通DOO声明盒剔除结果按真实场景/View复用；第九批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式6046425／perf-state-share-r8。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.309 FPS、冷开10.879s、保存1.883s、稳态Private1497MiB、小笔画0.482s；综合优秀目标未完成。 |
 | 基线提交 | 第九批产品2ed008a（含8829e67、daac25e），正式实图6046425；上批对照c3c8d46保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：sceneimport/cliff_textures.go、special_resources.go及既有直接测试；A1：mdx/node_pose.go、node_pose_sample.go及直接摘要测试；A2：mdx/classic_scalar.go及R34/R36直接测试。不改公开HTTP字段、FW或保存算法。 |
-| 下一步 | 从既有r8剖析继续核普通可见性重复遍历和clock对象查询，确认下一批完整范围后派工。三新WT已清，本目标共22个，不重复正常基线或同一剖析。 |
+| 本批白名单 | B：render/doodad_visibility.go、renderer.go及R108直接测试；同WT包含app/effect_frame.go、scalar_runtime.go、effects_integration_test.go的只读接口接线。只改剔除结果所有权与复用，不改算法、HTTP、FW或保存。 |
+| 下一步 | 根已核声明盒依赖与正常/调度Apply共同的对象成功提交入口，按下列合同派B施工。第九批三WT已清，本目标共22个，不重复剖析。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 第九批冷开少1.030s、CPU每帧少4.96ms、编辑后峰值少92.09MiB；FPS接近，稳态Private及小笔画增加，不作单点归因。普通声明盒仅依赖scene对象/资源和View，是否能复用须核实际变更入口。 |
+| 待证假设 | r8中doodadCulled累计1.56CPU秒并分配约183MiB；每帧app预选和renderer收集重复计算，同scene对象与View未变时可复用冻结集合。整体收益仍待组合实图。 |
 | 最近验证 | 第九批三路定向CPU及根2ed008a五父组合通过；6046425正常实图编辑／历史／恢复／保存审计／新PID冷开通过，返回及冷开各128项标量查询通过，三图已看。未跑整包/race或独立GPU时间。 |
+
+## 综合性能第十批实施合同（2026-11-07）
+
+根复核doodad_visibility.go:91–109：声明盒只读Object的ShadowOnly／DoodadVisibility、World平移、EffectiveScale和已冻结源RootExtent；无动画、节点、FX或地形依赖。app/playback.go:396的提前PRE2投影与model_sample.go:184在同owner再次计算。普通对象实际变更只经sceneData.publishObjectEvents；renderer.go:763和terrain_schedule.go:551均在全部候选成功后调用。其它对象目录构造只在冷Open／恢复尚未发布scene期间，modelSources新增不改既有完整来源。SetView成功接纳新Revision且禁止同Revision不同正文，因此可以只复用真正相同输入，不需要逐帧遍历比对。
+
+- B在sceneData保一份当前剔除结果，带计算时View.Revision。首次或相机revision变化时沿原算法构造新冻结集合；无被剔对象也记住已计算结果，不能每帧重扫空集。对象成功publishObjectEvents只在非空事件时清此引用；无对象变化的地形维护无需失效。失败Apply不改缓存，新Open／恢复scene从空开始；不增加独立代次、全场景签名或每帧完整性核验。
+- 当前返回map为独立副本合同，改为renderer拥有的只读集合（例如DoodadCullSelection），只提供Contains(ObjectID)与Count()，零／nil为空，不导出可写map/切片。旧调用者持有旧集合后，View／对象变化只能发布新集合，旧集合不改，不反持scene／GPU根。renderer内部可读同一私有map，不接受app传回的剔除资格，算法、原场景序、digest字流、普通GEOS/PRE2/RIBB及派生/灯/事件边界保持。
+- app只以窄的Contains/Count读接口消费，nil沿原无剔除语义；snapshotEffectsForRender在Count为0仍走完整快照，否则按原drawModels（可为空）显式投影。publishEffectsForScope与reframeEffects只机械适配类型和查询，不改运行态、时间、随机、失败重送或恢复。既有纯app测试可用本地map读适配器，不为夹具导出任意标记构造器。
+- B沿TestR108RendererDoodadDeclaredVisibility父补同输入复用、空集复用、真实SetView及对象成功事件后新集合、失败保旧集合、旧集合和旧packet不变的必要断言；使用真实Apply/既有候选接口，不私下改对象字段后期待自动发现。app沿TestPRE2RenderScopeKeepsOffscreenRuntime及TestPRE2RenderScopeKeepsDerivedShore两父机械适配并保实际屏外运行、空投影、返回及旧冻结体断言。仅这三父首轮，不跑整包或GPU矩阵；根之后做正式实图镜头往返及现编辑保存流程。
+
+WT tmp/wt/perf-doodad-cull-reuse、分支codex/perf-doodad-cull-reuse，由B一人拥有上述render实现及app最小接线，根负责文档／源审／合入／测试与清理。临时材料仍tmp/perf-20261107及2GiB范围，当前r8剖析仍可用于未变调用链，不重复选题测量。
 
 ## 综合性能第九批实施合同（2026-11-07）
 

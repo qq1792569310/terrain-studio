@@ -26,6 +26,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第九批标量求值保原顺序，状态及geos／layers只在实际值或hint变化时分离；无变化可共享旧冻结状态，每次仍发布当前Time／PreF／Publication结果头。输出BodyKey随状态缓存，仅输出raw位型或packed变化才重算，单独opacity／hint变化不改其原字流。节点输入／矩阵摘要采用局部缓冲批量写入，SHA-256与原小端字流不变。固定池非ground纹理的客户端scratch分支也沿现具体Doc只读纹理入口，地图正文不能用作scratch；未知读者保持原独占读取。
 
+第十批普通DOO剔除选择由独立可写map改为仅Contains/Count的冻结只读集合，同scene对象目录及View.Revision可复用；成功对象事件清引用，失败Apply保留，View改变产生新集合，旧集合不被覆盖。app只消费该读面作PRE2投影，renderer仍以自身当前scene/View结果决定真实收集；不接受外部标记为资格。空集合沿原完整快照语义，存在剔除时空drawModels仍为显式空投影，完整屏外运行保持。
+
 
 
 
