@@ -2,7 +2,7 @@
 
 作者与预览持独立随机流：Options.Random仍是作者Process，ProcessRuntime以此身份复用，并只在首次构造时Fork当前已提交状态为FX私有流。Fork不消费词或重新取seed；Open/Recover不重置。作者按原worker/Document事务运行，不占FX FIFO；真实FX/天气/资源生命周期仍由原FIFO串行。旧“作者与FX同一随机指针/整笔占FX票”合同在此替代，MSVCRT算法与两域各自抽词次序、作者回滚和保存写集不变。
 
-模型准备结果的确认由原Doc宿主同步完成，只按既有sample/simulation匹配更新私有bundle重试标记，不再为此进入作者/FX进程FIFO。原ctx取消、进程关闭、帧身份与最终呈现回执保持；该标记不开放后台写入，不新增异步任务或修改冻结正文。实际作者/CRT/效果发布及资源退休仍沿原所有权。
+模型准备结果的确认由原Doc宿主同步完成，只按既有sample/simulation匹配更新私有bundle重试标记，不再为此进入FX进程FIFO。原ctx取消、进程关闭、帧身份与最终呈现回执保持；该标记不开放后台写入，不新增异步任务或修改冻结正文。实际作者、预览随机流、效果发布及资源退休沿各自所有权。
 
 地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
 

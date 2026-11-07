@@ -2,7 +2,7 @@
 
 作者的Options.Random身份、算法和事务Commit/Abort保持；预览首次Fork后独立抽词，未来噪声/材质随机结果不再受等待时长或预览帧数影响。作者worker无需FX进程票，仍由Document锁及原State/尾交付形成完整提交。作者/预览可并行计算各自私有候选，Doc/Revision/generation/lease、历史/恢复和保存审计继续沿原协议。
 
-宿主确认模型准备结果不进入作者FIFO，仅修改自己的bundle重试标记。作者事务与CRT仍串行，命令必须等同Doc/Revision的新帧真实呈现才完成；此调整不改变作者历史、恢复尾或保存写集。
+宿主确认模型准备结果不进入FX FIFO，仅修改自己的bundle重试标记。作者事务与其随机流沿原worker/文档锁，命令必须等同Doc/Revision的新帧真实呈现才完成；此调整不改变作者历史、恢复尾或保存写集。
 
 地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
 
