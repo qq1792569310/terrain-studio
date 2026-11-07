@@ -26,7 +26,9 @@
 
 阶段后profile-r32（源7d1db8f，24阶段/28替换）四窗通过。矩形三次PlanMaintenance370.54→335.02ms，采样WPM0.17→0.13CPU秒、physicalCliff0.12→0.03，rampClass未获样本而非严格零执行；drag维护204.76→197.08ms。局部省工成立，但small维护反向，诊断矩形服务端亦未改善，不能外推全部编辑。
 
-稳态诊断586 Present/20.006s、29.291 FPS/47.14CPUms每帧，正常仍29.776；主发布21.59→22.65ms、节点3.40→3.62、renderer6.05→6.19，两个稳态窗均无地形/FX维护调用。27.8372MiB/35481次分配每Present，32自然GC/0强制。针对正常与诊断FPS均反向，根限定一次现成normal稳态驱动对照：当前74a5722后前版5731b63，各新PID暖10秒/两窗10秒；无编辑/保存/新构建，不重复全正常组。结果独立记录，不混入当前完整指标；不能预先归因为补丁或噪声。
+稳态诊断586 Present/20.006s、29.291 FPS/47.14CPUms每帧，正常仍29.776；主发布21.59→22.65ms、节点3.40→3.62、renderer6.05→6.19，两个稳态窗均无地形/FX维护调用。27.8372MiB/35481次分配每Present，32自然GC/0强制。
+
+追加一次窄正常稳态对照（当前74a5722→前版5731b63，各新PID暖10秒/两窗10秒，未改驱动、零编辑/保存）：当前635帧/20.047s、31.675 FPS、45.84CPUms/帧；前版642帧/20.126s、31.899 FPS、42.76CPUms/帧。FPS差异约0.70%，原完整组4.26%差距未重现为稳定补丁损失，但当前CPU每帧仍多3.08ms，不证明完全无回退。小样本/顺序偏差保留，窄组不替换完整正常指标；原件[当前](../tmp/perf-20261107/profile/xfsj-ramp-steady-current-r0/result.json)、[前版](../tmp/perf-20261107/profile/xfsj-ramp-steady-prev-r0/result.json)。停止同点追测，下一步转向每帧22.65ms主发布的整段计算与CPU/GPU消费者，不继续细调WPM分类。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r34/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r34/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r34/build-result.json)。开发WT累计63个已清，旧拒绝目标与正式证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
