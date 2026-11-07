@@ -12,6 +12,11 @@ import (
 type PRE2RenderSnapshot struct {
 	info     PRE2SnapshotInfo
 	emitters []PRE2EmitterSnapshot
+	resident bool
+}
+
+func pre2SnapshotInfo(stamp PRE2ClockStamp) PRE2SnapshotInfo {
+	return PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision}
 }
 
 func (s *PRE2RenderSnapshot) Info() PRE2SnapshotInfo {
@@ -127,7 +132,12 @@ func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 
 // 完整Snapshot与诊断入口共用原逻辑字流，不包含render专用域。
 func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []uint64) {
-	h.text("KKWE-PRE2-LOGICAL-1")
+	hasResident := s.residentDocs != nil && len(s.residentDocs.docs) != 0
+	if hasResident {
+		h.text("V3-PRE2-LOGICAL-RESIDENT-1\x00")
+	} else {
+		h.text("KKWE-PRE2-LOGICAL-1")
+	}
 	h.stamp(stamp)
 	h.stamp(s.stamp)
 	h.u64(s.nextID)
@@ -146,6 +156,15 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 		h.u64(e.id)
 		h.raw(e.definition.info.Key[:])
 		h.u32(e.ordinal)
+		if hasResident {
+			if e.resident {
+				h.u32(1)
+				h.u64(e.residentSerial)
+				h.u32(e.residentCapacity)
+			} else {
+				h.u32(0)
+			}
+		}
 		h.u32(uint32(e.nodeDomain))
 		if m := s.getModel(e.model); m != nil && m.nodeDomainBound {
 			h.u32(1)
@@ -284,7 +303,11 @@ func (s *PRE2System) SnapshotForRenderModels(input PRE2SnapshotInput, models []P
 
 func (s *PRE2RenderSnapshot) renderDigest(stamp PRE2ClockStamp) [32]byte {
 	h := p2hash{h: sha256.New()}
-	h.text("V3-PRE2-RENDER-1\x00")
+	if s.resident {
+		h.text("V3-PRE2-RENDER-RESIDENT-1\x00")
+	} else {
+		h.text("V3-PRE2-RENDER-1\x00")
+	}
 	h.stamp(stamp)
 	h.u64(uint64(len(s.emitters)))
 	for i := range s.emitters {
@@ -294,6 +317,13 @@ func (s *PRE2RenderSnapshot) renderDigest(stamp PRE2ClockStamp) [32]byte {
 		h.u64(e.EmitterInstanceID)
 		h.u64(e.Generation)
 		h.u32(e.SourceOrdinal)
+		if s.resident {
+			if e.Resident {
+				h.u32(1)
+			} else {
+				h.u32(0)
+			}
+		}
 		h.u32(uint32(e.NodeDomain))
 		h.u32(uint32(e.VisibilityDomain))
 		for _, v := range e.NodeWorld {
@@ -356,7 +386,7 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 }
 
 func (s *PRE2System) freezeSnapshot(stamp PRE2ClockStamp, ids []uint64, emitterCount, liveCount int) *PRE2RenderSnapshot {
-	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision}, emitters: make([]PRE2EmitterSnapshot, 0, emitterCount)}
+	out := &PRE2RenderSnapshot{info: pre2SnapshotInfo(stamp), emitters: make([]PRE2EmitterSnapshot, 0, emitterCount)}
 	live := make([]PRE2LiveParticle, liveCount)
 	liveOffset := 0
 	for _, id := range ids {
@@ -364,7 +394,12 @@ func (s *PRE2System) freezeSnapshot(stamp PRE2ClockStamp, ids []uint64, emitterC
 		if e.model.DocID != stamp.DocID {
 			continue
 		}
-		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
+		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0, Resident: e.resident}
+		if e.resident {
+			out.resident = true
+			out.emitters = append(out.emitters, v)
+			continue
+		}
 		liveEnd := liveOffset + len(e.live)
 		v.Live = live[liveOffset:liveEnd:liveEnd]
 		for i, slot := range e.live {

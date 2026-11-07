@@ -72,7 +72,10 @@ type PRE2SystemOptions struct {
 }
 type PRE2Cost struct {
 	PrototypeCount, ModelCount, EmitterCount uint64
-	AllocatedParticles, LiveParticles        uint64
+	// CPU实际持有的容量与存活数。
+	AllocatedParticles, LiveParticles uint64
+	// 驻留发射器数量与已请求的槽数，实际GPU统计由完成回执提供。
+	ResidentEmitters, ResidentCapacity uint64
 }
 type PRE2EmitterDelta struct {
 	SourceOrdinal uint32
@@ -108,6 +111,7 @@ type PRE2EmitterSnapshot struct {
 	SortCenter                                     [3]float32
 	RuntimeFlags                                   uint32
 	Retired                                        bool
+	Resident                                       bool
 	NodeDomain                                     ClassicNodeDomain
 	VisibilityDomain                               PRE2VisibilityDomain
 	Live                                           []PRE2LiveParticle

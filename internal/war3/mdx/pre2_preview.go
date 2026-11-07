@@ -9,6 +9,10 @@ func (s *PRE2System) DeferModelUpdate(key PRE2ModelKey) error {
 	if m == nil || m.retired {
 		return p2err("发布模型不在实际目录")
 	}
+	// 驻留只按真实pose更新，延期无需为CPU全局步写标记。
+	if m.resident {
+		return nil
+	}
 	for _, id := range m.emitters {
 		e := s.getEmitter(id)
 		if e == nil {

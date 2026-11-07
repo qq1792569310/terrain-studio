@@ -17,6 +17,7 @@ type pre2Emitter struct {
 	visibilityDomain PRE2VisibilityDomain
 	flags            uint32
 	stateShared      bool
+	resident         bool
 }
 
 // 固定身份由newEmitter完整构造后只读，暖候选仅复制上面的可变小头。
@@ -37,8 +38,10 @@ type pre2EmitterState struct {
 	sortCenter      [3]float32
 	particles       []PRE2Particle
 	// slots前缀为live，后缀依次保存free栈顶到栈底；live只借同一目录。
-	live, slots []uint32
-	poolShared  bool
+	live, slots      []uint32
+	poolShared       bool
+	residentCapacity uint32
+	residentSerial   uint64
 }
 
 // 原型头及其ID目录在完整构造后只读；释放只删除所属系统的map项。
@@ -51,6 +54,7 @@ type pre2Model struct {
 	// ID目录在模型构造后只读，时钟、绑定和退休等可写头仍由候选独占。
 	emitters              []uint64
 	retired               bool
+	resident              bool
 	time                  ClassicTime
 	published             bool
 	nodeDomain            ClassicNodeDomain
@@ -80,11 +84,15 @@ type PRE2System struct {
 	freeEmitterStates     []pre2EmitterState
 	held, active, retired []uint64
 	sums                  pre2BudgetSums
+	residentDocs          *pre2ResidentDocs
+	residentUpdates       []PRE2ResidentUpdate
+	residentUpdatesDirty  bool
+	residentFrame         *PRE2ResidentFrame
 }
 
-// 粒子池容量只供既有条数策略使用。
+// CPU池与GPU请求分别计数，共用既有粒子条数策略。
 type pre2BudgetSums struct {
-	allocated uint64
+	allocated, resident uint64
 }
 
 func (s *PRE2System) addEmitterSums(e *pre2Emitter) {
@@ -178,6 +186,9 @@ func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE
 		return nil, err
 	}
 	out.stamp = stamp
+	out.residentUpdates = nil
+	out.residentUpdatesDirty = false
+	out.residentFrame = nil
 	return out, nil
 }
 
@@ -207,6 +218,11 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	out := *s
 	// 已占用槽仍按首写分离；未用后缀只供源根分配。
 	out.freeEmitterStates = nil
+	if s.residentDocs != nil {
+		s.residentDocs.shared = true
+	}
+	// 只共享旧命令前缀，兄弟候选各自追加。
+	out.residentUpdates = slices.Clip(s.residentUpdates)
 	out.held = p2copyDirectory(s.held)
 	out.active = p2copyDirectory(s.active)
 	out.retired = p2copyDirectory(s.retired)
@@ -278,7 +294,12 @@ func (s *PRE2System) Cost() PRE2Cost {
 		return PRE2Cost{}
 	}
 	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters))}
+	c.ResidentCapacity = s.sums.resident
 	for _, e := range s.emitters {
+		if e.resident {
+			c.ResidentEmitters++
+			continue
+		}
 		c.AllocatedParticles += uint64(cap(e.particles))
 		c.LiveParticles += uint64(len(e.live))
 	}
@@ -290,7 +311,7 @@ func (s *PRE2System) checkBudget(extraEmitters, extraParticles uint64) error {
 	within := func(now, extra, limit uint64) bool {
 		return extra <= math.MaxUint64-now && (limit == 0 || now+extra <= limit)
 	}
-	if !within(uint64(len(s.emitters)), extraEmitters, b.MaxEmitters) || !within(s.sums.allocated, extraParticles, b.MaxParticles) {
+	if !within(uint64(len(s.emitters)), extraEmitters, b.MaxEmitters) || !within(s.sums.allocated+s.sums.resident, extraParticles, b.MaxParticles) {
 		return ErrPRE2Budget
 	}
 	return nil
@@ -425,6 +446,10 @@ func (s *PRE2System) retireEmitter(id uint64) {
 	if e == nil {
 		return
 	}
+	if e.resident {
+		s.retireResidentEmitter(e)
+		return
+	}
 	if e.flags&0x100 != 0 {
 		return
 	}
@@ -451,7 +476,7 @@ func (s *PRE2System) RetireInstance(key PRE2ModelKey) error {
 	}
 	active := 0
 	for _, id := range m.emitters {
-		if e := s.getEmitter(id); e != nil && e.flags&0x800 != 0 {
+		if e := s.getEmitter(id); e != nil && !e.resident && e.flags&0x800 != 0 {
 			active++
 		}
 	}
@@ -541,10 +566,13 @@ func (s *PRE2System) globalStepEmitter(e *pre2Emitter, seconds float32) error {
 	e.flags &^= 0xc0
 	return nil
 }
+func pre2PoolSlots(p pre2Parameters) uint32 {
+	value := float32(p.rate * math.Float32frombits(0x3f933333))
+	return p2ftouiLow32(float32(value * p.life))
+}
+
 func (s *PRE2System) ensurePool(e *pre2Emitter) error {
-	value := float32(e.parameters.rate * math.Float32frombits(0x3f933333))
-	value = float32(value * e.parameters.life)
-	desired := p2ftouiLow32(value)
+	desired := pre2PoolSlots(e.parameters)
 	if int(desired) <= len(e.particles) {
 		return nil
 	}

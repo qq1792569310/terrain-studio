@@ -327,6 +327,12 @@ func (s *PRE2System) publishParams(key PRE2ModelKey, input PRE2PublishInput, sec
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}
+		if e.resident {
+			if err := s.checkResidentPublication(e); err != nil {
+				return err
+			}
+			continue
+		}
 		delta := seconds
 		if !uniform {
 			delta = input.Deltas[ordinal].Seconds
@@ -378,8 +384,16 @@ func (s *PRE2System) publishParams(key PRE2ModelKey, input PRE2PublishInput, sec
 
 // 参数发布和单node回调共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
 func (s *PRE2System) publishNodeRuntime(e *pre2Emitter, world ClassicMatrix48, center [3]float32, delta float32) error {
+	if e.resident {
+		if err := s.checkResidentPublication(e); err != nil {
+			return err
+		}
+	}
 	s.detachEmitterState(e)
 	e.world, e.sortCenter = world, center
+	if e.resident {
+		return s.publishResidentUpdate(e, delta)
+	}
 	if math.Abs(float64(delta)) < math.Ldexp(1, -22) {
 		e.flags |= 0x80
 		return nil
