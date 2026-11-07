@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十六批：PRE2容量按实际槽数分配，和每池单块布局组合；第十五批整机收益未证。 |
+| 轮次 | 综合性能第十六批：PRE2精确容量与NodePose摘要按需计算组合；第十五批整机收益未证。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e5a484a／perf-pool-backing-r14。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图13.615 FPS、冷开11.924s、保存1.915s、稳态Private1491.95MiB、小笔画0.245s；综合优秀目标未完成。 |
 | 基线提交 | 第十五批产品e101443，正式及诊断e5a484a；上批65e0192与旧诊断13259f3保各原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/pre2_runtime.go的ensurePool及直接容量/条数测试，必要时仅补单块分配helper的非2次幂输入测试；公开类型/app/HTTP/shader/保存/实际求值不改。 |
-| 下一步 | 独立WT落实下列容量合同；根源审/组合/正常实图，合入后清WT。此前34WT已清，不重跑r13剖析或旧基线，被拒临时目录保持。 |
+| 本批白名单 | A：PRE2容量已入d21c075；另在mdx/node_pose.go、model_publication.go及直接测试落实按需BodyKey。C：app/scalar_runtime.go同帧Time读面及直接测试。公开Info形状/HTTP/shader/保存/实际求值不改。 |
+| 下一步 | A/C独立WT落实下列按需摘要合同；根源审/组合/正常实图，合入后清WT。此前35WT已清，不重跑r13剖析或旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新r13池分配约162万次、每帧总分配57.284MiB，但池字节有取整增加且正常帧率下降；不能归因为单一函数。去掉未被利用的额外cap可减预留/清零，保实际1.15倍槽数与出生行为，实际综合收益待测。 |
 | 最近验证 | A六父checkptr=2、根两父首轮通过；e5a484a正式HTTP编辑/历史/恢复/保存审计/新PID冷开和两次128项查询通过，三图已看；新稳态r13一次完成。未跑整包/race/独立GPU计时，不称本批整机性能改善。 |
@@ -28,6 +28,21 @@
 - 定向六父一次并对mdx启用checkptr=2：TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL、TestR13PRE2PoolGrowthPreservesCapacity、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestPRE2SlotDirectoryLegacySequence、TestPRE2PoolSharedBacking。其余直接容量断言机械适配并注明本批来源；不跑整包/race或再跑普通同组。
 
 复用A在tmp/wt/perf-pre2-exact-capacity实施，证据pool-capacity-cpu-r0.jsonl、pool-capacity-go-env-r0.json，继续tmp/perf-20261107/2GiB。根组合R13时钟/暂停与R16混合两父，再一次正常同图；容量优化的收益仍需实测，不把上一批回退归因强行闭合。
+
+容量实施已源审并接纳：ae5d351→d21c075，六父checkptr=2首轮6主7子、0失败0跳过、0.217s。原预期仅直接容量及真实计数按新合同调整，230成功/229拒绝保池与统计、降rate保高水位及18槽单块边界已覆盖；未扩整包/普通同组/race。该WT/junction已清，累计35WT，分支保留；尚待组合与实图。
+
+### 同批节点摘要按需计算
+
+根沿node_pose.go:prepare/Info、classic_publication.go:publicationProof及model_sample_parallel.go核清：矩阵BodyKey在每次新矩阵生成后立即SHA，但真正渲染证明另读实际worlds，并不消费该BodyKey；普通网格声明盒剔除后才读pose.Info。app普通标量阶段只用Info.Time，却会迫使所有普通节点读完整摘要。事件只在事件资格槽调用Info、PREM只在真实PREM父调用Info，两者保现有完整发布检查，不另扩公共轻量getter。r13的NodePose.prepare累计7.30s、SHA Write3.41s是混合热点，按需计算的具体收益仍待正常实图。
+
+- A将私有nodePoseBody.bodyKey改为atomic.Pointer[[32]byte]，nil表示尚未请求，公开Info与bodyKey()首次请求才按原World/stacks/worlds小端字流计算并CAS发布完整不可变数组；并发失败者读获胜数组。矩阵、World及输入摘要仍冻结，唯一允许的共享写是纯派生摘要的原子记忆，不持旧result/旧body回链、全局缓存或闭包。保原Info零值语义与所有字段值，不加防御门或改变来源/帧/代次校验。
+- Prepare不再主动hash；动态输入复用仍新本次globals/body、共享矩阵，若旧body已有摘要则Load/Store其不可变指针，未算则保持nil；静态整body复用无额外写。ModelPublication.clone仍深复制原三列，并只分享已完成的不可变摘要值指针；inputKey/hasInputKey沿原零值语义。不得值复制已使用的atomic字段。
+- Quote.ResultBytes纳入最多32字节摘要值；精确visitor只计已存在值、按值指针去重，Upper沿同一实际遍历不去重且不触发hash。单根身份槽从8增至9，身份类型第7位仍用uint8；共享矩阵/摘要不重记，返回首错与身份顺序保持（摘要身份追加到该body原列之后）。不恢复任何字节准入。测试若比较Quote与实际，区分未请求时的32字节预留和请求后的实际值，不能放宽为任意不等式。
+- 直接私有测试以Info().BodyKey或缓存Load适配值比较；损坏World/独立body用新构造，不能复制atomic。既有独立逐word参照与冻结gold不变；元数据不入字流的夹具须新构造无缓存body以避免缓存掩盖断言。R115父补未请求无key、并发Info得到同值、静态/动态/clone共享已完成值及不同World不共享、visitor前后恰差32字节与多根去重。值流/随机/历史/错误expected不改。
+- A八父一次race：R115NodePoseBodyKeyAndAllocationVisit、R86axStaticNodeBodyReuseAndConsumers、R86axStaticNodeBodyFallback、R46NodePoseCommonConsumersAndReframe、R46NodePoseBudgetAndAllocationOwnership、NodePoseSampleInputReuseTRSAndHistory、NodePoseSampleInputReuseGlobalsAndAllocations、R73DNCGame（均完整Test前缀）。因新增并发缓存直接用race，不再普通重复同组，不跑整包。其他私有字段与Quote精确断言只作机械适配。
+- C只将本帧已准备节点Time从Info().Time改为既有ClassicInput(before.opacity).Time，不增加公共getter或缓存，不改变原节点/无节点/Ribbon分支、clock检查、求值和接纳顺序。三父一次：TestR36HostLocalScalarHistory、TestR86axStaticNodePublication、TestR16ControllerRibbonPostorderTickAndMixedPublication；沿已有时间/旧根断言，不为单行读面写镜像测试。
+
+复用A/C在tmp/wt/perf-node-lazy-key及perf-scalar-node-input实施；证据node-lazy-key-race-r0.jsonl、scalar-node-input-cpu-r0.jsonl及各实际go-env-r0.json。根组合调整为R13时钟/暂停、R84事件与R79 PREM三父（R16由C覆盖），再单次正常combined-r15。继续原2GiB/工具与来源策略；无新的完整地图基线或独立子模块性能矩阵。
 
 ## 综合性能第十五批实施合同（2026-11-07）
 

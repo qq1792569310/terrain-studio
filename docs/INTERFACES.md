@@ -44,6 +44,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十六批PRE2容量策略改为真实增长时cap=原1.15倍公式得到的desired，不再取2次幂；len、有效PoolSlot、出生/回收顺序及数值不变，rate下降不缩高水位池。Cost和完整Snapshot如实报告新cap，独立粒子条数限制仍按真实已分配槽计算；render快照字段和字流保持，不承诺原生分配容量复刻。
 
+NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内原子指针记忆不可变摘要；矩阵正文仍不可变，静态共享body、动态复用与publication深克隆只分享已完成摘要值，不持旧结果回链。公开Info字段/值和来源校验保持；Quote包含32字节最大预留，实际allocation visitor仅计已存在摘要且按身份去重，读统计不触发计算。标量同帧Time沿已有ClassicInput读面取得，不请求未消费的摘要。
+
 
 
 
