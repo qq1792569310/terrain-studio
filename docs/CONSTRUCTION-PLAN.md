@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十二批：节点hint按真实变化分离，普通scalar/node状态拆分固定作者数据与紧凑锚点，岸线摘要批量写入。第十一批已验。 |
+| 轮次 | 综合性能第十二批三路已合入，定向及混合消费CPU通过，待一次正常实图。第十一批实图保原来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a2d2b81／perf-effect-columns-r10。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图14.531 FPS、冷开10.056s、保存1.768s、稳态Private1513MiB、小笔画0.312s；综合优秀目标未完成。 |
-| 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa），正式实图a2d2b81；上批df82a5b保原来源。 |
+| 基线提交 | 本批产品b9ce7be（含f3f9ed0、178dd67）；最近正式实图仍a2d2b81。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、必要私有hint候选文件和直接测试；C：app/scalar_runtime.go、node_runtime.go及事件/灯对固定数据的机械读取适配、直接私有测试；独立C岸线任务仅app/effect_frame.go中的shoreIdentity与shore_game_r32_test.go。不改HTTP、shader、保存或原数值。 |
-| 下一步 | 三WT独立实施；根审查、串行合入清理，再组合与一次正常实图。此前26WT已清，不重复同一剖析。 |
+| 下一步 | 根源审、串行合入及三WT清理完成；正式独立槽构建，沿原工具跑combined-r11正常实图。累计29WT已清，不重复r11剖析或旧基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r11中hint约534万次分配，普通状态候选列约1488.6MiB；按实际变化共享hint、把固定字段移出每帧值列，可减少小对象及值复制。效果须结合FPS/内存/编辑实测，不直接按字节推收益。 |
-| 最近验证 | C六父首轮及单项Undo断言修正r1、A三父、根f8a3ea7组合三父通过；a2d2b81正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看。 |
+| 最近验证 | 本批A六父0.273s、普通作者头C六父1.239s、岸线C一父九子0.472s首轮通过；根178dd67上R16混合发布/R84事件两父1.177s通过。未跑整包/race，本批产品性能与HTTP实图尚待。 |
 
 ## 综合性能第十二批实施合同（2026-11-07）
 
@@ -38,6 +38,8 @@
 - 只跑TestR32ShoreSlotsRandomLifecycleAndRecovery一父，补空目录及三模型固定双摘要：chunk2两项在前，chunk9一项在后，含负序列、负零旋转、完整64位实例与代次。expected由根按既定小端流独立计算后冻结，不从产品got回填；不新增基准框架或整包验证。结果归tmp/perf-20261107/shore-hash-cpu-r0.jsonl。
 
 WT为tmp/wt/perf-node-hint-cow、perf-ordinary-author-head和perf-shore-hash，A/C各自具体实施，不交叉写文件；根源审后串行合入清理，再以混合RIBB/事件消费组合及正常同图验收。仍用tmp/perf-20261107和2GiB证据范围，不重复r11剖析或旧正常基线。
+
+实施及CPU记录：A源0da6e6f→f3f9ed0，普通作者头C源cea9386→178dd67，岸线C源db0f6d2→b9ce7be；均只提交白名单，主线保用户两个未跟踪文件。A/C各按上述六父集合执行`go test -json -count=1`，原件分别为node-hint-cpu-r0.jsonl和ordinary-author-cpu-r0.jsonl；岸线仅R32父，原件shore-hash-cpu-r0.jsonl，测试后仅修改注释标点。根在178dd67以`-run '^(TestR16ControllerRibbonPostorderTickAndMixedPublication|TestR84EventCrossingSpawnSplatPauseSeekHideReframe)$'`组合，原件combined12-r0.jsonl。岸线后入只改独立摘要函数及该父测试，复用未变混合消费证据，不无因重跑。实际Go1.26.0、遥测off，GOTELEMETRYDIR为tmp/r76-preplaced-dead-20261031/telemetry，各*-go-env-r0.json记录实际环境。三WT/junction已清、分支保留；所有结果只是对应源码CPU范围，不代替正式实图。
 
 ## 综合性能第十一批实施合同（2026-11-07）
 
