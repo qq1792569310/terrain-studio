@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十批：普通声明盒剔除结果复用，普通节点/标量复用已核锚点求时；第九批已验。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式6046425／perf-state-share-r8。后续构建继续用独立槽。 |
-| 阶段 | 继续综合优化；最近正常实图11.309 FPS、冷开10.879s、保存1.883s、稳态Private1497MiB、小笔画0.482s；综合优秀目标未完成。 |
-| 基线提交 | 第十批产品5299529（含80f9f5b）已合入；正常对照仍第九批6046425。 |
+| 轮次 | 综合性能第十批已验：普通声明盒剔除结果复用，普通节点/标量复用已核锚点求时。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式df82a5b／perf-cull-reuse-r9。后续构建继续用独立槽。 |
+| 阶段 | 继续综合优化；最近正常实图11.888 FPS、冷开11.404s、保存1.784s、稳态Private1504MiB、小笔画0.410s；综合优秀目标未完成。 |
+| 基线提交 | 第十批产品5299529（含80f9f5b），正式实图df82a5b；上批对照6046425保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B：render/doodad_visibility.go、renderer.go及R108测试；app/effect_frame.go、scalar_runtime.go、effects_integration_test.go最小只读接线。随后C：app/playback_clock.go、node_runtime.go、scalar_runtime.go中的已核锚点求时。不改HTTP、FW或保存。 |
-| 下一步 | B、C已串行合入并通过分源CPU和根效果时钟组合；构建perf-cull-reuse-r9后集中正常实图。两WT已清，本目标共24个，不重复剖析。 |
+| 下一步 | 继续核普通effectModel大值map逐帧复制/排序的完整作者与混合消费者，确认下一批数据布局；复用r8现有定位，不重复剖析。两WT已清，本目标共24个。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r8中doodadCulled累计1.56CPU秒并分配约183MiB；每帧app预选和renderer收集重复计算，同scene对象与View未变时可复用冻结集合。整体收益仍待组合实图。 |
-| 最近验证 | 第十批B三父（R108含11子）、C三父12子分源首轮通过；根5299529的R13效果时钟/暂停/暖恢复/旧冻结输入组合通过。本批正式实图待验，正常最近仍6046425。 |
+| 待证假设 | 第十批FPS比上批约增5.1%、保存少0.099s；冷开多0.525s、编辑后峰值多98.64MiB，不能宣称各项同向改善。普通效果目录的连续候选布局尚未确认实施。 |
+| 最近验证 | 第十批分源三父/三父及根R13时钟组合通过；df82a5b正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次各128项Scalar查询通过，三图已看。未跑整包/race或独立GPU时间。 |
 
 ## 综合性能第十批实施合同（2026-11-07）
 
@@ -30,7 +30,11 @@ WT tmp/wt/perf-doodad-cull-reuse、分支codex/perf-doodad-cull-reuse，由B一�
 
 同批C串行接续：prepareOrdinaryNodes与prepareOrdinaryScalars已经从clock.objects按完整ObjectID取得anchor并校验完整asset/source，之后ResolveClassicTime又查一次相同对象。两函数的times由同一个clock冻结产生，整个runtime候选内没有作者/时钟目录变更；这不是外部输入信任边界。将frozenModelTimes内“由已给anchor查询冷assets并resolveAnchor”的部分提为私有resolveAnchoredTime，原公开ResolveClassicTime仍保对象/generation/asset门并调用它；上述两个内部消费者沿现完整来源门后直接用已得anchor。保冷定义缺失错误、时间/global、cursor、F、publication及原检查顺序，不新增缓存/列/代次、不提前批算时间，也不删除跨队列身份检查。白名单仅上述三app文件；C从B合入后的主线建tmp/wt/perf-anchored-time。定向沿TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86axStaticNodePublication三父，不为纯内部消除重复查表新建测试框架。最后根在合并源补一次实际效果时钟组合和正常实图，旧分源结果保持各自来源。
 
-实施检查点：B 63cdfc0→80f9f5b，C f5c89a2→5299529；各自三父首轮通过，原件doodad-cull-cpu-r0.jsonl、anchored-time-cpu-r0.jsonl。根在5299529补TestR13EffectsIntegerClockPauseWarmAndFrozenInput一父通过（combined10-r0.jsonl），未重复R108或整包。R108真实SetView、成功及资源失败Apply、无对象地形事件、旧集合和旧packet断言到达；纯app空集合/屏外/派生原断言保持。根源审无遗留问题，均实际遥测off、无产品/CPU失败；两WT及junction已清，分支保留。尚待正式实图，不冒当前FPS改善。
+实施检查点：B 63cdfc0→80f9f5b，C f5c89a2→5299529；各自三父首轮通过，原件doodad-cull-cpu-r0.jsonl、anchored-time-cpu-r0.jsonl。根在5299529补TestR13EffectsIntegerClockPauseWarmAndFrozenInput一父通过（combined10-r0.jsonl），未重复R108或整包。R108真实SetView、成功及资源失败Apply、无对象地形事件、旧集合和旧packet断言到达；纯app空集合/屏外/派生原断言保持。根源审无遗留问题，均实际遥测off、无产品/CPU失败；两WT及junction已清，分支保留。正式df82a5b实图通过，数字和局限见成本报告顶部。
+
+combined-r9正常实图11.888 FPS，三类编辑、恢复新帧、9927点修改、仅doo/w3e/wpm写集、3110成员及前缀保全、新PID冷开全点一致均通过。返回与冷开各128项Scalar，sample分别629、18；默认/广角/返回三图未见明显缺失。新集合按实际相机与作者变化接续，完整系统仍21349发射器，不能把渲染投影29/292/29误作停模拟。
+
+下一步线索：r8中cloneEffectObjects累计约596.7MiB/124.6万次分配，shore_runtime.go:761仍逐项复制大值map；orderedEffectObjects每次另排身份，相关函数第九/十批未改变。可研究冻结身份布局与连续候选值列，但必须覆盖真实增删/作者失败/暖恢复、普通与RIBB/附件/PREM消费者，尚未授予实现。effect_frame.go:355起bindings每帧还过滤实际退休并纳入新派生，不能直接将其与d.bindings别名共享。无需重新测同一调用链或先加通用缓存。
 
 ## 综合性能第九批实施合同（2026-11-07）
 
