@@ -20,7 +20,7 @@
 
 五父崖核含独立旧算法和双alias、远端special首轮通过；根地形全局历史、笔画回滚两父首轮通过。实图三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；9927点实际变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化、前缀与写集保全，冷开全点相同。返回/冷开各128项Scalar查询通过，sample844/25。默认/广角/返回29/292/29发射器，默认/返回19批、广角23批，完整稳态21349发射器/358332存活粒子/429162槽。三图未见明显新增缺失，未测独立GPU时间，不冒全视角或原机像素等价。
 
-按编辑≥渲染>载入>内存，本阶段提交后更新profile-r16的steady/small/drag/rect，再依据迁移后的热点决定下一项。GPU候选的现数据依赖与可用框架入口见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，没有先迁小绘制叶或承诺未经测量的GPU收益。
+阶段提交6f34f67后已完成profile-r16的steady/small/drag/rect。含采样14.079 FPS不替代正常15.864。矩形窗口Query累计CPU由r15的0.82s降到0.49s，区域并集0.22s（排序0.20s）；维护累计0.81s/三次墙钟856.68ms，更突出。下一步优先维护和等待新帧的主要链，不继续追局部排序微调。GPU候选仍评估节点/粒子状态的持续驻留及CPU消费者，现有框架入口和约束见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，尚无端到端GPU收益证明。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r18/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r18/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r18/build-result.json)。本目标43个开发WT已清，正式/证据保留，临时产物策略边界保持。
 
