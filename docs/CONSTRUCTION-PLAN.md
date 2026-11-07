@@ -6,16 +6,24 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十八批：先落实PRE2目录摊还扩容与暖复制收紧，地形/保存合同由根继续核定。 |
+| 轮次 | 综合性能第十八批只收口已开工的PRE2目录增长；按用户新优先级，之后用更新profile选择大瓶颈。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a4b3c8f／perf-uniform-matrices-r16。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.091 FPS、冷开11.017s、保存1.926s、稳态Private1466.43MiB、小笔画0.343s；综合优秀目标未完成。 |
 | 基线提交 | 第十七批产品848945a（含3ac6531/7b9ac5d），测试修正aba8d7f；正式及三阶段诊断a4b3c8f，前正常e40c71b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1仅mdx/pre2_runtime.go的reserveDirectory/p2copyDirectory及直接测试；其余仍只由根核地形/保存具体调用链，未授权产品改动。 |
-| 下一步 | A1独立WT实现下列合同；根确认另外两条热点后再分派。41WT已清，不重复profile-r14或旧基线，被拒临时目录保持。 |
+| 本批白名单 | A1仅mdx/pre2_runtime.go的reserveDirectory/p2copyDirectory及直接测试；本阶段不再增加地形/保存或其他产品项。 |
+| 下一步 | 目录增长合入并正式实图后，更新稳态及small/drag/rect编辑profile，再按编辑≥渲染>载入>内存排序；根评估主要CPU工作迁GPU的实际收益。41WT已清，旧基线不重跑。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
 | 最近验证 | A1四父/C三父首过；A2和根组合各一次测试夹具/计数失败，均只复验受影响父通过，分次覆盖。a4b3c8f正常HTTP编辑/历史/恢复/保存审计/新PID冷开/两次128项查询通过，三图已看；同源三阶段profile-r14首轮完成。 |
+
+## 优化优先级与阶段决策（2026-11-07用户补充）
+
+编辑性能≥渲染性能>载入速度>内存占用，保存继续作为综合观察项。每个阶段完成并提交后更新实际profile，再决定下一阶段，不能让已迁移的旧热点或小改动惯性主导路线。优先能影响关键路径的大瓶颈；小分配/小算术项延后，内存收益单独报告，不能替代更高优先级的编辑/FPS改善。
+
+下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
+
+本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
 
 ## 综合性能第十八批实施合同（2026-11-07）
 
@@ -26,7 +34,7 @@
 - 新增精简TestPRE2DirectoryGrowthAndWarmCopy：固定4096个顺序ID逐项reserve/append，核全部ID与len、容量可用于后续append；记录底层更换次数应≤32，排除每次全复制，不锁死Go的具体容量序列。带未用cap的目录暖复制后cap=len、旧根/兄弟写入隔离，nil/零长源非nil空语义保持；通过真实WarmClone覆盖三目录，不从got回填expected。
 - 五父一次：新父、TestR13PRE2ConstructorCloneHeldAndSharedCRT、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation、TestR86anPRE2WarmCloneImmutableDirectories。旧随机/槽序/冻结摘要expected保持；不跑整包/race/checkptr，不另建微基准矩阵。
 
-复用A1在tmp/wt/perf-pre2-directory-growth实施，证据pre2-directory-growth-cpu-r0.jsonl及go-env-r0.json，沿原2GiB/Go1.26.0/遥测off环境。根后续实图仍单次组合，不给子代理调研、归档或产品验收任务；地形和保存尚待根具体合同，不能依据热点总量直接改全包或删来源门。
+复用A1在tmp/wt/perf-pre2-directory-growth实施，证据pre2-directory-growth-cpu-r0.jsonl及go-env-r0.json，沿原2GiB/Go1.26.0/遥测off环境。根组合用R13时钟/暂停和R16混合两个app父，再单次正常combined-r17/build-r17；完成并提交后更新profile-r15稳态及编辑窗口。地形和保存按上文用户新路线延后决定，不给子代理调研、归档或产品验收任务，不依据热点总量直接改全包或删来源门。
 
 ## 综合性能第十七批实施合同（2026-11-07）
 
