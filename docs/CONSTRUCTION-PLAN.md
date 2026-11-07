@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十六批：PRE2精确容量与NodePose摘要按需计算组合；第十五批整机收益未证。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e5a484a／perf-pool-backing-r14。后续构建继续用独立槽。 |
-| 阶段 | 最近正常实图13.615 FPS、冷开11.924s、保存1.915s、稳态Private1491.95MiB、小笔画0.245s；综合优秀目标未完成。 |
-| 基线提交 | 第十五批产品e101443，正式及诊断e5a484a；上批65e0192与旧诊断13259f3保各原来源。 |
+| 轮次 | 综合性能第十六批已完成当前范围验收：PRE2精确容量与NodePose摘要按需计算组合；继续整体优化。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e40c71b／perf-capacity-lazy-key-r15。后续构建继续用独立槽。 |
+| 阶段 | 最近正常实图16.114 FPS、冷开10.181s、保存1.821s、稳态Private1476.62MiB、小笔画0.381s；综合优秀目标未完成。 |
+| 基线提交 | 第十六批完整产品944a3d7，正式e40c71b；上一正常及最近诊断仍为e5a484a，不能把旧分项计数冒充当前。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A容量d21c075、A节点按需摘要944a3d7、C同帧读面31b4484均已合入；剩根构建/实图与现行记录。公开Info形状/HTTP/shader/保存/实际求值不改。 |
-| 下一步 | 根以本批完整产品做一次正常combined-r15。三个新WT/junction已清，累计37WT，分支保留；不重跑r13剖析或旧基线，被拒临时目录保持。 |
+| 本批白名单 | A容量d21c075、A节点按需摘要944a3d7、C同帧读面31b4484均已合入并完成本批验收；后续暂限根审定候选及现行文档，不提前授权新产品改动。 |
+| 下一步 | 按下列已定位调用链审定delta临时列与节点同寿命分配候选，再派实施；未扩大新功能。三个新WT/junction已清，累计37WT，分支保留；不重跑旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 新r13池分配约162万次、每帧总分配57.284MiB，但池字节有取整增加且正常帧率下降；不能归因为单一函数。去掉未被利用的额外cap可减预留/清零，保实际1.15倍槽数与出生行为，实际综合收益待测。 |
-| 最近验证 | 本批容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115新夹具缺接线失败，补真实消费者后仅R115通过）；C三父与根三父首过。最近实图仍为e5a484a，不能用当前CPU替代本批整机结果。 |
+| 待证假设 | 本批FPS/加载/保存/内存较上批改善，小笔画变慢；单次组合结果不证明各模块贡献。下一步可减少delta短期分配及节点双列make，但需核生命周期和allocator取整，不凭少一次make保证收益。 |
+| 最近验证 | 容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115夹具失败，补真实消费者后仅R115通过）；C三父与根三父首过。e40c71b实图编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看。 |
 
 ## 综合性能第十六批实施合同（2026-11-07）
 
@@ -47,6 +47,14 @@
 节点/读面实施与CPU：A源fafd240→944a3d7、C源d497df8→31b4484。根核全部产品diff、原字流gold、缓存CAS发布与clone/动态复用只借值、visitor精确32字节及旧根断言。A八父race首轮七父通过，R115新增Ribbon夹具漏真实PRE2消费者，被原输入门拒绝，尚未进入clone断言；补同源r13Construct/r16PRE2Candidate并把PublishPRE2Node接真实PublishModelNode后，仅R115父race复验通过（1.338s），未改产品或原gold，不称同一次八父全绿。原件node-lazy-key-race-r0/r1.jsonl；两次未报数据竞争。
 
 C三个既有父一次通过（1.006s），只改一行读面、未加镜像测试。根944a3d7上`go test -json -count=1 ./internal/app -run '^(TestR13EffectsIntegerClockPauseWarmAndFrozenInput|TestR84EventCrossingSpawnSplatPauseSeekHideReframe|TestR79PREMEmitPauseHideReuseReframeAndRemove)$'`首过（包输出0.461s），原件combined16-r0.jsonl与同名source/status及实际Go环境。均Go1.26.0、遥测off及原项目目录。三个新WT/junction已清、累计37WT；主线只保两用户未跟踪文件，未扩大整包或重跑普通节点同组。
+
+正常实图：e40c71b正式独立槽perf-capacity-lazy-key-r15，沿原xfsj-cost.py单次combined-r15。两个10秒窗合计323次成功Present，16.114 FPS、CPU93.85ms/帧、稳态Private1476.615MiB；冷开10.181s，小笔画/Undo/Redo中位0.381/0.297/0.296s，保存1.821s，编辑后累计PeakPrivate1683.28MiB。较上批FPS提高18.35%、冷开少1.744s、CPU少18.54ms/帧、稳态少15.335MiB、峰值少42.51MiB、保存少0.094s；小笔画多0.136s。较前最佳65e0192的15.726 FPS约高2.47%，不能借上批回退夸大长期进展。仍为同图/机位、新PID、10秒热身、两窗10秒，无并行编译/测试、未清OS缓存；单次观察不作统计显著或单模块因果结论。
+
+HTTP小笔画、拖动、81×81矩形（9927点实际变化）、Undo/Redo、恢复、新帧、保存审计与新PID冷开通过；仅doo/w3e/wpm变化，3110成员无增删/内部变化、前缀与写集保全，冷开全点相同。计时后返回/冷开各128项Scalar查询通过，sample853/30、revision35/1。默认→广角→返回冻结发射器29→292→29，默认/返回19批、广角26批；稳态完整系统21349发射器、357868存活、429230实际分配槽。根查看三PNG未见明显新增缺失；不作全视角或原机像素等价判断，独立GPU时间仍未测。原件profile/xfsj-combined-r15/result.json、save-audit.json、build-r15/build-result.json、normal-summary.json。
+
+后续候选的已读源码：effect_frame.go:519只为本次发布复制model.deltas并将全部Seconds写成同一delta；该私有列仅在shore_runtime.go:171构造源序号，产品无其他读取/写入，PRE2System.PublishParams只同步校验并消费。r13旧诊断publishEffectModel平铺分配39.50MiB/1290372对象，下游inclusive不能相加。可评估局部临时列或统一delta入口，但尚未授权具体API/产品修改。node_pose.go中stacks/worlds每次新矩阵分别make、始终同body构造/共享/释放，可评估单块两视图；仍需计真实占用及分配器取整，不能把上批粒子单块的回退解释为该方向必然无效或必然有效。本批不重复剖析，r13分项仅保其e5a484a原来源。
+
+清理与边界：三个新WT及junction已清，累计37WT；正式EXE、PNG、SaveAs与全部原始证据保留。新正式构建与环境槽保留，没有重试前述被拒类型清理；原图/config、用户文件、提取锁和旧暂停WT保持。当前检查点闭合不表示综合优秀目标完成。
 
 ## 综合性能第十五批实施合同（2026-11-07）
 
