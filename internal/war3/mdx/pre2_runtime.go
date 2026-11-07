@@ -254,9 +254,8 @@ func (s *PRE2System) detachPool(e *pre2Emitter) {
 	if !e.poolShared {
 		return
 	}
-	particles := make([]PRE2Particle, len(e.particles), cap(e.particles))
+	particles, slots := newPRE2Pool(len(e.particles), cap(e.particles))
 	copy(particles, e.particles)
-	slots := make([]uint32, len(e.slots), cap(e.slots))
 	copy(slots, e.slots)
 	e.particles, e.slots, e.live = particles, slots, slots[:len(e.live)]
 	e.poolShared = false
@@ -564,10 +563,9 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	s.detachEmitterState(e)
 	s.removeEmitterSums(e)
 	defer s.addEmitterSums(e)
-	pool := make([]PRE2Particle, int(desired), int(capacity))
+	pool, slots := newPRE2Pool(int(desired), int(capacity))
 	copy(pool, e.particles)
 	e.particles = pool
-	slots := make([]uint32, int(desired), int(capacity))
 	liveCount := len(e.live)
 	copy(slots, e.live)
 	freeStart := liveCount
