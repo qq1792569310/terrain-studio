@@ -520,31 +520,42 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		}
 	}
 	queries = unique
-	pm, cm, km := map[cliff.PointID]bool{}, map[cliff.CellID]bool{}, map[cliff.ChunkID]bool{}
-	for _, s := range []*cliff.State{r.surface, p.surface.Next} {
-		q, e := s.HeightDependencies().Query(queries)
+	beforeDeps, afterDeps := r.surface.HeightDependencies(), p.surface.Next.HeightDependencies()
+	beforeQualification, e := beforeDeps.Query(queries)
+	if e != nil {
+		return nil, e
+	}
+	if beforeDeps == afterDeps {
+		p.points = beforeQualification.QualificationPoints
+		p.cells = beforeQualification.QualificationCells
+		p.chunks = beforeQualification.QualificationChunks
+	} else {
+		afterQualification, e := afterDeps.Query(queries)
 		if e != nil {
 			return nil, e
 		}
-		for _, v := range q.QualificationPoints {
-			pm[v] = true
+		pm, cm, km := map[cliff.PointID]bool{}, map[cliff.CellID]bool{}, map[cliff.ChunkID]bool{}
+		for _, q := range []cliff.HeightClosure{beforeQualification, afterQualification} {
+			for _, v := range q.QualificationPoints {
+				pm[v] = true
+			}
+			for _, v := range q.QualificationCells {
+				cm[v] = true
+			}
+			for _, v := range q.QualificationChunks {
+				km[v] = true
+			}
 		}
-		for _, v := range q.QualificationCells {
-			cm[v] = true
+		p.points = sortedCliffPoints(pm)
+		for q := range cm {
+			p.cells = append(p.cells, q)
 		}
-		for _, v := range q.QualificationChunks {
-			km[v] = true
+		for q := range km {
+			p.chunks = append(p.chunks, q)
 		}
+		sort.Slice(p.cells, func(i, j int) bool { return p.cells[i] < p.cells[j] })
+		sort.Slice(p.chunks, func(i, j int) bool { return p.chunks[i] < p.chunks[j] })
 	}
-	p.points = sortedCliffPoints(pm)
-	for q := range cm {
-		p.cells = append(p.cells, q)
-	}
-	for q := range km {
-		p.chunks = append(p.chunks, q)
-	}
-	sort.Slice(p.cells, func(i, j int) bool { return p.cells[i] < p.cells[j] })
-	sort.Slice(p.chunks, func(i, j int) bool { return p.chunks[i] < p.chunks[j] })
 	if e := d.sealTerrainPlan(p); e != nil {
 		return nil, e
 	}

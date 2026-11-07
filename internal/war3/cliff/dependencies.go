@@ -377,6 +377,9 @@ func chunkDependencyLists(c *chunkState) (raw, normal, reads []PointID) {
 	return
 }
 func (d *HeightDependencies) updateChunks(chunks *pageNode[*chunkState], ids []ChunkID) *HeightDependencies {
+	if len(ids) == 0 {
+		return d.pagedCopy()
+	}
 	n := *d.pagedCopy()
 	// 先在本次批内累积改动值，最后每棵页树一次写回；读取先看批内值，与逐个pageSet结果相同。
 	rawChanges, normalChanges := map[uint32][]ChunkID{}, map[uint32][]ChunkID{}

@@ -1108,27 +1108,30 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 	} else if e := seal(next); e != nil {
 		return nil, e
 	}
-	for id := range surfaceCandidates {
-		a, e := before.GroundCell(id)
-		if e != nil {
-			return nil, e
+	// 已调度的格与点分别从地表发布页和点页读取，共享两棵不可变根时正文相同。
+	if !before.Scheduled() || !next.Scheduled() || before.points != next.points || before.groundPublications != next.groundPublications {
+		for id := range surfaceCandidates {
+			a, e := before.GroundCell(id)
+			if e != nil {
+				return nil, e
+			}
+			b, e := next.GroundCell(id)
+			if e != nil {
+				return nil, e
+			}
+			different := !equalGroundCell(a, b)
+			pts, _ := l.cellPoints(id)
+			for _, q := range pts {
+				old, _ := before.Point(q)
+				n, _ := next.Point(q)
+				different = different || !equalVec(old.Position, n.Position) || !equalVec(old.Normal, n.Normal)
+			}
+			if different {
+				p.patch.ChangedSurfaceCells = append(p.patch.ChangedSurfaceCells, id)
+			}
 		}
-		b, e := next.GroundCell(id)
-		if e != nil {
-			return nil, e
-		}
-		different := !equalGroundCell(a, b)
-		pts, _ := l.cellPoints(id)
-		for _, q := range pts {
-			old, _ := before.Point(q)
-			n, _ := next.Point(q)
-			different = different || !equalVec(old.Position, n.Position) || !equalVec(old.Normal, n.Normal)
-		}
-		if different {
-			p.patch.ChangedSurfaceCells = append(p.patch.ChangedSurfaceCells, id)
-		}
+		sort.Slice(p.patch.ChangedSurfaceCells, func(i, j int) bool { return p.patch.ChangedSurfaceCells[i] < p.patch.ChangedSurfaceCells[j] })
 	}
-	sort.Slice(p.patch.ChangedSurfaceCells, func(i, j int) bool { return p.patch.ChangedSurfaceCells[i] < p.patch.ChangedSurfaceCells[j] })
 	for q := range normalChanged {
 		a, _ := before.Point(q)
 		b, _ := next.Point(q)
@@ -1155,7 +1158,7 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 		}
 	}
 	sort.Slice(p.patch.DisplayDelta, func(i, j int) bool { return p.patch.DisplayDelta[i].Point < p.patch.DisplayDelta[j].Point })
-	// M只消费after/patch，不构造随后丢弃的资格目录；普通作者仍保完整结果。
+	// 完整拓扑入口生成资格目录，已调度作者在文档层生成策略使用的资格。
 	if wantQualification {
 		var qualify []PointID
 		qualifySet := map[PointID]bool{}
@@ -1179,11 +1182,21 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 			if e != nil {
 				return nil, e
 			}
-			b, e := next.deps.Query(qualify)
-			if e != nil {
-				return nil, e
+			p.qualification = a
+			if before.deps != next.deps {
+				b, e := next.deps.Query(qualify)
+				if e != nil {
+					return nil, e
+				}
+				p.qualification = mergeQualification(a, b)
 			}
-			p.qualification = mergeQualification(a, b)
+		}
+	} else if in.Work.Deferred {
+		// 作者沿用完整入口对额外资格点的原准入检查。
+		for _, q := range in.Work.QualificationPoints {
+			if !l.validPoint(q) {
+				return nil, fault(InvalidInput, "dependencies", "点越界或重复")
+			}
 		}
 	}
 	p.patch.NativeVisits = append([]ChunkID(nil), in.Work.DirtyRebuildChunks...)
@@ -1251,7 +1264,7 @@ func prepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	if original.RampFailure || original.History {
 		in.Work.PrimaryDisplayChunks = nil
 	}
-	p, e := PrepareTopology(before, in)
+	p, e := prepareTopologyWithSealNative(before, in, nil, false)
 	if e != nil {
 		return nil, SchedulePatch{}, e
 	}
