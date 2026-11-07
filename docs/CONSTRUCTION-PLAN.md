@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十批：编辑资格复用已读Before/After湿角，干阶段跳过无消费者的岸浪选择。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f63396b／perf-ordinary-publish-r28，后续独立槽。 |
-| 阶段 | r26及追加拖动已收口；本批合同审定，单个C实施WT，性能尚待。 |
-| 基线提交 | 272bbeb文档检查点，产品4691b68；正常f63396b、profile源29dec5e。 |
+| 阶段 | 第三十批产品f880073已合入，C定向与根岸浪组合首过；正式实图性能尚待。 |
+| 基线提交 | 本批f880073（C源f27ab0a）；上一正常f63396b、profile源29dec5e。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：sceneimport/terrain_policy.go、topology_policy.go、新shore_policy_gate_test.go。根文档/集中组合/实图；editdoc、纯核、app/render/FW/libs不改。 |
-| 下一步 | 新shore_policy_gate代理实施→根源审/串行合并/一父组合→build-r29/combined-r29→提交→profile-r27。 |
+| 下一步 | build-r29/combined-r29，提交正常结果后profile-r27；新WT已清，累计57，旧保留目标不动。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r26矩形策略0.14CPU秒内岸浪资格0.11，ShoreCellRead0.09（project0.06）；复用资格已有水标记可省干阶段重复读取/计算，实际收益待验。 |
-| 最近验证 | 上一批定向/实图/profile/追加拖动已完成；本批未实施，不重跑旧基线或旧追加组。 |
+| 最近验证 | C四父16子0.819s及根岸浪局部重建/预算回滚一父首过；无新race/全套/旧基线或旧追加组重跑。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -36,6 +36,8 @@ r26矩形能力策略0.14CPU秒，其中checkShoreSelection0.11，ShoreCellRead0
 - C CPU一次四父：新父、TestR13TrustedProfilesAndActualNeededShoreFamilies、TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan、TestR25SceneImportCompositeEveryPrefixQualification。无新并发，不加race/全套；首次失败保原件，修因后只复验受改项。根组合仅app.TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback，再单次build-r29/combined-r29，提交正常结果后profile-r27。不重复上一追加正常拖动组，除非出现新具体回退证据。
 
 本批tmp额度2GiB，沿Go1.26.0/遥测off、固定FW临时modfile；不删占位/建junction。根调研/合同/源审/集中测试/合并与新WT清理，C只实施及授权定向CPU。旧被拒WT/清理类型、config/原图/用户文件/正式证据保持，不push/tag。
+
+实施与组合：C源f27ab0a→f880073，仅两个生产文件共19增/11删及103行新测试。根核三个入口原0x70 mask/四角顺序不变，分别从已成功a/b累计湿角；组合waterPresent由两阶段或值等价替代，BaseReady仍在选择循环前，旧创建/禁用及Plan.Native优先级保持。新测试用实际冷岸浪资源与Native COW记录，干阶段保未知layer而可通过、湿阶段仍报ErrNativePointUnknown，真正所需坏IC族及干BaseReady失败保持；另真实首次浅水组合证明AfterCreated从false→true时基础目录仍生效。C四父16子首过0.819s，根f880073的R13岸浪局部重建/纯几何/预算回滚一父首过，包0.472s。原件shore-policy-wet-gate-cpu-r0.*、combined30-r0.*及source/status/go-env；未加race/全套、未改旧expected。干净新WT标准Git移除，累计57，分支/证据及旧拒绝目标保留。正式build-r29/combined-r29尚待，不预称编辑收益。
 
 ## 第二十九批普通发布数据复用合同（2026-11-07）
 
