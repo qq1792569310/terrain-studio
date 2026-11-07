@@ -56,6 +56,8 @@ NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内
 
 宿主窗口owner可在Controller.Tick重计算前非阻塞轮询既有GPU完成接口，使已完成回执在同次Tick被消费；原Render阶段轮询保留，不等待、不重置fence或提前标完成。Job/Receipt/FrameStatus、goalMatches全部身份和成功Present条件、旧flight资源退休保持，早轮询错误不阻止原Tick/恢复事件处理。
 
+第二十二批`NodePoseSampleBatch.Prepare(d,before,input)`为一帧普通节点准备共享纯取样，零值可用，允许nil before按原NewState创建。动态Ordinary且无显式GlobalFrames时，以完整definition、原before根、Time和PreF分组，同键并发只取样一次；其它路径沿原完整实现。World/Camera/Stamp/模型Key各自验证并生成矩阵/结果头，不进入纯取样键。共享样本和hint根不可变、后继变化COW，结果不持批次或样本列；原Prepare/Clone、来源与数值字流、派生/RIBB/DNC及实际接纳点保持，不把内容相等的不同历史根自动合并。
+
 
 
 

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十一批已收口并更新r18；下一阶段回到效果发布和帧准备的主要计算/复制成本。 |
+| 轮次 | 第二十二批：同帧同源普通节点共享曲线取样，保每实例矩阵与完整输出，消除大量重复求值。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f4819df／perf-owner-completions-r20，后续仍独立槽。 |
 | 阶段 | 小笔画0.262s、拖动0.793s、矩形0.797s，正常15.627 FPS；冷开10.575s、保存2.064s、稳态Private1456.51MiB，整体优秀目标未完成。 |
 | 基线提交 | 第二十一批产品6d65501、正式f4819df；阶段提交b23b5c0后profile-r18首轮完成，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 下一产品批次尚未分派；根依据r18核效果发布/帧准备的完整CPU消费者、GPU持续驻留与同步成本，再落具体合同，不授权小叶或防御框架。 |
-| 下一步 | 优先解决publishEffects约48.65ms和Renderer.Prepare约15.16ms的主要链，核CPU重复计算/复制与GPU并行收益；不继续追已解决的完成轮询、局部排序或小摘要。44WT已清，第二十批WT保留。 |
+| 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、新node_pose_batch.go及直接新测试；C：app/node_runtime.go及直接新测试。根计划/接口/源审/集中验收，不改GPU或作者值。 |
+| 下一步 | A实现帧内只读取样批次，C接普通节点并行准备；定向CPU/新共享父race后根组合、build-r21/combined-r21，阶段提交后profile-r19。44WT已清，第二十批WT保留。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r18普通节点5.42CPU秒、PRE2发布4.87s仍突出；GPU迁移须覆盖状态和CPU消费者，未有端到端收益。含采样小笔画窗口帧链延迟增大，不以正常单次改善宣称所有负载均无退化。 |
-| 最近验证 | 第二十一批六父及正式实图通过；提交b23b5c0后r18稳态和三编辑窗口完成，诊断14.394 FPS与正常15.627分列；早轮询在诊断中仍交付于约0–1ms。 |
+| 待证假设 | 实图单帧6618动态实例只有179组等价取样，88324节点可归并为2244节点；帧内共享可降低取样/摘要/分配，实际FPS与编辑收益仍待正常实图。GPU迁移继续按完整链评估。 |
+| 最近验证 | r18普通节点累计5.42CPU秒；5a09ff8临时单帧census-r0探针在修正启动脚本后的r1执行成功，来源/计数保留，无编辑保存或额外性能基线。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,22 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十二批普通节点帧内共享取样合同（2026-11-07）
+
+r18节点准备5.42CPU秒中取样约1.66s、取样键0.95s、矩阵变换1.36s。根单帧诊断得到6618次普通动态Prepare、179个完整定义；按定义/Time/PreF/原hint内容/显式global输入仅179组，原88324个节点取样可归为2244个（约97.46%重复）。旧hint指针有6618个，不能把“当前内容等价”推广成任意历史都等价：非单调源键的hintPair确实依赖旧left。实现按已共享的同一不可变hint根分组；初始nil对应同定义全零新状态，可在第一帧形成共享历史，后续不同seek/锚/历史自然分开。此为整段实例重复计算消除，不是缩短SHA字流的小叶修补。
+
+- A新增零值可用、仅一次普通节点准备批次持有的`NodePoseSampleBatch`，方法`Prepare(d *NodePoseDefinition, before *NodeHintState, input NodePosePrepareInput) (*NodeHintState, *NodePoseResult, error)`。新方法允许nil before，与现app先NewState再Prepare等价；原Definition.Prepare、DNC内部prepare、显式Clone和所有非批次行为保持。批次不挂到definition、文档、结果或长期全局缓存，不跨帧保存可写容器。
+- 只对Ordinary、动态正文、GlobalFrames==nil的原Game节点路径共享取样；其它输入沿原完整路径，不新增拒绝门。键使用完整definition指针、调用方原before指针（nil也是独立键）、完整ClassicTime、PreF；NodeDomain仍沿原Game域检查。World/Camera/Stamp/模型Key/Previous不进入纯取样键，但每调用原验证、实例矩阵/复用判断和结果头照常执行，不能因命中略过实例来源或坏输入。
+- 命中值只含不可变globals、原顺序nodePoseSample列、原inputKey、以及这次取样产生的不可变next hint根。一次nil输入的新状态可由共享项首个执行者保有；其余临时新状态不得替代缓存项产生的next。并行请求用短锁获取条目、条目级一次执行保证同键只取样一次，不能持全批次锁串行执行所有模型求值。不同before指针不按摘要或内容冒等价，后继实际hint变化仍沿nodeHintCandidate写时复制。
+- 原曲线求值顺序、非单调键、GLBS/局部循环、TRS/rotationWrite、数值及BodyKey字流保持。每实例矩阵仍单独生成或沿其自身Previous复用；实例世界/相机差异不能共用错误矩阵。结果不得持有sample列/批次容器/旧before回链；globals与next hint可按既有不可变根共享。普通完整Quote仍是保守工作上界，实际allocation visitor按已有身份去重，不增加额度或新防御框架。
+- C只在prepareOrdinaryNodes内创建一个局部批次，让原parallelFrameRange各动态准备分支直接调用batch.Prepare，确保原nil before用于分组，不先逐实例prepareNodePose转成独立新根。现静态ReuseStatic、普通时钟/锚、结果接纳点和后续PRE2/附件/灯消费者保持；派生/RIBB/DNC继续旧入口，既有prepareNodePose helper保留给这些消费者。
+- A新TestNodePoseSampleBatchSharingAndIsolation以原非批次Prepare独立路径为参照，覆盖并发同键冷起与暖态共享、不同World/模型Key/帧头、不同Time/PreF/before根分离、后继hint写时复制保旧根，以及显式GlobalFrames/非Ordinary沿原行为；不读取存档或把新got当expected。C用已有R46两个真实DOO夹具写TestNodePoseBatchHostSharesSamplerHistory，核同源实例形成共享hint但矩阵/公开身份各自正确，单对象时钟变化后其它对象旧根仍稳定，不造新场景框架。
+- A CPU一次六父：新父、TestR46NodeHintSourceOrderTRSAndBanks、TestR46NodePoseHistoryCloneWarmAndFailure、TestNodePoseSampleInputReuseGlobalsAndAllocations、TestNodePoseSampleInputReuseBoundaries、TestR49GameNodeLockZAndConsumers；仅新父单独race一次，检验新增并发共享。C API到位后CPU一次四父：新父、TestR46HostNodeHintHistoryAndConsumers、TestR46HostNodeHintAcceptanceAndRecovery、TestR86axStaticNodePublication。根组合R79 PREM和R92e事件附件两个父，再正常build-r21/combined-r21，提交后profile-r19；不整包或大矩阵。首次失败保原件，仅复验实际受改父。
+
+A/B角色中的B不参与本批；A与C分别在tmp/wt/perf-node-sample-batch-mdx和perf-node-sample-batch-app施工，根串行合API后给C依赖，代理不承担调研/归档/源审。均用独立临时modfile指固定主仓FW，不删除框架空占位或建立junction；2GiB、Go1.26.0/遥测off沿原环境。GPU只搬矩阵会保留大量重复采样及CPU消费者同步，本批先按实测去重；不据97.46%节点重复率预填整体FPS提升。
+
+根诊断原件：tmp/perf-20261107/node-sample-census-r0，探针源码只在overlay，产品源5a09ff8加计划维护未提交。r0启动脚本误用公共MAPS的不存在xfsj键、又把Client当停止函数work参数；未开图，进程已退出，仅工具失败。根核公共入口后改run-r1.py为用户原图明确路径及同一已知进程terminate/wait，诊断EXE不重建；r1得到第64帧完整计数后退出，两个失败日志/工具版本及成功result.json均保留，无保存/作者编辑，也不重复profile-r18。
 
 ## 第二十一批owner早轮询合同（2026-11-07）
 
@@ -49,6 +65,8 @@
 rect窗口2.85s/4.05CPU秒，PlanMaintenance0.57s、pathing闭包0.38s/WPM0.35s、Query0.51s；三次维护墙钟625.47ms，仍接近上轮600ms，未恢复逐块冻结成本。small三个Stamp合计15.92ms，但runBrushStroke151.47ms、十二次维护282.42ms，帧链本窗口Tick111.30ms/publishEffects83.32ms，比r17诊断高；drag笔画570.55ms/16Stamp236.14ms、四维护302.34ms。保留波动原件，不因正常编辑改善而掩盖诊断下等待增大，也不把未改的计算路径直接归因给早轮询。三个场景Present至完成回执中位0/0.508/0ms，最大约1.062ms，原真实门保持。原件profile-cum-r18.txt、profile-rect-author-r18.txt、profile-pre2-cum-r18.txt与profile/xfsj-profile-r18；没有重跑旧基线或扩大矩阵。
 
 下一阶段按新profile回到效果发布和renderer准备，根先确定可整体消掉的重复工作及GPU驻留所有权，再给实施代理具体白名单。GPU单独矩阵/积分小叶搬迁仍不足以消除状态复制、CPU消费者和同步；不新设一个仅用名称宣称GPU优化的子任务，不重复完成轮询/小摘要/局部排序的微调。当前阶段已提交及更新profile，整体优秀目标继续。
+
+第二十二批前根定向核量：r18 NodePose.prepare的采样约1.66CPU秒、采样正文键0.95s、矩阵变换约1.36s；多实例默认锚按同定义同序列起点建立，采样本身不读实例World/Camera。先用一次临时overlay在真实地图第64个及之后首个普通动态pose整帧计数：以完整定义、Time、PreF、原hint内容和显式global输入划分等价请求，统计实例数/重复节点数；下一帧写一次JSON并关闭采集，不替换采样、不编辑、不保存，不把该诊断作性能基线。沿原launch/open/stop，未重复r18或实图验收。根据实际重复量决定整段共享取样是否优先于GPU矩阵迁移，低收益则不分派；探针和证据只在tmp/perf-20261107/node-sample-census-r0及对应bin验证槽，沿2GiB与原工具环境。
 
 GPU方向的本轮取舍：r17的NodePose.prepare5.11CPU秒、PRE2 publishParams5.05s（含step2.40s、detachPool1.12s）仍是成组迁移候选；不能只搬积分后逐帧回读全状态。现renderer已有静态几何/UV存储与GPU矩阵调色板蒙皮（model_pages.go约550–580），当前可见模型sampleModel仅0.21CPU秒、PRE2几何投影0.65s，先重做它们无法覆盖主要发布成本。work68的war3现代化优化.md中静态驻留/实例化/减少CPU流式拷贝仅作方向参考；54.89MB、300FPS等推算不是本图实测，“无视锥剔除”等已被后续资料修正，不采为事实。屏外停模拟/单次dt快进建议本批不采用；原tmp建议的字节准入也已被现行用户规则和接口替代。后续继续根据新profile审定节点/粒子持续驻留的完整CPU消费者、上传与同步方案，不提前授予GPU产品写入。
 
