@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第七批：地形调度视锥点积原生浮点；前六批保正式实图来源。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式0ccb2a1／perf-columns-r5。后续构建继续用独立槽。 |
-| 阶段 | 继续综合优化；最近正常实图11.288 FPS、冷开12.092s、保存1.765s、稳态Private1498MiB、小笔画0.495s；综合优秀目标未完成。 |
-| 基线提交 | 正常对照0ccb2a1／第六批产品be03aab；第七批产品418b2b0已合入，等待正式实图。 |
+| 轮次 | 综合性能第七批已验：地形调度视锥点积原生浮点；前六批保正式来源。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f387e25／perf-frustum-r6。后续构建继续用独立槽。 |
+| 阶段 | 继续综合优化；最近正常实图11.383 FPS、冷开11.947s、保存1.833s、稳态Private1518MiB、小笔画0.309s；综合优秀目标未完成。 |
+| 基线提交 | 第七批产品418b2b0，正式构建f387e25；正常测量不随维护HEAD更新而改写来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：internal/war3/cliff/schedule.go中的scheduleFrustum与直接受影响测试；不扩其它cliff算术、mdx、app/render接口或调度状态布局。 |
-| 下一步 | 第七批源审和两父CPU已完成，构建perf-frustum-r6后集中正式实图；WT已清，正常对照0ccb2a1。粒子池复制留后续设计，不改原子性或停屏外模拟。 |
+| 本批白名单 | 第七批产品已收口；当前维护已验结果及下一步选题，新的产品范围先落盘审定。 |
+| 下一步 | 优先审定标量观测按查询构造、共享冻结scalar结果指针列，减少每帧全量观测复制；同时评估现EVTS定义/全局序列的只读借用，避免逐访问深复制。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
-| 最近验证 | 第六批C六父、B一父／十一子及根be03aab组合四父通过；正式0ccb2a1正常实图三类编辑／历史／恢复、三成员审计、新PID全点冷开与镜头返回通过。非最终全仓、未测独立GPU时间。 |
+| 最近验证 | 第七批两调度父首轮通过；正式f387e25实图三类编辑／历史／恢复、三成员审计、新PID全点冷开及广角返回通过。FPS基本持平，稳态内存/保存和小笔画/峰值方向不同；非最终全仓、未测独立GPU时间。 |
 
 ## 综合性能第七批实施合同（2026-11-07）
 
@@ -28,7 +28,9 @@
 
 独立WT tmp/wt/perf-schedule-float、branch codex/perf-schedule-float，临时证据仍沿tmp/perf-20261107；同一实际地图流程和2GiB临时证据范围不变。
 
-实现检查点：aa1c391→418b2b0，只改schedule.go一个函数及无用导入。约定两个完整父首轮通过，原件schedule-float-cpu-r0.jsonl及schedule-float-go-env-r0.json；正负零、驻留变化、dirty和200/201淘汰断言保持，实际遥测off。根源审后合入并清WT，不重复第六批无关CPU；正式产品、真实视角与性能仍待验证。
+检查点：aa1c391→418b2b0，只改schedule.go一个函数及无用导入。约定两个完整父首轮通过，原件schedule-float-cpu-r0.jsonl及schedule-float-go-env-r0.json；正负零、驻留变化、dirty和200/201淘汰断言保持，实际遥测off。根源审后合入并清WT，不重复第六批无关CPU；正式f387e25实图已通过，完整数字和有限视觉范围见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)顶部。本批没有新的产品或工具失败。
+
+下一步选题依据（尚未授予实现）：第六批已把scalarPublished改连续列，但prepareOrdinaryScalars仍每帧为全部有标量定义的实例构造完整ScalarObservation（重复Frame/Result Info/首geoset与layer查询）；真实消费只在ReadPlayback与SelectedPlayback，重送只是替换Frame。可研究保存现有冻结scalar结果指针及公共Frame/LogicalPoseSerial，在查询边界构造同字段值副本，并保完整来源门、旧帧与失败原子性。另r5 alloc_objects中EventDefinition.Events约101万次、alloc_space约0.13GiB；events.go:96仍复制事件数组及每项Frames，event_runtime.go:551每次visit同时调用Events/GlobalSequences，只读消费。下一轮先核完整visit无写借用及查询错误传播，再确认最小私有接线；不扩游戏脚本或事件能力，不重复r5剖析。
 
 ## 综合性能第六批实施合同（2026-11-07）
 
