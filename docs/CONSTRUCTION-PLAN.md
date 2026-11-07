@@ -9,13 +9,13 @@
 | 轮次 | 第二十六批：整笔brush.stroke作者段一次进入进程FIFO，保逐点取消及原渲染尾交付。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式8c317e2／perf-height-sets-r24，后续仍独立槽。 |
 | 阶段 | 本批正常实图通过，22.964 FPS；小笔画0.187s、拖动0.544s、矩形0.671s，三类apply实际服务端时间均下降；整体优秀目标未完成。 |
-| 基线提交 | 6000844维护检查点；产品b2b14f6、正式8c317e2，阶段结果f6ecfff提交后profile-r22已完成。 |
+| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87），定向/组合首过；上一正常8c317e2，profile-r22已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：internal/app/brush_stroke.go及新brush_stroke_runtime_test.go，必要时同文件旧直接测试适配；不改ProcessRuntime.run、纯核、render、FW/libs。根文档/组合/实图。 |
-| 下一步 | C在tmp/wt/perf-brush-runtime-batch实施，根源审/R13共享运行态组合/build-r25与combined-r25；阶段结果提交后profile-r23。50WT已清，第二十批WT保留。 |
+| 下一步 | 根build-r25/combined-r25；阶段结果提交后profile-r23。51WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r22拖动作者290.70ms、Stamp151.80ms，合批可减少预览事件穿插/重复排队；整笔375.36ms还含尾交付，不预填全部差额可省，也不把正常FPS小涨视为本批目标。 |
-| 最近验证 | A六父九子/根两父首过；8c317e2三类编辑、历史、恢复、新帧、保存审计、冷开、查询、三图首过。100ms轮询口径与服务端票据分列。 |
+| 最近验证 | 本批C五父CPU1.135s/两父race2.057s、根R13组合0.542s均首过。新正常实图尚待，保客户端与实际服务端时间分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -30,7 +30,7 @@
 r22拖动16个Stamp合计151.80ms、job作者阶段290.70ms、整runBrushStroke375.36ms；源代码begin/stamp/end各进入ProcessRuntime.run，共18次FIFO机会，期间可穿插每帧约34.24ms的效果发布。作者完成后的尾交付/槽等待另占一段，不能都算FIFO。本批按整笔原子事务合并作者调度，保持既有CPU候选与GPU尾分层；这属于消除重复调度，而不是把必须立即返回的作者状态搬GPU再读回。
 
 - C让一次brush.stroke的作者段进入一次ProcessRuntime.run，包含BeginBrushStroke及原begin→有序stamp→end→CommitBrushStroke；有活动批次后的中途错误在同一owner段内执行原AbortBrushStroke，再向外报告。Begin失败/重放、End后与Commit失败的原处理边界须保持，不能用无条件defer Abort覆盖所有路径。ProcessRuntime.run自身、其它命令FIFO及公开HTTP/MCP接口不改。
-- 将仅被本流程调用的brushStrokeStep改为已在owner段内的直接执行；不留“有时入队/有时跳过”的布尔模式或第二套路径，不发生嵌套run。每个begin/stamp/end前仍按原ctx.Err检查，nil工作ctx沿原background语义规范一次；取消在现有点边界发现并回滚，不把取消推迟到整笔结束。克隆命令、规则/CAS/sequence及逐点Native调用顺序保持。
+- 将仅被本流程调用的brushStrokeStep改为已在owner段内的直接执行；不留“有时入队/有时跳过”的布尔模式或第二套路径，不发生嵌套run。每个begin/stamp/end前仍按原ctx.Err检查，work.ctx沿既有提交队列的非nil合同，不新增background兜底；取消在现有点边界发现并回滚，不把取消推迟到整笔结束。克隆命令、规则/CAS/sequence及逐点Native调用顺序保持。
 - 同一进程中的预览FX事件只能在整笔作者段前后执行，笔内自身随机抽取顺序/同冷种子的独立作者预期保持；不承诺与旧线程穿插节奏相同的预览随机相位。没有新暂停标记、永久停掉效果、时钟重设或GPU路径。作者段可能减少笔内旧画面的动画刷新，结束后沿原真实时间推进，实际综合效果按本图编辑与FPS观察。
 - 第一份render reservation继续在进入作者段前取得；各stamp稳定delta地址与strokePending真实所有权保持。mergeStrokeDeltas、job状态/回执、queueRenderDelta、逐尾send/后续reserveRenderSlot和最终refreshTerrainDocument全部在owner段外按原次序执行；不得把等待渲染槽或GPU完成包入FIFO临界段。原Doc/Revision/generation校验、保笔前Redo分支与最终新帧后completed语义不放松。
 - 根已核owner Tick的advanceModels/prepareModelFrame在等待runtime前释放Controller.mu；短锁准备/登记pending沿既有边界，不持Controller.mu等待run。整笔后续尾交付仍保原中断/恢复路径，不改并发模型或增加线程/背压额度。
@@ -38,6 +38,8 @@ r22拖动16个Stamp合计151.80ms、job作者阶段290.70ms、整runBrushStroke3
 - C CPU一次五父：新父、TestBrushStrokeMatchesSeparateCallsAndRollsBack、TestBrushStrokePendingTransfersCanonicalDelta、TestAuthorConcurrentReadsAndRuntimeFIFO、TestR12ControllerNoiseBackpressureAndRecoveryKeepAuthorState；本批改变临界段范围，新父与TestAuthorConcurrentReadsAndRuntimeFIFO再定向race一次。根仅TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort组合，单次正式build-r25/combined-r25，提交结果后profile-r23。保失败原件，只复验实际受改项，无全包/额外GUI矩阵。
 
 C由新Sol/max代理在tmp/wt/perf-brush-runtime-batch具体实施；沿Go1.26.0/遥测off/2GiB与固定主仓FW临时modfile，不删占位/建junction。根串行合并并清本批新WT，保原图/config/用户文件/旧暂停或已拒目标。本批还未实现或验收，整体优秀目标仍在继续。
+
+实施与组合：C源6d87d87→主线3a3d2ff，仅brush_stroke.go和新直接测试。BeginBrushStroke/逐点/Commit或步骤失败Abort同一run，work.ctx沿有效非nil队列；私有step直接执行，不套第二层FIFO。原committed仅等于err==nil，因此旧postCommitErr不可达分支删除，不是忽略已提交错误；Begin/重放和Commit失败仍原处理边界。根核首槽在前、尾交付/merge/job/后续reserve仍在外、逐点原校验与取消保留。C五父CPU首过1.135s，新竞争父及原并发FIFO父race首过2.057s；新父实际创建ProcessRuntime，在已有pending处用通道/真实票号同步后继消费者，分别核Commit终态或取消后原terrain/pathing。原Raise/Noise/Cliff及Redo预期未变。根3a3d2ff的R13共享进程/owner/Abort组合首轮0.542s通过。原件brush-runtime-batch-{cpu,race}-r0.*、combined26-r0.jsonl及source/status/go-env；无全套。新WT标准Git移除，累计51；旧拒绝目标/正式产物和证据保持。build-r25/combined-r25仍待，不预称实际性能改善。
 
 ## 第二十五批高度依赖有界集合合同（2026-11-07）
 
