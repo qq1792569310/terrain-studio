@@ -24,6 +24,10 @@ C CPU三父18子、race新一父与根两个帧回执组合首过。实图三类
 
 修改前等待取证：08eebc7的23阶段窄诊断wait-profile-r1，结果回写拖动最大86.46ms、矩形185.16ms，后者总447.64ms；宿主时钟/天气无同量等待。r0因标签顺序工具错误在0编辑命令时握手失败，原件保留；同EXE修窄入口后r1成功7命令。该证据只定位原等待，不替代当前正常指标。提交本次正常结果后更新23阶段profile-r28，核等待是否迁移及下一主要热点。
 
+阶段后profile-r28已完成（源12f7716，23阶段/27替换）：三个编辑窗的modelFrameResult均为计时分辨率内0，但drag天气入口一次93.55ms、rect宿主时钟入口最大171.14ms/总465.22ms，等待已迁移。最大Tick small/drag/rect为42.84/122.17/233.66ms，矩形基本未改善。drag Stamp仍93.55ms，整笔174.16ms、服务端306.19ms；rect三次维护370.67ms、服务端399.50ms。原正常结果与这组数据都不支持宣称本批编辑净收益，下一步核作者/预览共同CRT及整段FIFO所有权，不逐个入口绕过。
+
+稳态诊断570 Present/20.098s，28.362 FPS、53.78CPUms/帧；inclusive发布24.052ms、节点4.445、标量0.926、renderer5.985，父子不相加。分配27.8533MiB/35527次每Present，31自然GC/0强制。实际正常FPS仍28.967。详见[profile原件](../tmp/perf-20261107/profile/xfsj-profile-r28/steady.profile.json)与[当前施工计划](CONSTRUCTION-PLAN.md#当前状态)，无独立GPU时间或恢复峰值根因结论。
+
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r30/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r30/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r30/build-result.json)。开发WT累计58个已清；旧拒绝目标与正式证据保留。当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 2026-11-07 第十四批组合结果
