@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第十九批高度资格并集与提交后r16更新均完成；下一阶段按维护/呈现主要链及GPU持续驻留评估决定。 |
+| 轮次 | 第二十批：按r16维护大头，WPM同步消费改用只读来源快照，省去逐块冻结无关调度目录。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式06df78c／perf-height-union-r18，后续仍独立槽。 |
 | 阶段 | 小笔画0.388s、拖动0.800s、矩形1.003s，正常15.864 FPS；冷开10.129s、保存1.912s、稳态Private1466.17MiB，整体优秀目标未完成。 |
 | 基线提交 | 第十九批产品8d57557、正式06df78c；阶段提交6f34f67之后更新profile-r16，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批实现、实图与profile均闭合；当前仅根核新的主要链，不授权未审定产品项。 |
-| 下一步 | 优先核维护及呈现链主要成本、比较GPU节点/粒子持续驻留的整体收益；区间排序等局部细节延后。43WT已清，旧基线及r16不重复采集。 |
+| 本批白名单 | A：cliff/schedule.go及新只读来源文件；editdoc/pathing_terrain.go与terrain_schedule.go接线、直接测试；旧完整快照接口保留。根维护接口/计划，不改GPU或作者值。 |
+| 下一步 | 独立WT落实下列来源快照合同，根组合/正式实图；阶段提交后更新profile。43WT已清，旧基线及r16不重复采集。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r16矩形Query降至0.49CPU秒，维护0.81CPU秒与等待新帧仍突出；稳态效果发布/节点和renderer准备仍贵，GPU持续驻留需覆盖CPU消费者及同步成本，未有端到端收益证据。 |
 | 最近验证 | 第十九批五父崖核/两父应用首过，06df78c正常实图编辑历史保存冷开/查询/三图通过；提交6f34f67后r16稳态及三编辑窗口首轮完成，正常和诊断指标分列。 |
@@ -24,6 +24,20 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十批WPM只读来源快照合同（2026-11-07）
+
+根沿r16矩形profile进一步核清：prepareSchedule的pathing闭包累计0.67CPU秒，其中freezeStage0.25s、实际pathing消费者0.38s（含WPM0.34s与执行摘要约0.04s）。完整freeze会复制resident列、封schedule键、建立整State头并撤销writer页写权，下一块清dirty又重建页；Doc的WPM消费者实际只读作者点、表、special及来源键，不消费调度目录或显示代价。故本批从流程上取消这类不需要的完整快照，执行摘要小叶延后。
+
+- cliff新增只读`SchedulePathingSource`接口，只含Layout、NativePoints、ProjectAuthorPoint、RuntimeGroundCount、RuntimeGround、SpecialRuntime、AuthorKey、PaletteKey八个既有读面（签名同State）。私有实现捕获当次State值副本并去掉schedule引用，或等价捕获这些读面所需的不可变根；不回指正在变化的n，不公开State/Info/ScheduleInfo/可写页。现pageSet/native/layer/special根沿已有不可变COW保持，getter委托原读逻辑，不另建验证层。保存该读面也不得看见后续作者/表修改；不是依赖调用者不留指针的临时裸借用。
+- 新增`SchedulePathingReadExecution{Chunk ChunkID; Deferrable bool; Source SchedulePathingSource}`、`SchedulePathingReadConsumer func(SchedulePathingReadExecution) (SchedulePathingResult,error)`，新`PrepareScheduleMarkerReadConsumed(before,in,snapshot,limits,consume,readPathing)`签名与现marker入口相同四个前置参数及原ScheduleStageConsumer，最后使用新read consumer，不需要历史未用prefix-holder参数。既有PrepareSchedule/Consumed/PathingConsumed/MarkerConsumed完整冻结路径与原类型保持。
+- 共用同一prepareSchedule核心，只增加可选新pathing消费者。新入口的真实pathing调用捕获来源快照，不执行freezeStage、writer.freeze、resident复制、schedule封口或refreshTopologyCost；原Build/Height/Material及旧pathing入口仍原freeze流程。两种消费者均为空时保持原错误。实际调用位置/Chunk/Deferrable、Deferred反馈、VisitedCells≤256、Selector1Changed、Dirty清0100/置0020及action/调用次序完全不变；不跳WPM计算、不延迟作者完整性或新帧门。
+- 根已核State.sealKeys只更新derived/key，八个只读方法不依赖这些或schedule；State.AuthorKey/PaletteKey按真实作者/表根计算。新视图不得伪造完整State身份。最终State/Source/Order/Scope/行为键与完整接口相同；实际CopiedBytes/分配可减少，不把旧复制成本锁为expected。
+- editdoc的terrainPathingKernel.stage、rebuildTerrainMaintenanceChunk、maintenanceChunkRect、executedPathingStageKey改接上述只读接口，既有*cliff.State仍实现它，直接测试可继续传旧State。PlanMaintenance仅换新入口及新pathing回调Source，原blight/marker consume不改；校验实际形状、Native来源、ProjectAuthorPoint已知位、palette/special与执行摘要原字流、六许可位/其他层/计数及唯一接纳点保留。不增加字节准入、完整性门或异步队列。
+- 新TestSchedulePathingReadSourceSnapshot用已有真实schedule夹具对照旧完整路径和新读面路径：逐回调读面/顺序/反馈相同，最终关键身份/dirty/action/输出相同，跨后续调用保留的来源仍读到其原作者/表/Native；错误返回保旧root，Deferred保原位置。不得要求复制统计相同，不读存档或重造完整测试框架。必要私有fixture只机械适配，原WPM/随机/历史expected不变。
+- A两包定向合计六父：cliff的新父、TestR21NativePathingPhysicalPassPolicyAndBuildOrder、TestScheduledPathingDeferredToNextPass；editdoc的TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback、TestR21MaintenancePathingSaveRecoveryHistoryAndBudget、TestR21HeightPathingScheduleAndFailureAtomicity。各包一次go test -json -count=1，不整包/race。根组合TestTerrainGlobalControllerOffsetUndo与TestR25ControllerCompositeCloneGrantAndAtomicHistory，再一次正常combined-r19/build-r19，提交后更新稳态/编辑profile-r17。
+
+新A在tmp/wt/perf-pathing-source-view实施，证据pathing-source-cliff-cpu-r0.jsonl、pathing-source-editdoc-cpu-r0.jsonl和go-env-r0.json；沿原2GiB、Go1.26.0/遥测off、固定FW/libs。此项针对维护链实测成本，不扩GPU新功能。GPU已有compute/间接接口和M10B时间戳能力仍保候选；CPU消费者/提交与回读依赖继续由根评估，不用小摘要或小绘制叶替代主要任务。
 
 ## 第十八批提交后的profile更新与第十九批决定
 
