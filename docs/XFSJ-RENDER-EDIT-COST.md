@@ -26,7 +26,9 @@
 
 实图三类HTTP编辑、Undo/Redo、同Doc恢复、新帧、SaveAs独立审计及同EXE新PID冷开首次通过。9927点变化、3110成员，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集保全、冷开全点一致。返回/冷开各128项Scalar，sample2084/45、revision35/1。根已看默认/广角/返回PNG，未见明显新增失真，限该图三机位，宿主和渲染LastError均空。稳态GPU16672项、437910容量与RequestedCapacity相同、308469存活，默认/广角/返回可见6039/6111/5955、draw19/21/19；StorageBytes20899800不等于驱动物理显存。
 
-本批依据profile-r37及一次联合消费者census削减无用节点；冷计数差额未直接换算成帧率收益。正常结果提交后刷新profile-r38四窗，核实际CPU/分配热点及编辑反向分段，再决定下一批。上批GPU统计0.109ms/packet0.725ms保持gpu-r4原来源，不重测。
+阶段后profile-r38已完成（源deb4f88、24阶段/28替换）：节点2.976→1.428ms，主发布15.532→13.721、Tick21.094→19.364；每Present分配18.448→15.324MiB（少16.94%）、malloc20932→19500（少6.84%），自然GC28→26、0强制。节点worker4.47→2.89CPU秒，实际Prepare累计分配2954.76→1150.29MB，帧数不同不能把累计比例当每帧比例。诊断42.354FPS/32.098CPUms每帧单列，正常仍43.781/29.595；renderer约4.698ms略长，剩余主发布与WarmClone/对象值列仍需按真实消费者比较。
+
+诊断三个apply服务端68.92/227.09/311.29→63.00/212.40/284.70ms，维护三窗均略快；拖动16stamp109.73→115.88ms反向，整笔155.32→145.14ms。诊断拖动改善不覆盖正常反向，四窗没有恢复，不解释正常峰值减少。[本批profile对照](../tmp/perf-20261107/profile-comparison-r38.json)。下一方向先比较编辑作者拓扑与剩余主发布的大段工作，不继续Query/节点小项。上批GPU统计0.109ms/packet0.725ms保持gpu-r4原来源，不重测。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r40/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r40/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r40/build-result.json)。74个新开发WT已合并清理；下一阶段路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
