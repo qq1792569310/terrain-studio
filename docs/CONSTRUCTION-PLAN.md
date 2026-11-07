@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十五批已合入，checkptr定向及app组合CPU通过，待正常实图；第十四批已验。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65e0192／perf-node-head-r13。后续构建继续用独立槽。 |
-| 阶段 | 最近正常实图15.726 FPS、冷开10.139s、保存1.720s、稳态Private1506.27MiB、小笔画0.357s；综合优秀目标未完成。 |
-| 基线提交 | 本批产品e101443；最近正式65e0192、诊断r12仍13259f3，保各原来源。 |
+| 轮次 | 综合性能第十五批已合入，CPU/功能实图通过，正常性能回退已记录并作新诊断；综合收益未证。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e5a484a／perf-pool-backing-r14。后续构建继续用独立槽。 |
+| 阶段 | 最近正常实图13.615 FPS、冷开11.924s、保存1.915s、稳态Private1491.95MiB、小笔画0.245s；综合优秀目标未完成。 |
+| 基线提交 | 第十五批产品e101443，正式及诊断e5a484a；上批65e0192与旧诊断13259f3保各原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/pre2_runtime.go、必要私有池分配文件及直接测试；不改公开粒子/快照类型、app、HTTP、shader、保存或求值。 |
-| 下一步 | 源审/合入/WT清理已完，累计34WT已清；正式独立槽构建并跑combined-r14正常同图。既有被拒临时目录保持，不重试清理。 |
+| 下一步 | 累计34WT已清。根确认2次幂cap的未用尾段不承担后续增长，下一批先更新容量合同再改按实际槽数分配，与本次单块布局组合；不重跑同一剖析或旧基线。被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r12的detachPool约6690MiB/340万分配，当前该路径未变；每池合为一次分配可减小对象数，不改复制量或随机。实际FPS/常驻内存仍须组合实测，不能直接由分配次数推收益。 |
-| 最近验证 | A六父六子以本包checkptr=2首轮通过0.255s，旧expected未改；根e101443的R13时钟/暂停与R16混合两父首轮通过0.470s。本批HTTP实图/性能待测，未跑整包/race。 |
+| 待证假设 | 新r13池分配约162万次、每帧总分配57.284MiB，但池字节有取整增加且正常帧率下降；不能归因为单一函数。去掉未被利用的额外cap可减预留/清零，保实际1.15倍槽数与出生行为，实际综合收益待测。 |
+| 最近验证 | A六父checkptr=2、根两父首轮通过；e5a484a正式HTTP编辑/历史/恢复/保存审计/新PID冷开和两次128项查询通过，三图已看；新稳态r13一次完成。未跑整包/race/独立GPU计时，不称本批整机性能改善。 |
 
 ## 综合性能第十五批实施合同（2026-11-07）
 
@@ -33,6 +33,18 @@
 实施与CPU：A源d438a1d→e101443，只改pre2_runtime.go两处分配及pre2_pool_backing.go/test.go。根核32字节/4对齐无指针布局、两段完整cap隔离和原两列等长等cap的构造/释放不变式；六父checkptr首轮通过，未再跑普通同组。根以`go test -json -count=1 ./internal/app -run '^(TestR13EffectsIntegerClockPauseWarmAndFrozenInput|TestR16ControllerRibbonPostorderTickAndMixedPublication)$'`在e101443组合通过，原件combined15-r0.jsonl及同名source/status。实际Go1.26.0、遥测off和既定项目目录记入各go-env-r0.json；主线产品干净，只保用户两个未跟踪文件。WT/junction已清、分支保留，累计34WT；尚待正式实图。
 
 参考资料复核记录：本轮读取work68_render_resource_execution/docs/war3现代化优化.md中资源共享、屏外休眠/一次dt快进及预期性能条目。共享定义/实例状态与V3现行实现方向一致，已经按实测热点推进；其54.89MiB、200FPS预算和300+FPS推演不是本图V3实测，不用作本项目收益或完成证据。屏外暂停/大dt一次快进暂不采纳：当前stepEmitter将dt限制到0.5，globalStep与pose还由0x40协调，直接接线会丢时段或重复推进。后续若改更新频率，须先建立持续屏外更新与进入视口追赶合同，不重复验证同一资料口号，也不直接停止模拟。
+
+正常实图：e5a484a正式独立槽perf-pool-backing-r14，原xfsj-cost.py运行combined-r14。实际Present13.615 FPS、冷开11.924s、CPU112.39ms/帧、稳态Private1491.95MiB；小笔画/Undo/Redo中位0.245/0.346/0.388s、保存1.915s、编辑后累计PeakPrivate1725.79MiB。较上批FPS低13.4%、冷开多1.785s、保存多0.195s、峰值多2.46MiB；小笔画少0.112s、稳态少14.315MiB。本轮整机性能没有改善证据，不凭单次差异归因或回退整项组合优化。无并行编译/测试，未清OS缓存，仍为同图/机位、新PID、10秒热身及两窗10秒。
+
+功能实图三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；矩形9927点，仅doo/w3e/wpm变化，3110成员无增删、前缀和写集保全、冷开全点相同。性能窗口后返回/冷开Scalar各128项，sample705/22。默认→广角→返回冻结发射器29→292→29，默认/返回19批绘制，稳态完整系统21349发射器/354113存活粒子；三图未见明显缺失，仍非全视角或原机像素等价。原件tmp/perf-20261107/profile/xfsj-combined-r14/result.json、save-audit.json、build-r14/build-result.json及normal-summary.json。
+
+回退诊断：因正常FPS/加载/保存同时回退，对新e5a484a仅追加一次profile-r13，沿既有overlay入口/工具，不重跑旧基线。20.006秒/295帧，含采样14.746 FPS、CPU103.34ms/帧，不能覆盖正常13.615。MemStats分配17719607904字节，即57.2838MiB/帧；21811264次即73936次/帧，32自然GC/0强制GC。两批前r12为58.9007MiB/79303次每帧；当前池约1620283次/6755.25MiB，旧池3401536次/6690.27MiB（窗口帧数不同），分配次数缩减可见，但字节并未同比降低。静态NodePose结果头约749.17MiB，对应第十四批头缩减；未把这种分项证据当作FPS收益。
+
+新阶段inclusive均值：Tick63.951ms、prepareModel62.327ms、publishEffects48.289ms、普通节点10.428ms、scalar1.881ms、globalStep1.596ms、Renderer.Prepare14.012ms、Capture0.899ms；父子不相加。CPU样本29.60s：NodePose.prepare累计7.30s、PublishParams4.92s、renderer3.78s、SHA Write3.41s。detachPool累计1.33s/295帧，前r12为1.37s/307帧，接近；新分配helper累计0.61s、mallocgcLarge0.51s，尚不能解释正常帧率回退。Go在用采样570.94MiB也不等于进程Private/显存，未强制GC。原件profile/xfsj-profile-r13及profile-{cum,alloc,objects,inuse,pool-cpu}-r13.txt，已保留全部会话。
+
+容量方向的新增源码证据：当前ensurePool一旦desired超len就重新分配，即使desired仍在旧cap内；spawnCount只以len(slots)为可出生边界，产品没有append或扩到旧cap尾段的路径。原2次幂cap因此只增加预留、COW分配及容量统计，未节约后续增长。r13按分配尺寸标签观察到4864/9472/40960等块，实际逻辑请求有额外取整，原件profile-pool-sizes-r13.json。已排除“新跨小/大对象界”猜测：本机Go1.26的MaxSmallSize32768减8为阈值，旧cap1024的32768字节已为large，不据此添加特判。下一批可保1.15倍实际槽数、长度/自由栈/粒子值与退休，单独改精确cap并保独立粒子条数限制；须先更新容量合同及对应expected，尚未实施。
+
+清理：本批WT/junction已清，累计34WT。正式构建、诊断与环境槽保留，未再次尝试前述被拒类型的临时产物清理；用户文件、原图/config、旧暂停WT与所有提取锁保持。
 
 ## 综合性能第十四批实施合同（2026-11-07）
 
