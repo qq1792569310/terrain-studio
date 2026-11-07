@@ -30,6 +30,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十一批普通效果对象运行目录使用冻结ObjectID槽布局和每候选独占的连续effectModel列；热发布/重送共享索引，按原Slot/Generation顺序直接遍历，真正按ID访问保缺项零值/false语义。冷构造/作者事件仍保原顺序和事务接纳点，实际成员变化才重建索引，暖恢复保同Doc状态。此表不进入renderer只读结果，不改变附件/PREM/RIBB、派生顺序、退休绑定、随机或保存合同。
 
+第十二批NodePose Prepare仍全量按原顺序取样，只在实际left变化时分离hint状态及对应bank，未变可共享旧不可变根；显式Ribbon/DNC Clone仍深克隆，LIGHT bank由原DNC候选独占。普通scalar/node运行表另持固定作者数据头，实际作者变化才新建；结果视图仍不持该头。历史锚只保实际序列/帧/时间/hold，当前完整asset/source门与源变更清历史保持，F/global/重送及公开字段不改。
+
 
 
 

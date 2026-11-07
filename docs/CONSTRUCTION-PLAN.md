@@ -6,16 +6,33 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十一批已验：普通效果对象连续候选状态列，原点投影内部窄读及减少拷贝。 |
+| 轮次 | 综合性能第十二批：节点hint按真实变化分离，普通scalar/node状态拆分固定作者数据与紧凑锚点。第十一批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a2d2b81／perf-effect-columns-r10。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图14.531 FPS、冷开10.056s、保存1.768s、稳态Private1513MiB、小笔画0.312s；综合优秀目标未完成。 |
 | 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa），正式实图a2d2b81；上批df82a5b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app的shore_runtime.go、effect_frame.go、scalar_runtime.go、node_runtime.go、attachment_runtime.go、prem_runtime.go、ribbon_runtime.go、effect_resources.go及新effect_objects.go；直接私有测试机械适配。A：water/types.go、native_points.go及原点直接测试。公开协议/数值/保存不改。 |
-| 下一步 | 当前稳态profile-r11已完成；节点hint每次全量克隆仍约372.6MiB/534万次分配，下一步核完整hint读写所有者，再确认实际变化共享方案。未授权下一批实现；不重复原基线/同一剖析。26WT已清。 |
+| 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、必要私有hint候选文件和直接测试；C：app/scalar_runtime.go、node_runtime.go及事件/灯对固定数据的机械读取适配、直接私有测试。不改HTTP、shader、保存或原数值。 |
+| 下一步 | 根已核hint银行唯一热写入及普通作者数据写入口，按下列合同两WT独立实施；再根组合与一次正常实图。此前26WT已清，不重复同一剖析。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批FPS比上批约增22.2%，冷开/编辑改善，稳态Private仍增9.22MiB；最新分配66.65MiB/帧，粒子池/节点矩阵及头仍为大项。hint未变共享仅是待核方案，不跳时间采样或覆盖旧根。 |
+| 待证假设 | r11中hint约534万次分配，普通状态候选列约1488.6MiB；按实际变化共享hint、把固定字段移出每帧值列，可减少小对象及值复制。效果须结合FPS/内存/编辑实测，不直接按字节推收益。 |
 | 最近验证 | C六父首轮及单项Undo断言修正r1、A三父、根f8a3ea7组合三父通过；a2d2b81正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看。 |
+
+## 综合性能第十二批实施合同（2026-11-07）
+
+根核mdx所有type0/type3写入：只在NodePoseDefinition.sampleNode通过本节点三个left取样，NewState冷建、cloneNodeHintState显式深克隆，其余为hash/visitor只读；DNC的LIGHT bank由DNCState.clone(false)先独立复制，Ribbon CloneNative及DNC Clone另用显式深克隆。故可只在Prepare内部把两银行改为按真实变化分离，不改显式Clone合同。
+
+- A在Prepare内使用局部候选，初始借before的不可变状态/两bank。每个type0/type3节点先取本槽nodeHint值到局部，仍按原T→S→R顺序执行全部取样并更新各left；三个left完全相同就不写。首次真实变化才复制状态小头，该bank首次变化才复制整bank，再写槽；另一bank不变则共享。未变可返回before；不持before回链、不池化旧bank、不用整bank逐帧比较。bank3 LIGHT保持原独立候选的写入方式。
+- 静态正文复用且没有取样时可直接保原hint状态；真实TRS、GLBS、输入摘要、矩阵复用条件、rotationWrite、结果头/Time/stamp、错误顺序与失败原子性保持。cloneNodeHintState继续原深克隆供Ribbon CloneNative和DNC Clone；不能将其全局改成浅拷贝。不改NodeHintState公开布局或新增shared标记/代次。现Quote仍按完整上界，allocation visitor按真实共享身份扣重，不增字节准入。
+- A定向六父：TestR46NodeHintSourceOrderTRSAndBanks、TestR46NodePoseHistoryCloneWarmAndFailure、TestR46NodePoseOutputCacheKeepsDistinctHistory、TestNodePoseSampleInputReuseTRSAndHistory、TestNodePoseSampleInputReuseGlobalsAndAllocations、TestR73DNCGame。补未变共享、单bank变化、失败后旧bank及显式Clone隔离必要断言。只改“任何Prepare必定新hint指针”的旧布局断言，保真实left/未来历史/旧根/数值expected，直接私有测试仅机械适配。
+
+根核app普通状态：asset/fullKey、world、opacity与两静态资格只在scalarObjectFor冷建/作者入口写入；普通热帧只消费。当前Node/scalar每次先检查clock anchor完整asset/source，源变化由scalarObjectFor清空旧运行状态，因此在本状态内保存的anchor.asset是重复身份。
+
+- C把上述固定字段放入每对象不可变作者数据头，热scalarObjectState只持其指针及真正运行字段。成功scalarObjectFor返回的在场状态必须有完整作者头；冷缺项仍从零状态进入此构造边界，不给每个热消费者追加nil防御。作者属性没有实际变化时复用头，world按Float32bits比较保正负零；变化只新建本对象头，不修改旧表/旧头。source/fullKey变化仍清空旧hint/result/F等全部运行历史，原静态资格及opacity/world变化清F规则保持。
+- 状态中历史anchor只保存sequence/frame/timeline/hold；当前clock anchor仍按完整ObjectID和asset/source检查后使用。节点preF和标量plainF继续与这些实际锚字段及globalRevision比较；移除历史中重复的64字节asset，不删除当前来源门、不把尚未首帧的零锚误作F已成立。新头只属于运行表，不放进ordinaryResultIndex，renderer/query仍只持原结果列和来源布局，不能因此延长作者或hint根。
+- C保作者事务索引复用/重建、纯节点缺标量、事件/灯的world/opacity、重送及失败接纳语义。仅私有数据表达变化，不改playbackAnchor本体（其它消费者仍需要完整源）、HTTP字段或真实时间采样；不新增缓存账本或整表逐帧比较。可保/调整私有字段访问以减少机械改动，但不能因共享头而在测试或产品直接写旧字段。
+- C定向六父：TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR80LocalLightRuntimeSampling。补热候选共享作者头、真实作者变化只换自身头/旧根保留、紧凑锚的seek/global/首次F必要断言；其余直接私有测试机械适配，原数字/回执/失败expected保持。
+
+WT为tmp/wt/perf-node-hint-cow和perf-ordinary-author-head，A/C各自具体实施，不交叉写文件；根源审后串行合入清理，再以混合RIBB/事件消费组合及正常同图验收。仍用tmp/perf-20261107和2GiB证据范围，不重复r11剖析或旧正常基线。
 
 ## 综合性能第十一批实施合同（2026-11-07）
 
