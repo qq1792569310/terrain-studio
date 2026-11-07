@@ -113,8 +113,8 @@ PivotPoints 1 { {0,0,0}, }`
 	if doc.scalarObjects.index != index || next.NodePoses.(frozenNodePoseView).index != index || next.ScalarResults.(frozenScalarView).index != index {
 		t.Fatal("连续帧错误重建普通结果身份索引")
 	}
-	// node_pose.go的公开visitor计结果头、body头和两矩阵backing；固定一节点无globals应只共享后三项。
-	if fresh == old || fresh.Info().BodyKey != oldInfo.BodyKey || next.SampleSerial <= first.SampleSerial || next.PosePublishSerial <= first.PosePublishSerial || fresh.Info().LastPoseStamp == oldInfo.LastPoseStamp || shared(old, fresh) != 3 || old.Info() != oldInfo || !r86asHoldsResult(first.NodePoses, old) || r86asHoldsResult(fresh, old) {
+	// 第十六批node_pose.go按需摘要已由check的Info计算；静态重封共享body、两矩阵视图和32字节摘要值，共四个身份。
+	if fresh == old || fresh.Info().BodyKey != oldInfo.BodyKey || next.SampleSerial <= first.SampleSerial || next.PosePublishSerial <= first.PosePublishSerial || fresh.Info().LastPoseStamp == oldInfo.LastPoseStamp || shared(old, fresh) != 4 || old.Info() != oldInfo || !r86asHoldsResult(first.NodePoses, old) || r86asHoldsResult(fresh, old) {
 		t.Fatal("静态命中未共享正文，或旧bundle／新外头持有关系改变")
 	}
 	if err = owner.modelFrameResult(context.Background(), doc, next, nil); err != nil {
