@@ -65,6 +65,9 @@ func (r *Renderer) nodePoseInput(pose *mdx.NodePoseResult, f *classicFrame, sour
 		i.DefinitionKey != definition.Key || i.SourceSHA != definition.SourceSHA || i.Format != definition.Format || i.Target != definition.Target || i.NodeDomain != source.asset.NodeDomain {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：节点姿态不是同源同实例同事件", ErrConflict)
 	}
+	if i.EffectsOnly {
+		return mdx.ClassicSampleInput{}, ErrTerrainScopePending
+	}
 	in := pose.ClassicInput(opacity)
 	expected := war3World(world)
 	if !ribbonFloatBitsEqual(i.InstanceWorld[:], expected[:]) {
