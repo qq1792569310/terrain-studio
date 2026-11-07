@@ -24,6 +24,10 @@ A CPU三父/race一父，C CPU八父11子/race三父与根R34/R46暖恢复组合
 
 冷开慢0.102s、保存快0.099s、稳态Private少14.725MiB、峰值少18.75MiB；rect末1473.29、恢复后1598.22。没有新增池/分配优化，不把内存波动全归给分离，恢复峰值根因仍未证。提交本次正常结果后更新23阶段profile-r29，核原171ms时钟/94ms天气等待是否消失及是否转为CPU竞争，不能仅凭服务端呈现尾改善宣布调度问题解决。
 
+阶段后profile-r29已完成（源4e3002b，23阶段/27替换）：三个编辑窗的时钟/天气/结果确认入口均落计时分辨率内0，原长等待已不再出现。最大Tick small/drag/rect为51.32/108.05/71.28ms，前42.84/122.17/233.66ms，矩形少69.50%。拖动Stamp93.55→119.75ms、整笔174.16→203.29ms，诊断服务端306.19→303.81ms仅小改；矩形诊断服务端399.50→369.08ms，呈现尾185.11→99.81ms。CPU并行竞争是后续候选，不能把这组单次变化全归一个原因。
+
+稳态诊断569 Present/20.128s，28.269 FPS、52.86CPUms/帧，实际正常仍29.185。主发布24.185ms、节点4.439、标量0.889、renderer6.038，计算主体未变；分配27.8766MiB/35542次每Present，31自然GC/0强制，inclusive阶段不相加。下一步核主发布中普通节点CPU消费者与GPU矩阵准备的共享/驻留机会，停止单个队列入口改造。详见[profile原件](../tmp/perf-20261107/profile/xfsj-profile-r29/steady.profile.json)与[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
+
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r31/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r31/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r31/build-result.json)。开发WT累计60个已清，旧拒绝目标与正式证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 2026-11-07 第十四批组合结果
