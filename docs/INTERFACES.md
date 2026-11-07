@@ -46,6 +46,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内原子指针记忆不可变摘要；矩阵正文仍不可变，静态共享body、动态复用与publication深克隆只分享已完成摘要值，不持旧结果回链。公开Info字段/值和来源校验保持；Quote包含32字节最大预留，实际allocation visitor仅计已存在摘要且按身份去重，读统计不触发计算。标量同帧Time沿已有ClassicInput读面取得，不请求未消费的摘要。
 
+第十七批新增PRE2System.PublishParamsUniformDelta(key,input,seconds)：seconds统一用于该模型所有发射器并取代input.Deltas，有限值只校验一次；旧PublishParams逐槽输入和校验语义保留。两者共享同一真实发布流程，不改变时钟、随机、域绑定、postorder与失败候选边界。app不再持有重复的delta列。NodePose新矩阵的stacks/worlds可共享同一个无指针分配中的两段，完整cap隔离且同body寿命；公开矩阵值、摘要、报价总量和按各视图统计的身份顺序保持。
+
 
 
 

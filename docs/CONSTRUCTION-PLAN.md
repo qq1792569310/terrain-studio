@@ -6,16 +6,32 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十六批已完成当前范围验收：PRE2精确容量与NodePose摘要按需计算组合；继续整体优化。 |
+| 轮次 | 综合性能第十七批：PRE2统一delta输入与节点矩阵双列单块；上一批当前范围已验，整体优化继续。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e40c71b／perf-capacity-lazy-key-r15。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图16.114 FPS、冷开10.181s、保存1.821s、稳态Private1476.62MiB、小笔画0.381s；综合优秀目标未完成。 |
 | 基线提交 | 第十六批完整产品944a3d7，正式e40c71b；上一正常及最近诊断仍为e5a484a，不能把旧分项计数冒充当前。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A容量d21c075、A节点按需摘要944a3d7、C同帧读面31b4484均已合入并完成本批验收；后续暂限根审定候选及现行文档，不提前授权新产品改动。 |
-| 下一步 | 按下列已定位调用链审定delta临时列与节点同寿命分配候选，再派实施；未扩大新功能。三个新WT/junction已清，累计37WT，分支保留；不重跑旧基线，被拒临时目录保持。 |
+| 本批白名单 | A1：mdx/pre2_sample.go的统一delta入口及直接测试；A2：mdx/node_pose.go矩阵分配和直接测试；C：app/effect_frame.go、shore_runtime.go移除delta列并接新入口。接口文档由根维护，无新HTTP/保存/渲染能力。 |
+| 下一步 | A1/A2独立WT实现，A1合入后C接线；根源审、三父组合与一次正常实图。此前37WT已清；不重跑旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 本批FPS/加载/保存/内存较上批改善，小笔画变慢；单次组合结果不证明各模块贡献。下一步可减少delta短期分配及节点双列make，但需核生命周期和allocator取整，不凭少一次make保证收益。 |
 | 最近验证 | 容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115夹具失败，补真实消费者后仅R115通过）；C三父与根三父首过。e40c71b实图编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看。 |
+
+## 综合性能第十七批实施合同（2026-11-07）
+
+根已核effect_frame.go:519、shore_runtime.go:20/171与pre2_sample.go:287：每个模型本帧的PRE2秒值完全相同；model.deltas只在构造创建升序SourceOrdinal，之后仅发布前复制、逐项填同一Seconds并回存，没有其他产品消费者。PublishParams仅在当前调用同步消费delta，不保存其切片。r13旧窗口该app函数平铺1290372次/39.50MiB分配，不能把下游池的inclusive混入。新增直接统一输入可连同每模型24字节slice头一起去掉，避免每帧为常量列建对象。
+
+- A1新增`(*PRE2System).PublishParamsUniformDelta(key PRE2ModelKey, input PRE2PublishInput, seconds float32) error`，其seconds明确取代input.Deltas，后者不消费、不新增冲突检查。统一入口只校验一次有限秒值；保系统/实际模型门在它之前。旧PublishParams仍完整验证逐槽数量、SourceOrdinal与有限值，原错误顺序和字句保持。
+- 两入口进入同一私有发布实现，通过scalar seconds与uniform bool选择旧逐槽值或统一值，不建临时slice/map/闭包、不改公开输入结构。实际逐源序newActive计数、域绑定、reserveDirectory、NodePose来源/Time/World/Camera校验、publicationOrder、publishProperties、publishNodeRuntime、m.time/published接纳都保原先后；没有统一值的提前积分或跳过静态发布。新有限性门失败不得写模型/池/统计。
+- A1新增精简TestPRE2UniformPublishDelta，固定三发射器与已有公开构造，沿0、.125、负值、.5及globalStep/暖候选比较旧逐槽入口的完整快照/随机/槽序；明确新非有限输入拒绝且旧根保全。旧入口坏数量/乱序/非有限错误仍在原父覆盖，不修改既有数值expected。四父一次：新父、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation、TestR113PRE2WarmCloneFirstWriteIsolation；不重复race/checkptr/整包。
+- C在A1合入后把publishEffectModel切至统一入口，原PRE2PublishDelta计算、previousMS/first更新时机、pre2VisibilityF成功时机、NodePose与各域输入保持；删effectModel.deltas字段、construct中的分配/填序和本帧复制，不另加冷缓存、局部array、pool或新字段。普通、岸浪、附件/PREM/SPN沿原同一调用点；RIBB单node回调不改。
+- C三父一次：TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort、TestR13EffectsIntegerClockPauseWarmAndFrozenInput、TestR16ControllerRibbonPostorderTickAndMixedPublication。现真实时钟/暂停/暖重送与失败旧根expected保持；不为删除内部列增加镜像测试，其他直接私有fixture仅必要编译适配。
+
+根还核NodePose.prepare的两矩阵列始终同body生成、复用和释放；每列len/cap都是len(d.nodes)，借用消费者仅同步取值或持冻结body。A2只把该处两个make合为一个`make([]nativeNodeMatrix, 2*len(d.nodes))`，以三索引切片得到前后两列，各len/cap仍严格等于节点数。无unsafe新视图、跨实例共享、全局pool或新的溢出门；既有定义已真实持有节点目录，不增加无法到达的重复检查。保零节点非nil空切片语义、求值次序、动态/静态复用及按需摘要。冷ModelPublication.clone与Ribbon独立构造暂不改，仍保原深复制。
+
+两列无Go指针，现Quote/visitor按各视图cap计字节之和仍等于整块，不改身份顺序或删除任一视图；不同Prepare非复用时的可写块独立，旧body不能被覆盖。在R46现预算/所有权父中补两列完整cap边界与不重叠的必要断言，保旧数值/摘要预期。A2五父一次：TestR46NodePoseHistoryCloneWarmAndFailure、TestR46NodePoseCommonConsumersAndReframe、TestR46NodePoseBudgetAndAllocationOwnership、TestNodePoseSampleInputReuseTRSAndHistory、TestNodePoseSampleInputReuseGlobalsAndAllocations；不重跑上批按需缓存race或整包。
+
+复用A1/A2在tmp/wt/perf-pre2-uniform-delta、perf-node-matrix-pair；C待根合入A1后新建tmp/wt/perf-effect-uniform-delta。证据pre2-uniform-delta-cpu-r0.jsonl、node-matrix-pair-cpu-r0.jsonl、effect-uniform-delta-cpu-r0.jsonl及各go-env-r0.json。根组合R79 PREM、R92e事件附件和R86ax普通静态节点三个app父，再一次正常combined-r16/build-r16；继续tmp/perf-20261107/2GiB及固定工具环境，不并行产品计时。性能只报告组合真实观察，allocator取整与当前瓶颈变化不从旧profile推测为新实测。
 
 ## 综合性能第十六批实施合同（2026-11-07）
 
