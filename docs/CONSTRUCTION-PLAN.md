@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十四批：节点结果头去重复数据，普通节点/标量共用同候选已核时钟；第十三批已验。 |
+| 轮次 | 综合性能第十四批两路已合入，定向/混合消费CPU通过，待正常实图；第十三批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式13259f3／perf-pre2-heads-r12。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图14.987 FPS、冷开10.511s、保存1.829s、稳态Private1499.10MiB、小笔画0.308s；综合优秀目标未完成。 |
-| 基线提交 | 第十三批产品89160b1（含7e952c5），正式及诊断13259f3；上批f2404a2保原来源。 |
+| 基线提交 | 本批产品5718324（含06c4869），最近正式及诊断仍13259f3。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/node_pose.go及attachment.go、events.go、prem.go、model_publication.go的直接字段读取适配、直接私有测试；C：app/node_runtime.go、scalar_runtime.go及直接测试。公开Info/HTTP/shader/保存/数值不改。 |
-| 下一步 | 两独立WT按下列合同实施；根源审、混合消费与一次正常实图，合入后清WT。此前31WT已清，既有被拒临时构建/诊断目录保留，不重试清理。 |
+| 下一步 | 两路源审/合入与WT清理完成，累计33WT已清；正式独立槽构建并跑combined-r13正常同图。既有被拒临时构建/诊断目录保持，不重试清理。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r12静态NodePose重封分配1272.5MiB，结果头重复定义元数据和正文输入；标量map查询0.56s且重复解同锚。减少头复制与同候选重复查询应减流量/计算，实际综合收益待测。 |
-| 最近验证 | A六父九子、C四父、根R13/R16两父首轮通过；13259f3正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看；r12新稳态剖析20秒一次。未跑整包/race/独立GPU计时。 |
+| 最近验证 | 本批A七父0.263s、C六父1.115s、根5718324上R84事件/R79 PREM/R92e事件附件三父0.455s首轮通过，无失败重跑；本批HTTP实图/性能尚待。未跑整包/race。 |
 
 ## 综合性能第十四批实施合同（2026-11-07）
 
@@ -36,6 +36,8 @@
 - C六父一次：TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR16ControllerRibbonPostorderTickAndMixedPublication。补动态/静态节点时间与scalar同源、seek/global/首帧F及失败旧根必要断言；原缺项/fullKey/数值/随机expected不放宽。
 
 复用A/C实施tmp/wt/perf-node-result-head和perf-ordinary-clock-once，基于本批计划提交；证据node-result-head-cpu-r0.jsonl、ordinary-clock-cpu-r0.jsonl及各go-env-r0.json，继续tmp/perf-20261107/2GiB。根组合预算为R84事件、R79 PREM和R92e事件附件三个app父，再一次正常同图；不重复当前r12剖析或旧基线。
+
+实施及CPU：A源82180c0→06c4869，C源17b28e9→5718324；根检查全部产品diff及关键断言，A按补充合同处理publication克隆和自用pose校验，产品没有测试失败重跑。A/C按上述七父/六父`go test -json -count=1`首轮通过；根5718324组合以`-run '^(TestR84EventCrossingSpawnSplatPauseSeekHideReframe|TestR79PREMEmitPauseHideReuseReframeAndRemove|TestR92eEventSpawnAttachments)$'`通过，原件combined14-r0.jsonl及同名source/status、实际环境记录。各实际Go1.26.0、遥测off及既定项目telemetry目录；主线产品干净，仅保两个用户未跟踪文件。两WT/junction已清，累计33WT，分支保留；这些CPU结果不代替正式实图。
 
 ## 综合性能第十三批实施合同（2026-11-07）
 
