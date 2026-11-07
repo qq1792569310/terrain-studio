@@ -9,12 +9,12 @@
 | 轮次 | 第二十五批：高度依赖Query用有界位集合与区间写入，减少编辑整段哈希/排序成本。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式8c317e2／perf-height-sets-r24，后续仍独立槽。 |
 | 阶段 | 本批正常实图通过，22.964 FPS；小笔画0.187s、拖动0.544s、矩形0.671s，三类apply实际服务端时间均下降；整体优秀目标未完成。 |
-| 基线提交 | 第二十五批产品b2b14f6（A源fa97abd）、正式8c317e2，combined-r24首轮通过；提交本阶段结果后profile-r22。 |
+| 基线提交 | 第二十五批产品b2b14f6（A源fa97abd）、正式8c317e2，combined-r24首轮通过；阶段结果f6ecfff提交后profile-r22已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：war3/cliff/dependencies.go仅Query/资格区域、可新增height_query_set.go及直接测试，height_qualification_test.go适配私有集合参数；根文档/editdoc组合/实图。其它算法、app、render、FW/libs不改。 |
-| 下一步 | 提交本阶段正常结果后profile-r22，确认Query成本下降及下一主要热点。50WT已清，第二十批WT保留。 |
+| 下一步 | Query已降到0.09CPU秒；根先分清连续笔画作者FIFO等待与渲染尾背压，结合34.24ms效果发布选择下一大头，再落合同派工。50WT已清，无新施工代理运行，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 矩形服务端少0.182s、拖动少0.078s，须新profile确认具体闭包成本；FPS小涨不全归因编辑算法，拖动客户端Undo/Redo与保存/峰值略高。 |
+| 待证假设 | 矩形服务端少0.182s，profile已确认Query0.50→0.09CPU秒；拖动整笔与Stamp差额还含FIFO等待/尾交付，具体可合并边界待审，不把差额全部归为一处。 |
 | 最近验证 | A六父九子/根两父首过；8c317e2三类编辑、历史、恢复、新帧、保存审计、冷开、查询、三图首过。100ms轮询口径与服务端票据分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -43,6 +43,12 @@ A由新Sol/max代理在tmp/wt/perf-height-sets具体施工，根不代写产品�
 正常实图：8c317e2正式perf-height-sets-r24，combined-r24一次通过。460次Present/22.964 FPS（前21.869，高5.01%），CPU67.09ms/帧（前69.53，少2.44ms）；本批编辑算法为主，不把稳态FPS小涨全归因Query。小笔画apply/Undo/Redo中位0.187/0.185/0.157s（前0.248/0.280/0.183），拖动0.544/0.283/0.324s（前0.651/0.264/0.248），矩形0.671/0.611/0.666s（前0.810/0.722/0.787）。三类apply少0.061/0.107/0.139s，拖动客户端Undo/Redo多0.019/0.077s。沿原100ms轮询另看服务端：三类apply0.1105/0.4455/0.5344s，前0.1298/0.5232/0.7167，各少0.0193/0.0777/0.1822；矩形作者阶段0.4405→0.2704s，是真实作者/呈现票据改善，不仅轮询跨桶。冷开10.560s（少0.242）、保存1.905s（多0.052），稳态Private1455.015MiB（少2.520），最终/峰值1637.83MiB（峰值多10.86），仍非所有项同向。保持同图/机位、新PID、暖10秒/两窗10秒，无并行编译/测试、未清OS缓存，不作统计显著或全因果结论。
 
 三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询，sample1110/31；默认/广角/返回29/292/29发射器、19/26/19绘制，可见存活5963/4791/4704，完整稳态21349发射器/6710模型/310810存活/429501槽。根看三PNG，未见明显新增缺失；非全视角、原机像素或独立GPU计时。原件profile/xfsj-combined-r24/result.json、save-audit.json、build-r24/build-result.json及normal-summary.json；先提交本阶段再profile-r22，不重复前批基线。
+
+阶段后profile-r22已完成：source f6ecfff、产品b2b14f6，原20阶段/25替换；20.006s/433 Present，含采样21.643 FPS/73.15CPUms每帧，不覆盖正常22.964。inclusive均值Tick42.427ms、效果发布34.241ms、普通节点5.517ms/标量1.826ms、renderer准备6.426ms。分配15531.10MiB/25244947次，每帧35.869MiB/58302次，30自然GC/0强制GC；432/433阶段端点有差异，父子不相加，非GPU时间。
+
+矩形Query累计CPU从0.50降到0.09s，残余0.07s在原PlanNativeVisits，不继续修这0.07s小项。作者planTerrain从0.85降到0.52s、PrepareAuthor从0.58降到0.40s；维护仍0.57CPU秒/三次PlanMaintenance墙钟564.82ms，WPM0.34CPU秒，与本批不改维护算法一致。新诊断rect客户端波动到0.762/0.818/0.611s，仅作含采样资料，不回填正常值。drag16次Stamp共151.80ms，整runBrushStroke375.36ms；job作者阶段290.70ms、作者后至Apply106.26ms、Apply后至呈现122.53ms。源码每个begin/stamp/end各进入ProcessRuntime.run（16点共18次），但runBrushStroke还含尾交付/槽等待，不能将223.56ms差额全归FIFO。根已核advanceModels/prepareModelFrame在等待runtime前释放Controller.mu；若后续合批仍须明确取消、Abort、随机序及尾交付边界，当前没有授权产品改此路径。
+
+下一主要候选为连续笔画调度等待、效果发布34.24ms/帧，或矩形维护/WPM；普通节点prepare累计4.12CPU秒、普通scalar worker3.10s、PRE2发布2.62s，先按大链与实际消费者决定，不沿旧Query热点惯性续做。原件profile/xfsj-profile-r22、profile-cum-r22.txt、profile-rect-author-r22.txt、profile-rect-query-r22.txt、profile-drag-stroke-r22.txt；正常源仍8c317e2，完整指标/限制见XFSJ现行记录。
 
 ## 第二十四批渲染器场景工作列表合同（2026-11-07）
 

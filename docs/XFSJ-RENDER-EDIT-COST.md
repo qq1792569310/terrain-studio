@@ -21,7 +21,7 @@
 
 A六父九子与根两项editdoc组合均首过，无race/全套。三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询，sample1110/31。默认/广角/返回29/292/29发射器、19/26/19批绘制，存活5963/4791/4704；完整稳态21349发射器/6710模型/310810存活/429501槽。三PNG未见明显新增缺失，非全视角、原机像素/独立GPU计时保证。
 
-本阶段结果提交后更新profile-r22。上一r21已确认renderer准备14.372→6.228ms，当前按编辑优先处理当时仍0.50CPU秒的HeightDependencies.Query；每次以阶段后新profile决定路线。work82采用与修正记录见[施工计划](CONSTRUCTION-PLAN.md#work82新增参考入账2026-11-07)。
+阶段结果f6ecfff提交后profile-r22已完成：矩形HeightDependencies.Query从0.50降到0.09CPU秒，planTerrain从0.85降到0.52s；renderer准备仍6.426ms，效果发布34.241ms/帧。诊断21.643 FPS不覆盖正常22.964。下一步转向连续笔画作者等待/尾交付与效果发布，不继续微调Query。drag的Stamp151.80ms、整笔375.36ms差额包含FIFO及渲染尾交付，不全部归为一处；详细相位与原件见施工计划。work82采用与修正记录见[施工计划](CONSTRUCTION-PLAN.md#work82新增参考入账2026-11-07)。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r24/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r24/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r24/build-result.json)。本目标50个开发WT已清；第二十批被自动审批以blocked by policy拒绝的目录接线及其WT保留，未重试。正式/证据及其它已拒清理类型保持。
 
