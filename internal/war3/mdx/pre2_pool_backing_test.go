@@ -17,7 +17,8 @@ func TestPRE2PoolSharedBacking(t *testing.T) {
 		t.Fatal("经典粒子不再是32字节、4字节对齐布局")
 	}
 	wantParticle := PRE2Particle{Position: [3]float32{1, 2, 3}, Stage: 0x10203040, Velocity: [3]float32{-4, -5, -6}, Age: 7.5}
-	for _, size := range [][2]int{{0, 0}, {0, 4}, {3, 4}, {4, 4}} {
+	// 第十六批容量合同新增非2次幂的18槽整容量输入，仍核两段完整边界。
+	for _, size := range [][2]int{{0, 0}, {0, 4}, {3, 4}, {4, 4}, {18, 18}} {
 		length, capacity := size[0], size[1]
 		particles, slots := newPRE2Pool(length, capacity)
 		if particles == nil || slots == nil || len(particles) != length || len(slots) != length || cap(particles) != capacity || cap(slots) != capacity {

@@ -269,10 +269,11 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		}
 	})
 	t.Run("pool_and_squirt_low_word", func(t *testing.T) {
+		// 第十六批容量合同按实际槽数分配，原两次f32与低word长度预期保持。
 		for _, c := range []struct {
 			rate, life       float32
 			length, capacity int
-		}{{10, 2, 23, 32}, {4294967296, 0.8695653676986694, 512, 512}} {
+		}{{10, 2, 23, 23}, {4294967296, 0.8695653676986694, 512, 512}} {
 			f := r66RateNew(t, r66RateSourceInput{staticRate: &c.rate, life: c.life}, 1)
 			// 零delta首次发布仍在Held；正delta预热才实际经过ensurePool。
 			r66RateWarm(t, f)
@@ -342,7 +343,8 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		ages := [2][3]uint32{{0x3f73048a, 0x3f463fb0, 0x3f02217c}, {0x3f5a7089, 0x3f405df1, 0x3f503d8a}}
 		for i, f := range pair {
 			e := f.emitter(t)
-			if e.parameters.rate != 6 || len(e.particles) != 27 || cap(e.particles) != 32 || len(e.live) != 3 || e.random.value != []uint32{0x7dba0ba9, 0x534dd2f3}[i] || e.random.indices != []uint32{0x2c34a4b8, 0x10a0a8c8}[i] {
+			// 第十六批仅把容量改为实际27槽，原18个随机词预期保持。
+			if e.parameters.rate != 6 || len(e.particles) != 27 || cap(e.particles) != 27 || len(e.live) != 3 || e.random.value != []uint32{0x7dba0ba9, 0x534dd2f3}[i] || e.random.indices != []uint32{0x2c34a4b8, 0x10a0a8c8}[i] {
 				t.Fatal("真实三次出生未完整消费18词/低EAX pool", i, e.parameters.rate, e.random, e.live)
 			}
 			row := rows[f.key.ModelInstanceID]
@@ -368,7 +370,8 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		}
 		f.system = warm
 		f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: 1500}, preF: true, delta: .5, step: true})
-		if e := f.emitter(t); e.parameters.rate != 0 || len(e.particles) != 27 || cap(e.particles) != 32 || len(e.live) != 3 {
+		// 第十六批按27槽形成高水位，rate归零仍不能缩池。
+		if e := f.emitter(t); e.parameters.rate != 0 || len(e.particles) != 27 || cap(e.particles) != 27 || len(e.live) != 3 {
 			t.Fatal("Rate归零缩池或删除旧live", e.parameters.rate, e.live)
 		}
 		f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: 2000}, preF: true, delta: .5, step: true})

@@ -27,7 +27,8 @@ func TestPRE2SlotDirectoryLegacySequence(t *testing.T) {
 	for i := range free {
 		free[i] = uint32(i)
 	}
-	poolLen, poolCap := 18, 32
+	// 第十六批容量合同只取消多余尾段，槽序与free参考仍沿原输入。
+	poolLen, poolCap := 18, 18
 	check := func(stage string) {
 		t.Helper()
 		if len(e.particles) != poolLen || cap(e.particles) != poolCap || !slices.Equal(e.live, live) || !slices.Equal(r13PRE2Free(e), free) {
@@ -73,11 +74,11 @@ func TestPRE2SlotDirectoryLegacySequence(t *testing.T) {
 	if err = candidate.ensurePool(e); err != nil {
 		t.Fatal(err)
 	}
-	// 原两次f32落点为230槽/256容量；新增free仍按18..229压到旧栈顶。
+	// 原两次f32落点仍为230槽，第十六批容量同为230；新增free仍按18..229压到旧栈顶。
 	for slot := poolLen; slot < 230; slot++ {
 		free = append(free, uint32(slot))
 	}
-	poolLen, poolCap = 230, 256
+	poolLen, poolCap = 230, 230
 	check("带旧free增长")
 	if spawned, spawnErr := candidate.spawnCount(e, 3, 0); spawnErr != nil || spawned != 3 {
 		t.Fatal("增长后出生失败", spawned, spawnErr)

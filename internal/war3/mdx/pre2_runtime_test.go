@@ -162,7 +162,8 @@ func TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL(t *testing.T) {
 		t.Fatal(err)
 	}
 	free := r13PRE2Free(e)
-	if len(e.particles) != 18 || cap(e.particles) != 32 || free[len(free)-1] != 17 {
+	// 第十六批容量合同：1.15倍形成的18个实际槽不再预留2次幂尾段。
+	if len(e.particles) != 18 || cap(e.particles) != 18 || free[len(free)-1] != 17 {
 		t.Fatal("原1.15池数量/容量/free上升追加不符", len(e.particles), cap(e.particles), free)
 	}
 	if _, err := s.spawnCount(e, 1, 0); err != nil || e.live[0] != 17 || len(e.slots)-len(e.live) != 17 {
@@ -301,8 +302,8 @@ func TestR13PRE2PoolGrowthPreservesCapacity(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.parameters.rate = 100
-	// 两次f32落点：100乘1.149999976先为115，再乘寿命2得到230。
-	if err := s.ensurePool(e); err != nil || cap(e.particles) != 256 || len(e.particles) != 230 {
+	// 两次f32落点仍为230槽；第十六批容量合同令容量同为230。
+	if err := s.ensurePool(e); err != nil || cap(e.particles) != 230 || len(e.particles) != 230 {
 		t.Fatal("两次f32扩池/允许峰值边界不符", len(e.particles), cap(e.particles), err)
 	}
 }

@@ -333,7 +333,8 @@ func r64SizeBorn(t testing.TB, space bool, ieee int) [2]*r63GravityFixture {
 	}
 	for _, f := range pair {
 		e := f.emitter(t)
-		if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 16 {
+		// 第十六批容量合同按实际9槽分配；尺寸与出生预期保持。
+		if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 9 {
 			t.Fatal("尺寸实际出生/池不同", e.live, len(e.particles), cap(e.particles))
 		}
 		p := e.particles[e.live[0]]

@@ -1,6 +1,7 @@
 package mdx
 
 import (
+	"errors"
 	"math"
 	"reflect"
 	"strings"
@@ -62,7 +63,8 @@ func r113PRE2Unchanged(t testing.TB, s *PRE2System, before *PRE2RenderSnapshot) 
 func r113PRE2Detached(t testing.TB, e *pre2Emitter, before r113PRE2PoolIdentity) {
 	t.Helper()
 	after := r113PRE2Pool(e)
-	if before.capacity != ([2]int{32, 32}) || after.capacity != before.capacity ||
+	// 第十六批容量合同：原18个实际槽现在对应18容量，首写仍须分离两列。
+	if before.capacity != ([2]int{18, 18}) || after.capacity != before.capacity ||
 		after.particles == before.particles || after.slots == before.slots || unsafe.SliceData(e.live) != after.slots {
 		t.Fatal("首次真实写入未分离两个backing、绑定live前缀或保留实际cap", before, after)
 	}
@@ -73,7 +75,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		source, key := r113PRE2Setup(t, r13PRE2Source(1, "", "", nil), 1, .5)
 		id := source.getModel(key).emitters[0]
 		e := source.getEmitter(id)
-		// R13事前冻结：rate8/life2形成18个槽、32容量，四次出生按LIFO取17..14。
+		// R13事前冻结的rate8/life2仍形成18槽；第十六批容量为18，四次出生仍按LIFO取17..14。
 		free := r13PRE2Free(e)
 		if len(e.particles) != 18 || len(e.live) != 4 || len(free) != 14 || e.live[0] != 17 || e.live[3] != 14 || free[len(free)-1] != 13 {
 			t.Fatal("公开输入未得到事前池/slot预期", e.live, free)
@@ -251,8 +253,9 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			err = candidate.PublishParams(key, in)
 			{
 				e := candidate.getEmitter(ids[1])
-				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([2]int{256, 256}) {
-					t.Fatal("完整峰值边界未保rate100的230/256池", err, len(e.particles), r113PRE2Pool(e))
+				// 第十六批容量合同只去掉预留尾段，rate100的实际槽数仍是230。
+				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([2]int{230, 230}) {
+					t.Fatal("增长未保rate100的230槽及精确容量", err, len(e.particles), r113PRE2Pool(e))
 				}
 				grown := r113PRE2Pool(e)
 				if err = candidate.Step(0); err != nil {
@@ -264,6 +267,44 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			}
 			if candidate.sums.allocated != candidate.Cost().AllocatedParticles {
 				t.Fatal("分离/增长改变了原预算和")
+			}
+			r113PRE2Unchanged(t, source, before)
+		}
+	})
+	t.Run("exact_slot_budget_and_high_water", func(t *testing.T) {
+		body := strings.Replace(string(r13PRE2Source(1, "", "", nil)), "static EmissionRate 8,", "EmissionRate 3 { DontInterp, 0: 8, 100: 100, 200: 8, }", 1)
+		source, key := r113PRE2Setup(t, []byte(body), 1, .5)
+		before := r113PRE2Snapshot(t, source)
+		id := source.getModel(key).emitters[0]
+		// 第十六批容量合同：两次f32乘法得到230实际槽，单发射器的总条数边界也是230。
+		for _, limit := range []uint64{229, 230} {
+			candidate, err := source.BeginStep(source.stamp, PRE2Budget{MaxParticles: limit})
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := candidate.getEmitter(id)
+			pool, sums := r113PRE2Pool(e), candidate.sums
+			particles := append([]PRE2Particle(nil), e.particles...)
+			slots := append([]uint32(nil), e.slots...)
+			in := r13Publish(1, .125)
+			in.Time.FrameMS = 100
+			err = candidate.PublishParams(key, in)
+			if limit == 229 {
+				if !errors.Is(err, ErrPRE2Budget) || r113PRE2Pool(e) != pool || candidate.sums != sums || candidate.Cost().AllocatedParticles != 18 ||
+					!reflect.DeepEqual(e.particles, particles) || !reflect.DeepEqual(e.slots, slots) || len(e.live) != 4 {
+					t.Fatal("不足230条未拒绝或失败改写了原池、槽和统计", err, candidate.Cost())
+				}
+			} else {
+				if err != nil || len(e.particles) != 230 || len(e.slots) != 230 || r113PRE2Pool(e).capacity != ([2]int{230, 230}) ||
+					candidate.sums.allocated != 230 || candidate.Cost().AllocatedParticles != 230 {
+					t.Fatal("230条精确边界未成功接纳实际池", err, candidate.Cost())
+				}
+				grown := r113PRE2Pool(e)
+				in.Time.FrameMS = 200
+				if err = candidate.PublishParams(key, in); err != nil || e.parameters.rate != 8 || len(e.particles) != 230 || len(e.slots) != 230 ||
+					r113PRE2Pool(e) != grown || candidate.sums.allocated != 230 || candidate.Cost().AllocatedParticles != 230 {
+					t.Fatal("降低rate改变了既有高水位池或条数统计", err, candidate.Cost())
+				}
 			}
 			r113PRE2Unchanged(t, source, before)
 		}
@@ -300,8 +341,9 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 	t.Run("empty_live_capacity_and_aux_release", func(t *testing.T) {
 		source, key := r113PRE2Setup(t, r13PRE2Source(1, "", "", nil), 1, .01)
 		id := source.getModel(key).emitters[0]
-		if len(source.getEmitter(id).live) != 0 || cap(source.getEmitter(id).live) != 32 {
-			t.Fatal("合法短delta未保len0/cap32目录")
+		// 第十六批容量合同保留live空前缀，底层实际18槽不再预留32容量。
+		if len(source.getEmitter(id).live) != 0 || cap(source.getEmitter(id).live) != 18 {
+			t.Fatal("合法短delta未保len0/cap18目录")
 		}
 		before := r113PRE2Snapshot(t, source)
 		pool := r113PRE2Pool(source.getEmitter(id))

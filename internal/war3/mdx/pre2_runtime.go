@@ -2,7 +2,6 @@ package mdx
 
 import (
 	"math"
-	"math/bits"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
@@ -543,19 +542,13 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	if int(desired) <= len(e.particles) {
 		return nil
 	}
-	capacity := uint64(1) << bits.Len32(uint32(desired-1))
-	if desired == 0 {
-		capacity = 0
-	}
+	capacity := uint64(desired)
 	oldCap := uint64(cap(e.particles))
-	if capacity < oldCap {
-		capacity = oldCap
-	}
 	if capacity > uint64(math.MaxInt)/40 {
 		return ErrPRE2Budget
 	}
 	extra := capacity - oldCap
-	// 粒子池增长保留既有粒子条数策略。
+	// 只分配实际槽数，继续按真实容量检查粒子条数。
 	if err := s.checkBudget(0, extra); err != nil {
 		return err
 	}

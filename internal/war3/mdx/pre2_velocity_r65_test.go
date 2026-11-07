@@ -317,7 +317,8 @@ func r65VelocityBornOne(t testing.TB, in r65VelocitySourceInput) *r63GravityFixt
 		}
 	}
 	e := f.emitter(t)
-	if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 16 {
+	// 第十六批容量合同按实际9槽分配；原速度及出生预期保持。
+	if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 9 {
 		t.Fatal("速度真实出生/池目录不同", e.live, len(e.particles), cap(e.particles))
 	}
 	return f
@@ -417,7 +418,8 @@ func TestR65PRE2VelocityBirth(t *testing.T) {
 			_, rows := r64SizeSnapshot(t, pair[0].system)
 			for i, f := range pair {
 				e := f.emitter(t)
-				if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 16 || e.random.value != []uint32{0x1eabdb77, 0x6407c0da}[i] || e.random.indices != []uint32{0x5cc4d820, 0x405cdc30}[i] {
+				// 第十六批仅把容量改为实际9槽，随机词和运动数值预期保持。
+				if len(e.live) != 1 || e.live[0] != 8 || len(e.particles) != 9 || cap(e.particles) != 9 || e.random.value != []uint32{0x1eabdb77, 0x6407c0da}[i] || e.random.indices != []uint32{0x5cc4d820, 0x405cdc30}[i] {
 					t.Fatal("双入口真实池/六词目录不同", space, i, e.live, e.random)
 				}
 				p := rows[f.key.ModelInstanceID].Live[0].Particle

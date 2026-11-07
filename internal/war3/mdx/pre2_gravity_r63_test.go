@@ -443,7 +443,8 @@ func r63GravityBirth(t testing.TB, mixed bool, c r63GravityIEEECase) *r63Gravity
 		}
 	}
 	e := f.emitter(t)
-	if len(e.live) != 1 || len(e.particles) != 9 || cap(e.particles) != 16 || e.live[0] != 8 {
+	// 第十六批容量合同按实际9槽分配；出生槽及原数值预期保持。
+	if len(e.live) != 1 || len(e.particles) != 9 || cap(e.particles) != 9 || e.live[0] != 8 {
 		t.Fatal("真实rate2/dt.5未生唯一slot8", mixed, len(e.live), len(e.particles), cap(e.particles), e.live)
 	}
 	p := e.particles[e.live[0]]
