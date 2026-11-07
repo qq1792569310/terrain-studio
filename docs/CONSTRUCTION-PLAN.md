@@ -6,16 +6,27 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十七批已完成当前范围验证：统一delta和节点双列；分配/内存下降，整机FPS未改善。 |
+| 轮次 | 综合性能第十八批：先落实PRE2目录摊还扩容与暖复制收紧，地形/保存合同由根继续核定。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a4b3c8f／perf-uniform-matrices-r16。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.091 FPS、冷开11.017s、保存1.926s、稳态Private1466.43MiB、小笔画0.343s；综合优秀目标未完成。 |
 | 基线提交 | 第十七批产品848945a（含3ac6531/7b9ac5d），测试修正aba8d7f；正式及三阶段诊断a4b3c8f，前正常e40c71b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1/A2/C和测试修正均已合入并完成本批验证；当前只由根审定新冷开/保存热点的具体合同，不提前授权下一批产品改动。 |
-| 下一步 | 优先处理已定位的PRE2冷目录逐次扩容，再沿地形数值热叶和归档重复读取审定加载/保存优化。41WT已清；不重复profile-r14或旧基线，被拒临时目录保持。 |
+| 本批白名单 | A1仅mdx/pre2_runtime.go的reserveDirectory/p2copyDirectory及直接测试；其余仍只由根核地形/保存具体调用链，未授权产品改动。 |
+| 下一步 | A1独立WT实现下列合同；根确认另外两条热点后再分派。41WT已清，不重复profile-r14或旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
 | 最近验证 | A1四父/C三父首过；A2和根组合各一次测试夹具/计数失败，均只复验受影响父通过，分次覆盖。a4b3c8f正常HTTP编辑/历史/恢复/保存审计/新PID冷开/两次128项查询通过，三图已看；同源三阶段profile-r14首轮完成。 |
+
+## 综合性能第十八批实施合同（2026-11-07）
+
+根已核PRE2三个held/active/retired目录：reserveDirectory目前每次不足即按len+extra精确make；冷图逐模型RegisterPrototype/CloneInstance/激活反复复制。r14冷开样本分配762.16MiB在该函数。与第十六批粒子池不同，此处后续确有append消费cap余量，适合标准Go增长。完整writeLogicalDigest只封目录len和源序ID，不含目录cap；Cost只有真实模型/发射器/粒子数量，目录预留不是协议身份。WarmClone三列始终自有复制，热帧不需要继承冷构造未用预留。
+
+- A1保reserveDirectory的原extra/表示范围错误门及无增长早返，将最后make/copy改为`slices.Grow(*directory, extra)`；由当前Go的标准摊还增长决定新cap，不造自定义倍增策略、不变append与ID顺序、不增加预算门。这里的directory与particles/slots完全不同，粒子池仍严格实际槽数容量。
+- p2copyDirectory改为make(len(source))再copy，候选独占三列只复制有效ID，len/cap均为有效长度；空源继续非nil空切片，旧源容量和内容不写。不共享可写目录、不改变模型/发射器索引COW、退休、aux或随机抽词。源中的预留尾不进入逻辑摘要，暖克隆前后Snapshot与Cost保持。
+- 新增精简TestPRE2DirectoryGrowthAndWarmCopy：固定4096个顺序ID逐项reserve/append，核全部ID与len、容量可用于后续append；记录底层更换次数应≤32，排除每次全复制，不锁死Go的具体容量序列。带未用cap的目录暖复制后cap=len、旧根/兄弟写入隔离，nil/零长源非nil空语义保持；通过真实WarmClone覆盖三目录，不从got回填expected。
+- 五父一次：新父、TestR13PRE2ConstructorCloneHeldAndSharedCRT、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation、TestR86anPRE2WarmCloneImmutableDirectories。旧随机/槽序/冻结摘要expected保持；不跑整包/race/checkptr，不另建微基准矩阵。
+
+复用A1在tmp/wt/perf-pre2-directory-growth实施，证据pre2-directory-growth-cpu-r0.jsonl及go-env-r0.json，沿原2GiB/Go1.26.0/遥测off环境。根后续实图仍单次组合，不给子代理调研、归档或产品验收任务；地形和保存尚待根具体合同，不能依据热点总量直接改全包或删来源门。
 
 ## 综合性能第十七批实施合同（2026-11-07）
 

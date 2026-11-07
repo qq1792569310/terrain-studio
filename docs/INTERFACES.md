@@ -48,6 +48,8 @@ NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内
 
 第十七批新增PRE2System.PublishParamsUniformDelta(key,input,seconds)：seconds统一用于该模型所有发射器并取代input.Deltas，有限值只校验一次；旧PublishParams逐槽输入和校验语义保留。两者共享同一真实发布流程，不改变时钟、随机、域绑定、postorder与失败候选边界。app不再持有重复的delta列。NodePose新矩阵的stacks/worlds可共享同一个无指针分配中的两段，完整cap隔离且同body寿命；公开矩阵值、摘要、报价总量和按各视图统计的身份顺序保持。
 
+第十八批PRE2的held/active/retired目录增长可使用标准Go slices.Grow以复用后续append预留；WarmClone仅复制有效ID并令候选cap=len，源与兄弟仍隔离。目录cap不属于完整摘要或数量Cost，原目录顺序、随机、退休及身份不变；粒子池继续按第十六批实际槽数容量，不随此目录策略变化。
+
 
 
 
