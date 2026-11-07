@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十二批：作者与预览随机流分离，作者事务脱离FX进程FIFO。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e031319／perf-model-result-r30。 |
-| 阶段 | 第三十二批A随机分叉已合入/定向CPU与race首过，C应用接线进行中；尚未接通产品。综合优秀未完成。 |
-| 基线提交 | 产品7292fc5；正常e031319，profile源12f7716、修改前窄诊断08eebc7。 |
+| 阶段 | 第三十二批A/C已合入，定向CPU/race与根暖恢复组合首过；正常实图待运行。综合优秀未完成。 |
+| 基线提交 | 产品a2d9f69+45f0deb；上一正常e031319、profile源12f7716。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：kkwerand/process.go及新process_fork_test.go；C：app/process_runtime.go、controller.go、brush_stroke.go及本文明确的测试，sceneimport/capabilities.go仅注释。根合同/集中验收。 |
-| 下一步 | C接入A的a2d9f69继续实现/定向CPU与race；根组合后build-r31/combined-r31，提交后23阶段profile-r29。59WT已清。 |
+| 下一步 | 根build-r31/combined-r31，提交正常结果后23阶段profile-r29，核整体等待和编辑收益。60WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 分离实际随机流及作者执行后，FX等待应消除，但CPU并行竞争仍可能限制编辑/帧率；净收益须正常实图及新profile证明。 |
-| 最近验证 | C CPU/race、根组合、combined-r30与23阶段profile-r28均首过；原r0诊断工具失败已记录。矩形Tick仍233.66ms，正常与诊断分列。 |
+| 最近验证 | A CPU三父/race一父、C CPU八父11子/race三父、根R34/R46暖恢复两父首过；仅局部正确性，不预称并行收益。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -42,6 +42,8 @@ r28已经证明只去掉modelFrameResult队列会把等待移到天气/时钟：
 本批tmp额度2GiB；原Go1.26.0/遥测off/固定FW临时modfile，两个新WT不改占位或建junction。根调研/合同/源审/集中验证/串行合并清理，子代理只实施与授权定向验证。原图/config/用户文件/旧拒绝目标/正式证据保持，不push/tag。
 
 A接入：源1ea679f→a2d9f69，Fork按现Process mutex读取已提交state，不复制锁或抽词；只改同文件必要注释，新增77行测试。固定41/18467/6334向量核在途事务后的分叉、父子独立Commit/Abort及单次SeedSource。CPU三父首过0.188s，race新一父1.232s，退出0、stderr空；原件preview-random-fork-{cpu,race}-r0.*含实际源/状态/命令/环境。A新WT已干净标准Git移除，累计59，分支/证据保留；C接入同依赖后继续，尚无应用或性能结论。根另核Tick仅读原子State、Capture沿renderer旧接纳帧，原renderReserved/strokeFeeding门保护worker边界刷新，未加新busy机制。
+
+C接入与组合：源1cdef6e→45f0deb，三个应用生产文件接线及一处政策注释，新增163行隔离用例、六个旧测试文件作合同指定适配。根核首次Fork在原byRandom复用检查之后，authorRandom绑定未替换Options.Random，runAuthor只接原两作者闭包，真正FX入口不动。新父真实FX安装回调占着FIFO和随机事务时，Controller的荒芜笔刷提交地形尾而不标呈现；真实预览发布不推进作者、作者推进不改变FX，复用/暖恢复及取消/关闭保原门。整笔Noise用例在两stamp间真实publishEffects且State仍为旧已发布版本，完整提交/取消的地形WPM、历史与尾收口不变。R13/R29/R32只换FX观察流，原数值未改。C CPU八父11子首过0.664s、race三父1.851s；根45f0deb的R34标量所有权恢复/R46节点接纳恢复两父首过0.997s。原件author-preview-separation-{cpu,race}-r0.*、combined32-r0.*及源/状态/命令/环境，未扩全套。C干净新WT标准Git移除，累计60；本批build-r31/combined-r31尚待。
 
 ## 第三十一批宿主结果确认合同（2026-11-07）
 
