@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
 | 轮次 | 第三十批：编辑资格复用已读Before/After湿角，干阶段跳过无消费者的岸浪选择。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f63396b／perf-ordinary-publish-r28，后续独立槽。 |
-| 阶段 | 第三十批产品f880073已合入，C定向与根岸浪组合首过；正式实图性能尚待。 |
-| 基线提交 | 本批f880073（C源f27ab0a）；上一正常f63396b、profile源29dec5e。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bf6bc68／perf-shore-policy-r29，后续独立槽。 |
+| 阶段 | 第三十批正常实图首过：29.006 FPS，小笔画0.150s、拖动0.394s、矩形0.488s；服务端拖动0.281/矩形0.373s，综合优秀未完成。 |
+| 基线提交 | 产品f880073，正式bf6bc68；上一profile源29dec5e。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：sceneimport/terrain_policy.go、topology_policy.go、新shore_policy_gate_test.go。根文档/集中组合/实图；editdoc、纯核、app/render/FW/libs不改。 |
-| 下一步 | build-r29/combined-r29，提交正常结果后profile-r27；新WT已清，累计57，旧保留目标不动。 |
+| 下一步 | 提交第三十批正常结果后profile-r27，按新热点再决定下一批；57WT已清，旧保留目标不动。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r26矩形策略0.14CPU秒内岸浪资格0.11，ShoreCellRead0.09（project0.06）；复用资格已有水标记可省干阶段重复读取/计算，实际收益待验。 |
-| 最近验证 | C四父16子0.819s及根岸浪局部重建/预算回滚一父首过；无新race/全套/旧基线或旧追加组重跑。 |
+| 待证假设 | 拖动/矩形作者阶段下降，待profile量化岸浪资格省工；拖动Redo仍波动，恢复峰值多73.40MiB、根因未证。 |
+| 最近验证 | C四父/根岸浪一父、build-r29/combined-r29首过，三类编辑/历史/恢复/保存冷开、256项Scalar与三图已核；无新race/全套或旧追加组重跑。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -38,6 +38,10 @@ r26矩形能力策略0.14CPU秒，其中checkShoreSelection0.11，ShoreCellRead0
 本批tmp额度2GiB，沿Go1.26.0/遥测off、固定FW临时modfile；不删占位/建junction。根调研/合同/源审/集中测试/合并与新WT清理，C只实施及授权定向CPU。旧被拒WT/清理类型、config/原图/用户文件/正式证据保持，不push/tag。
 
 实施与组合：C源f27ab0a→f880073，仅两个生产文件共19增/11删及103行新测试。根核三个入口原0x70 mask/四角顺序不变，分别从已成功a/b累计湿角；组合waterPresent由两阶段或值等价替代，BaseReady仍在选择循环前，旧创建/禁用及Plan.Native优先级保持。新测试用实际冷岸浪资源与Native COW记录，干阶段保未知layer而可通过、湿阶段仍报ErrNativePointUnknown，真正所需坏IC族及干BaseReady失败保持；另真实首次浅水组合证明AfterCreated从false→true时基础目录仍生效。C四父16子首过0.819s，根f880073的R13岸浪局部重建/纯几何/预算回滚一父首过，包0.472s。原件shore-policy-wet-gate-cpu-r0.*、combined30-r0.*及source/status/go-env；未加race/全套、未改旧expected。干净新WT标准Git移除，累计57，分支/证据及旧拒绝目标保留。正式build-r29/combined-r29尚待，不预称编辑收益。
+
+正常实图：bf6bc68正式perf-shore-policy-r29，combined-r29一次通过。581次Present/20.030s，29.006 FPS（前29.160，低0.53%）、CPU52.58ms/帧（前53.43，少0.86）；本批不改帧循环，不把这些稳态波动归本批。小笔画apply/Undo/Redo中位0.150/0.140/0.171s，前0.142/0.232/0.171；拖动0.394/0.246/0.312s，前0.470/0.291/0.171；矩形0.488/0.456/0.513s，前0.497/0.528/0.496。服务端apply小笔画0.0805→0.0898s、拖动0.3338→0.2805s、矩形0.4109→0.3732s。目标拖动作者0.1432→0.1004s、作者至Apply0.0890→0.0698s；矩形作者0.2177→0.1812s，需新profile核实际省工。拖动Redo客户端多141.52ms、服务端多16.53ms，不能全归轮询；小笔画apply/Redo与矩形Redo客户端未全面改善，原100ms轮询口径保持，不重复上一追加组。
+
+冷开10.099s（少0.087）、保存1.818s（多0.035）、稳态Private1477.345MiB（少8.115），最终/峰值1726.05MiB（多73.40）。编辑末rect Private1474.52与前1472.60接近，recover后升至1726.05，仍保恢复峰值根因未证，不只凭本批没有长期缓存排除回退。同图/机位、新PID、暖10秒/两窗10秒、无并行构建测试、未清OS缓存，单次观测不作统计显著或单模块全因果结论。HTTP三类编辑/历史/恢复、新帧、保存审计与新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar，sample1383/37、revision35/1。默认/广角/返回29/292/29发射器、19/27/19绘制、可见存活5994/4661/4568；完整稳态21349发射器/6710模型/311025存活/429497槽。三PNG根已看未见明显新增缺失，非全视角、持续长笔画、原机像素或独立GPU计时保证。原件profile/xfsj-combined-r29/result.json、save-audit.json、build-r29/build-result.json与normal-summary.json。先提交本结果，再profile-r27，不重复旧基线。
 
 ## 第二十九批普通发布数据复用合同（2026-11-07）
 
@@ -1167,7 +1171,7 @@ R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-RO
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f63396b／perf-ordinary-publish-r28，后续独立槽。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bf6bc68／perf-shore-policy-r29，后续独立槽。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
