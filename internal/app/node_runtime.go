@@ -126,7 +126,7 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 }
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
-func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absoluteMS uint32, frozen bool, culled doodadCullSelection) (scalarObjectTable, error) {
+func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, bindings *ordinaryFrameBindings, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absoluteMS uint32, frozen bool, culled doodadCullSelection) (scalarObjectTable, error) {
 	// 候选拥有独立值列，旧列与hint只读；成功整帧接纳前不会替换活表。
 	index := d.scalarObjects.index
 	out := scalarObjectTable{index: index, states: make([]scalarObjectState, len(d.scalarObjects.states))}
@@ -139,10 +139,11 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 		source := &index.sources[slot.source]
 		definition := source.node
 		if definition != nil && !source.ribbon {
-			anchor, ok := clock.objects[id]
-			if !ok || anchor.asset != before.asset || source.asset != before.asset {
+			row := &bindings.byOrdinary[i]
+			if !row.anchorMatches || !row.sourceMatches {
 				return errors.New("普通节点目录与同代播放来源不符")
 			}
+			anchor := row.anchor
 			modelTime, err := times.resolveAnchoredTime(anchor)
 			if err != nil {
 				return err
@@ -153,8 +154,11 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && culled != nil && culled.Contains(id) && !ordinaryPreviewBucketChanged(id, absoluteMS, before.previewMS) {
 				deferPose := true
 				if source.pre2 {
-					model := d.objects.get(id)
-					deferPose = model.asset == before.asset && !model.first && model.pre2VisibilityF && pre2PlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) && !ordinaryPreviewBucketChanged(id, absoluteMS, uint32(model.previousMS))
+					deferPose = false
+					if row.effectSlot >= 0 {
+						model := &d.objects.values[row.effectSlot]
+						deferPose = model.asset == before.asset && !model.first && model.pre2VisibilityF && pre2PlaybackMatches(model, anchor, clock.ribbonGlobalRevision) && !ordinaryPreviewBucketChanged(id, absoluteMS, uint32(model.previousMS))
+					}
 				}
 				if deferPose {
 					before.nodeResult, err = before.nodeResult.Reframe(stamp)

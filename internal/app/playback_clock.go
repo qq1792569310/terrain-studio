@@ -61,6 +61,7 @@ type playbackClock struct {
 	lastNow                 time.Time
 	assets                  map[playbackAsset]playbackDefinition
 	objects                 map[render.ObjectID]playbackAnchor
+	ordinaryBindings        *ordinaryFrameBindings
 	// 仅显式GlobalElapsedMS命令改变代；常态逐GLBS余数由原controller推进。
 	ribbonGlobalRevision uint64
 	ribbonGlobalValue    uint32
@@ -189,6 +190,7 @@ func (c *playbackClock) add(o render.Object) error {
 		return err
 	}
 	c.objects[o.ID] = a
+	c.ordinaryBindings = nil
 	return nil
 }
 
@@ -256,6 +258,7 @@ func (c *playbackClock) clone() *playbackClock {
 	}
 	v := *c
 	v.water = c.water.clone()
+	v.ordinaryBindings = nil
 	v.objects = make(map[render.ObjectID]playbackAnchor, len(c.objects))
 	for id, a := range c.objects {
 		v.objects[id] = a
@@ -342,20 +345,21 @@ func (c *playbackClock) plan(delta render.ChangeSet) (map[render.ObjectID]*playb
 }
 func (c *playbackClock) commit(changes map[render.ObjectID]*playbackAnchor) {
 	c.dirty = true
-	if len(changes) > 0 {
-		objects := make(map[render.ObjectID]playbackAnchor, len(c.objects)+len(changes))
-		for id, anchor := range c.objects {
-			objects[id] = anchor
-		}
-		c.objects = objects
+	if len(changes) == 0 {
+		return
+	}
+	objects := make(map[render.ObjectID]playbackAnchor, len(c.objects)+len(changes))
+	for id, anchor := range c.objects {
+		objects[id] = anchor
 	}
 	for id, a := range changes {
 		if a == nil {
-			delete(c.objects, id)
+			delete(objects, id)
 		} else {
-			c.objects[id] = *a
+			objects[id] = *a
 		}
 	}
+	c.objects, c.ordinaryBindings = objects, nil
 }
 func (c *playbackClock) apply(delta render.ChangeSet) error {
 	changes, err := c.plan(delta)

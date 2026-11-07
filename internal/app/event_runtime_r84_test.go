@@ -194,7 +194,8 @@ func TestR84EventCrossingSpawnSplatPauseSeekHideReframe(t *testing.T) {
 	doc.lastBundle.pending = false
 	// seek：新锚点帧700@1200，t=1300⇒[700,800]只含SPL750；不补发跳过的SPN500。
 	id := p.Scene.Objects[0].ID
-	clock.objects[id] = playbackAnchor{asset: playbackAsset{parent.Key, parent.SourceKey}, sequence: 0, frame: 700, timeline: 1200}
+	seek := playbackAnchor{asset: playbackAsset{parent.Key, parent.SourceKey}, sequence: 0, frame: 700, timeline: 1200}
+	clock.commit(map[render.ObjectID]*playbackAnchor{id: &seek})
 	_, status = publish(1300)
 	if status.EventCounters.Fired != 6 || status.EventCounters.Spawned != 1 {
 		t.Fatal("seek补发或漏发", status.EventCounters)

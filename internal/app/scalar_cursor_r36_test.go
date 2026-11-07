@@ -391,9 +391,10 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		if !errors.Is(err, context.Canceled) || doc.scalarObjects.get(object.ID) != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != rng {
 			t.Fatal("报价失败改了State／hint／随机", err)
 		}
-		bad := *clock
+		// 经真实时钟clone隔离原帧关联，再构造缺锚候选。
+		bad := clock.clone()
 		bad.objects = map[render.ObjectID]playbackAnchor{}
-		_, _, err = owner.publishEffects(context.Background(), doc, &bad, r13EffectView(t), time.Unix(400, 0))
+		_, _, err = owner.publishEffects(context.Background(), doc, bad, r13EffectView(t), time.Unix(400, 0))
 		if err == nil || doc.scalarObjects.get(object.ID) != before || doc.lastBundle != bundle || owner.poseSerial != pose {
 			t.Fatal("后部失败发布半份local历史")
 		}

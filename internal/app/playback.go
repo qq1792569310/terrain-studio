@@ -187,10 +187,10 @@ func applyPlaybackClockPatch(clock *playbackClock, patch playbackPatch, revision
 		for id, anchor := range clock.objects {
 			objects[id] = anchor
 		}
-		clock.objects = objects
-	}
-	for id, anchor := range patch.anchors {
-		clock.objects[id] = anchor
+		for id, anchor := range patch.anchors {
+			objects[id] = anchor
+		}
+		clock.objects, clock.ordinaryBindings = objects, nil
 	}
 }
 

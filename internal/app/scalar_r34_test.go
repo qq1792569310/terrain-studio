@@ -274,9 +274,10 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		if !errors.Is(err, context.Canceled) || doc.scalarObjects.get(id) != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || old.SampleSerial != clock.lastSerial {
 			t.Fatal("首分配前预算失败改了接纳根／F／随机", err)
 		}
-		bad := *clock
+		// 经真实时钟clone隔离原帧关联，再构造缺锚候选。
+		bad := clock.clone()
 		bad.objects = map[render.ObjectID]playbackAnchor{}
-		_, _, err = owner.publishEffects(context.Background(), doc, &bad, r13EffectView(t), time.Unix(400, 0))
+		_, _, err = owner.publishEffects(context.Background(), doc, bad, r13EffectView(t), time.Unix(400, 0))
 		if err == nil || doc.scalarObjects.get(id) != before || doc.lastBundle != bundle || owner.poseSerial != pose {
 			t.Fatal("候选后部失败发布了半份标量")
 		}

@@ -349,7 +349,7 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects effectObjectTable, stamp mdx.RibbonFrameStamp, table scalarObjectTable) error {
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects effectObjectTable, bindings *ordinaryFrameBindings, stamp mdx.RibbonFrameStamp, table scalarObjectTable) error {
 	if len(table.states) == 0 {
 		return nil
 	}
@@ -358,17 +358,16 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 	slots := index.slots
 	return parallelFrameRange(len(slots), func(i int) error {
 		slot := slots[i]
-		id := slot.id
 		before := &table.states[i]
 		source := &index.sources[slot.source]
+		row := &bindings.byOrdinary[i]
 		preparedNode := source.node != nil && !source.ribbon
 		var anchor playbackAnchor
 		if !preparedNode {
-			var exists bool
-			anchor, exists = clock.objects[id]
-			if !exists || anchor.asset != before.asset {
+			if !row.anchorMatches {
 				return errors.New("普通标量目录与同代clock来源不符")
 			}
+			anchor = row.anchor
 		}
 		definition := source.scalar
 		if definition != nil && source.scalarKey != before.fullKey {
@@ -390,7 +389,10 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 			}
 			historyAnchor = ordinaryAnchorFor(anchor)
 		}
-		pub := objects.get(id).publication
+		var pub *mdx.ModelPublication
+		if row.effectSlot >= 0 {
+			pub = objects.values[row.effectSlot].publication
+		}
 		if source.ribbon && pub == nil {
 			return errors.New("混合标量缺少本次实际publication")
 		}

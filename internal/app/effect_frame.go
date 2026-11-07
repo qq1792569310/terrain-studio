@@ -150,6 +150,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		frozenClock.water = nil
 		frozenClock.ribbonPublished = nil
 		frozenClock.scalarPublished = scalarObservations{}
+		frozenClock.ordinaryBindings = nil
 		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
 		anchor := d.nativeAnchor
 		if anchor.IsZero() {
@@ -160,7 +161,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		absolute := uint32(now.Sub(anchor) / time.Millisecond)
 		frozen := clock.paused || clock.suspended || d.poseSuspended
-		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled)
+		ordinaryBindings := clock.bindOrdinaryFrame(d.scalarObjects, objects.index)
+		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ordinaryBindings, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled)
 		if e != nil {
 			return e
 		}
@@ -262,9 +264,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				var modelTime mdx.ClassicTime
 				var anchor playbackAnchor
 				var anchored, sharedPreview, deferPose bool
-				if at, ok := ordinaryStates.slot(id); ok {
-					state := &ordinaryStates.states[at]
-					source := &ordinaryStates.index.sources[ordinaryStates.index.slots[at].source]
+				if ordinary := ordinaryBindings.effectToOrdinary[at]; ordinary >= 0 {
+					state := &ordinaryStates.states[ordinary]
+					source := &ordinaryStates.index.sources[ordinaryStates.index.slots[ordinary].source]
 					model.nodeResult = state.nodeResult
 					if source.node != nil && !source.ribbon && state.nodeResult != nil {
 						if state.asset != model.asset {
@@ -349,7 +351,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		defer premFrame.abort()
 		derived = premFrame.derived
 		scalarObjects := ordinaryStates
-		e = d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), scalarObjects)
+		e = d.prepareOrdinaryScalars(clock, times, objects, ordinaryBindings, ribbonStamp(stamp), scalarObjects)
 		if e != nil {
 			return e
 		}
