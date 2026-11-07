@@ -534,13 +534,22 @@ type effectFrameBundle struct {
 	clock           *playbackClock
 }
 
+// lastBundle和pending只由同Doc宿主读写，后台任务不能调用此确认。
 func (r *ProcessRuntime) modelFrameResult(ctx context.Context, d *effectDocument, input render.ModelFrameInput, prepareErr error) error {
-	return r.run(ctx, func() error {
-		if b := d.lastBundle; b != nil && b.input.SampleSerial == input.SampleSerial && b.input.SimulationRevision == input.SimulationRevision {
-			b.pending = prepareErr != nil
+	if r != nil {
+		if ctx != nil {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 		}
-		return nil
-	})
+		if r.closed.Load() {
+			return errors.New("进程逻辑owner已结束")
+		}
+	}
+	if b := d.lastBundle; b != nil && b.input.SampleSerial == input.SampleSerial && b.input.SimulationRevision == input.SimulationRevision {
+		b.pending = prepareErr != nil
+	}
+	return nil
 }
 func (d *effectDocument) hasRibbon() bool {
 	if d == nil {
