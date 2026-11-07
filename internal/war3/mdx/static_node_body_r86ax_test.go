@@ -51,7 +51,7 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 		}
 		before, old := r86axPrepareNode(t, d, cold, r86axNodeInput(0, 1))
 		oldInfo := old.Info()
-		// 内部观察来自node_pose.go的不可变body、独立NodeHintState及visitor合同；
+		// 内部观察来自node_pose.go的不可变body、第十二批未变NodeHintState共享及visitor合同；
 		// type0/type3来源与三left布局沿node_hint.go和compileNodePoseRoots，不改源键或合成结果。
 		oldGlobals, oldStacks, oldWorlds := slices.Clone(old.body.globals), slices.Clone(old.body.stacks), slices.Clone(old.body.worlds)
 		oldType0, oldType3 := slices.Clone(before.type0), slices.Clone(before.type3)
@@ -62,8 +62,8 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 		if current == old || current.body != old.body || info.BodyKey != oldInfo.BodyKey || info.RibbonFrameStamp != in.Stamp || info.LastPoseStamp != in.Stamp || info.Time != in.Time || info.Camera != in.Camera || info.InstanceWorld != in.InstanceWorld || info.PreF != in.PreF || info.Key != in.Key || !info.Ordinary || !info.Published {
 			t.Fatal("静态正文未共享或新逻辑外头不完整", info)
 		}
-		if next == before || &next.type0[0] == &before.type0[0] || &next.type3[0] == &before.type3[0] || !slices.Equal(next.type0, oldType0) || !slices.Equal(next.type3, oldType3) {
-			t.Fatal("无轨历史未独立克隆或错误推进")
+		if next != before || !slices.Equal(next.type0, oldType0) || !slices.Equal(next.type3, oldType3) {
+			t.Fatal("无轨历史未共享原根或错误推进")
 		}
 		wantWorld := ClassicMatrix48{0: 2, 4: 3, 8: 4, 9: 10, 10: 20, 11: 30}
 		wantStack := ClassicMatrix48{0: 2, 4: 3, 8: 4, 9: 18, 10: 38, 11: 62}
@@ -96,8 +96,8 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 		one := measure([]NodePoseBudgetRoot{{State: before, Result: old}})
 		two := measure([]NodePoseBudgetRoot{{State: before, Result: old}, {State: next, Result: current}})
 		quote, err := d.Quote()
-		if err != nil || two-one != quote.StateBytes+uint64(unsafe.Sizeof(NodePoseResult{})) {
-			t.Fatal("共享正文被重复归账或新hint／结果头漏账", one, two, quote, err)
+		if err != nil || two-one != uint64(unsafe.Sizeof(NodePoseResult{})) {
+			t.Fatal("共享正文或hint被重复归账或新结果头漏账", one, two, quote, err)
 		}
 
 		started, stop, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)

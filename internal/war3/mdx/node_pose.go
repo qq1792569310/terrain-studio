@@ -33,7 +33,7 @@ type NodePoseDefinitionInfo struct {
 	RetainedBytes                                            uint64
 }
 
-// 历史正文不可变；Prepare写自有next，暖恢复可以保留同一before根。
+// 历史正文不可变；Prepare只在真实left变化时分离对应银行，暖恢复可以保留同一before根。
 type NodeHintState struct {
 	definition ClassicDefinitionKey
 	type0      []nodeHint
@@ -425,12 +425,11 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	}
 	var root nativeNodePreparedRoot
 	var context NativeNodeContext
-	var next *NodeHintState
+	hints := nodeHintCandidate{before: before, next: before}
 	var body *nodePoseBody
 	var samples []nodePoseSample
 	sampleInputs := input.Ordinary && !d.staticBody
 	if sampleInputs {
-		next = cloneNodeHintState(before)
 		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), hasInputKey: true}
 		for i, duration := range d.globals {
 			if input.GlobalFrames != nil {
@@ -445,7 +444,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 			samples = *slot
 		}
 		for ordinal, i := range d.order {
-			samples[ordinal] = d.sampleNode(i, next, &input, body.globals, lightHints)
+			samples[ordinal] = d.sampleNode(i, &hints, &input, body.globals, lightHints)
 		}
 		body.inputKey = nodePoseSampleKey(samples)
 		reuse = previous != nil && previous.definition == d && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
@@ -460,9 +459,9 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	if reuse {
 		if !sampleInputs {
 			// 静态正文（无全局序列、无TRS关键帧、无相机依赖节点）且世界矩阵逐位未变：共享上次正文，不重算根分解与
-			// 相机上下文（只供正文求值）；hint仍按原合同独立克隆，结果仍新建并盖本帧stamp。
+			// 相机上下文（只供正文求值）；未取样的hint保原根，结果仍新建并盖本帧stamp。
 			// 上次世界矩阵已通过根分解检查，逐位相同即同样有效。
-			next, body = cloneNodeHintState(before), previous.body
+			body = previous.body
 		}
 	} else {
 		var err error
@@ -477,9 +476,6 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 				eye[i], target[i], context.CameraDirection[i] = float64(input.Camera.Eye[i]), float64(input.Camera.Target[i]), float64(input.Camera.Direction[i])
 			}
 			context.CameraPosition, context.CameraTarget = &eye, &target
-		}
-		if next == nil {
-			next = cloneNodeHintState(before)
 		}
 	}
 	if !reuse {
@@ -507,7 +503,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 			if sampleInputs {
 				sample = samples[ordinal]
 			} else {
-				sample = d.sampleNode(i, next, &input, body.globals, lightHints)
+				sample = d.sampleNode(i, &hints, &input, body.globals, lightHints)
 			}
 			var rotation nativeNodeMatrix
 			if sample.rotationWrite {
@@ -526,7 +522,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	} else {
 		result.info.BodyKey = result.bodyKey()
 	}
-	return next, result, nil
+	return hints.next, result, nil
 }
 
 func (r *NodePoseResult) Info() NodePoseResultInfo {

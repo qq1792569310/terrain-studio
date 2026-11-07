@@ -72,6 +72,10 @@ func TestR73DNCGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 第十二批仅普通hint银行延迟分离，DNC的LIGHT银行仍由外层候选独占。
+	if next.nodes == state.nodes || &next.nodes.type0[0] == &state.nodes.type0[0] || next.nodes.type0[0].left[0] != 0 || state.nodes.type0[0].left[0] != 1 || &next.lightNodes[0] == &state.lightNodes[0] || next.lightNodes[0].left[0] != 0 || state.lightNodes[0].left[0] != 1 {
+		t.Fatal("DNC节点或LIGHT候选未隔离旧根")
+	}
 	r := midnight.Record(0)
 	// R89b：方向只取节点线性部分，本夹具只有平移轨，故两时刻方向都为(0,0,-1)。
 	if !r.Enabled || r.Positioned || r.SourceType != 1 || r.Vector != ([3]float32{0, 0, -1}) || r.DiffuseRGB != ([3]byte{255, 0, 0}) || r.Diffuse != ([3]float32{1, 0, 0}) {
@@ -84,10 +88,16 @@ func TestR73DNCGame(t *testing.T) {
 		t.Fatal("新候选覆盖了旧snapshot")
 	}
 	clone := next.Clone()
+	if clone.nodes == next.nodes || &clone.nodes.type0[0] == &next.nodes.type0[0] || clone.nodes.type0[0] != next.nodes.type0[0] || &clone.lightNodes[0] == &next.lightNodes[0] || clone.lightNodes[0] != next.lightNodes[0] {
+		t.Fatal("DNC显式Clone未深克隆节点和LIGHT银行")
+	}
 	in.Hour = 12
 	warm, noon, err := d.Prepare(clone, in)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if warm.nodes.type0[0].left[0] != 1 || warm.lightNodes[0].left[0] != 1 || clone.nodes.type0[0].left[0] != 0 || clone.lightNodes[0].left[0] != 0 || next.nodes.type0[0].left[0] != 0 || next.lightNodes[0].left[0] != 0 {
+		t.Fatal("DNC暖seek修改了Clone来源或旧银行")
 	}
 	if noon.Record(0).Vector != ([3]float32{0, 0, -1}) || noon.Record(0).DiffuseRGB != ([3]byte{0, 255, 0}) {
 		t.Fatal("暖hint seek或祖先抵消错误", noon.Record(0))

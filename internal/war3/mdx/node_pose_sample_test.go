@@ -69,8 +69,10 @@ func nodeSampleCompareFull(t testing.TB, d *NodePoseDefinition, before *NodeHint
 			t.Fatal("动态复用借用了旧发布头或GLBS外壳")
 		}
 	}
-	if next == before || (len(next.type0) != 0 && unsafe.SliceData(next.type0) == unsafe.SliceData(before.type0)) || (len(next.type3) != 0 && unsafe.SliceData(next.type3) == unsafe.SliceData(before.type3)) {
-		t.Fatal("本次hint没有独立拥有历史")
+	// 第十二批只在实际left变化时分离；原数值和未来历史比较仍在上方及调用者保留。
+	changed0, changed3 := !slices.Equal(next.type0, before.type0), !slices.Equal(next.type3, before.type3)
+	if (next != before) != (changed0 || changed3) || (unsafe.SliceData(next.type0) != unsafe.SliceData(before.type0)) != changed0 || (unsafe.SliceData(next.type3) != unsafe.SliceData(before.type3)) != changed3 {
+		t.Fatal("本次hint未按真实变化共享或分离")
 	}
 	return next, got
 }
@@ -168,9 +170,9 @@ func TestNodePoseSampleInputReuseGlobalsAndAllocations(t *testing.T) {
 	}
 	one := measure([]NodePoseBudgetRoot{{State: before, Result: old}})
 	two := measure([]NodePoseBudgetRoot{{State: before, Result: old}, {State: next, Result: current}})
-	// 三个实际采样节点借四槽容量；新body保本次GLBS，两个矩阵backing按身份只计一次。
+	// 三个实际采样节点借四槽容量；新body保本次GLBS，矩阵和未变type3银行按身份只计一次。
 	workspace := uint64(4096 + unsafe.Sizeof([]nodePoseSample{}) + 4*unsafe.Sizeof(nodePoseSample{}))
-	wantNew := quote.StateBytes + uint64(unsafe.Sizeof(NodePoseResult{})+unsafe.Sizeof(nodePoseBody{})) + 4
+	wantNew := uint64(unsafe.Sizeof(NodeHintState{})+unsafe.Sizeof(nodeHint{})+unsafe.Sizeof(NodePoseResult{})+unsafe.Sizeof(nodePoseBody{})) + 4
 	if d.Info().SampleNodeCount != 3 || quote.WorkspacePeakUpper != workspace || one != quote.StateBytes+quote.ResultBytes || two-one != wantNew {
 		t.Fatal("私有字段、池容量或共享矩阵统计不真实", quote, one, two, wantNew, workspace)
 	}

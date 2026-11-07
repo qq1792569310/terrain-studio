@@ -89,6 +89,56 @@ func TestR46NodeHintSourceOrderTRSAndBanks(t *testing.T) {
 			t.Fatal("R没有独立持久left", a, b)
 		}
 	})
+	t.Run("unchanged_and_one_bank_detachment", func(t *testing.T) {
+		// 第十二批私有观察：NodeHintState根和两银行按实际left变化分离，矩阵及未来历史仍取原源键。
+		for _, changedBank := range []uint8{1, 2} {
+			helper, bone := r46Translation, ""
+			if changedBank == 2 {
+				helper, bone = "", r46Translation
+			}
+			p := r37Compile(t, r46BankSource(helper, bone)).nodePose
+			cold, err := p.NewState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			before, first := r46Prepare(t, p, cold, 50, false, 1)
+			world, err := first.NodeWorld(1)
+			if err != nil || before != cold || world[9] != 50 {
+				t.Fatal("left未变时未保原根或跳过真实取样", changedBank, world, err)
+			}
+			next, warm := r46Prepare(t, p, before, 150, true, 2)
+			shared0 := unsafe.SliceData(next.type0) == unsafe.SliceData(before.type0)
+			shared3 := unsafe.SliceData(next.type3) == unsafe.SliceData(before.type3)
+			want0, want3 := nodeHint{}, nodeHint{}
+			if changedBank == 1 {
+				want0.left[0] = 2
+			} else {
+				want3.left[0] = 2
+			}
+			if next == before || shared0 != (changedBank == 2) || shared3 != (changedBank == 1) || next.type0[0] != want0 || next.type3[0] != want3 || before.type0[0] != (nodeHint{}) || before.type3[0] != (nodeHint{}) {
+				t.Fatal("单银行变化未独立分离或改写旧根", changedBank, next, before)
+			}
+			in := r46Input(50, true, 3)
+			in.Previous = warm
+			stable, repeated, err := p.Prepare(next, in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			world, err = repeated.NodeWorld(1)
+			if err != nil || stable != next || world[9] != 64 || repeated.Info().Time != in.Time || repeated.Info().RibbonFrameStamp != in.Stamp {
+				t.Fatal("left未变的暖历史或本次发布头丢失", changedBank, world, err)
+			}
+			reset, fresh := r46Prepare(t, p, stable, 50, false, 4)
+			world, err = fresh.NodeWorld(1)
+			if err != nil || reset == stable || world[9] != 50 || reset.type0[0] != (nodeHint{}) || reset.type3[0] != (nodeHint{}) || stable.type0[0] != want0 || stable.type3[0] != want3 {
+				t.Fatal("真实F0重置未分离或覆盖暖根", changedBank, world, err)
+			}
+			cloned := cloneNodeHintState(stable)
+			if cloned == stable || unsafe.SliceData(cloned.type0) == unsafe.SliceData(stable.type0) || unsafe.SliceData(cloned.type3) == unsafe.SliceData(stable.type3) || cloned.type0[0] != want0 || cloned.type3[0] != want3 {
+				t.Fatal("显式Clone没有深克隆两银行", changedBank)
+			}
+		}
+	})
 }
 
 func TestR46NodeHintReaderBoundaries(t *testing.T) {
@@ -155,6 +205,36 @@ func TestR46NodeHintReaderBoundaries(t *testing.T) {
 }
 
 func TestR46NodePoseHistoryCloneWarmAndFailure(t *testing.T) {
+	t.Run("failed_prepare_keeps_old_banks", func(t *testing.T) {
+		for _, ordinary := range []bool{true, false} {
+			bone := r46Translation
+			if !ordinary {
+				bone = "Billboarded, " + bone
+			}
+			p := r37Compile(t, r46BankSource(r46Translation, bone)).nodePose
+			before, err := p.NewState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			type0, type3 := unsafe.SliceData(before.type0), unsafe.SliceData(before.type3)
+			in := r46Input(150, false, 1)
+			in.Ordinary = ordinary
+			in.Camera = r49Camera()
+			control, _, err := p.Prepare(before, in)
+			if err != nil || control.type0[0].left[0] != 2 || control.type3[0].left[0] != 2 {
+				t.Fatal("失败夹具未先到两银行真实变化", ordinary, err)
+			}
+			if ordinary {
+				in.InstanceWorld[0] = float32(math.NaN())
+			} else {
+				in.Camera.Present = false
+			}
+			next, result, err := p.Prepare(before, in)
+			if err == nil || next != nil || result != nil || before.type0[0] != (nodeHint{}) || before.type3[0] != (nodeHint{}) || unsafe.SliceData(before.type0) != type0 || unsafe.SliceData(before.type3) != type3 {
+				t.Fatal("取样后失败泄露候选或改写旧银行", ordinary, err)
+			}
+		}
+	})
 	global := strings.Replace(r46Translation, "Linear,", "Linear, GlobalSeqId 0,", 1) + `Rotation 4 { DontInterp,GlobalSeqId 0,0:{0,0,0,1},128:{0,0,0,1},32:{0,0,0,1},160:{0,0,0,1}, } Scaling 4 { Linear,GlobalSeqId 0,0:{1,1,1},128:{1,1,1},32:{1,1,1},160:{1,1,1}, }`
 	source := strings.Replace(string(r16MixedSource(false)), `Bone "b" { ObjectId 0, }`, `Bone "b" { ObjectId 0, `+global+` }`, 1)
 	source = strings.Replace(source, "Interval {0,1000}", "Interval {0,200}", 1)
