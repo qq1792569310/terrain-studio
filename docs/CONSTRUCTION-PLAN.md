@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十四批：按真实效果生命周期分离局部维护，省去稳定实例的全场景冷候选。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式246175d／perf-ordinary-bindings-r32。 |
-| 阶段 | 第三十三批已提交；第三十四批合同已审定，待C实施及根集中验证。拖动回退和综合优秀未闭合。 |
-| 基线提交 | 产品31e8118；正常246175d，profile源b9c93eb；追加对照前3585011/后246175d。 |
+| 阶段 | 第三十四批实现与定向正确性已通过，主线ec2696a；待正式实图与性能。拖动回退和综合优秀未闭合。 |
+| 基线提交 | 第三十四批产品ec2696a；对照产品31e8118/正常246175d，上一profile源b9c93eb。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：internal/app/shore_runtime.go、新effect_maintenance.go、effect_maintenance_test.go；根维护计划/接口/D-01/D-02/实图报告与既有诊断工具。 |
-| 下一步 | 复用C在tmp/wt/perf-effect-maintenance实施；根源审、五父CPU、两项组合、build-r33/combined-r33，提交正常结果后profile-r31。61WT已清。 |
+| 下一步 | build-r33/combined-r33正常实图，结果提交后profile-r31四窗；不追加已过CPU集合。62WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r30拖动Apply采样0.12CPU秒，其中FX维护0.07；FX维护分配183.09MB。稳定实例省全目录/系统候选能否改善正常拖动待实图，不预判能消除全部回退。 |
-| 最近验证 | 功能与r30四窗通过；追加两版各12命令、回原点通过。apply服务端中位281.35→323.54ms，Undo也反向，Redo更快；不宣称统计显著或编辑无退化。 |
+| 最近验证 | C源ee64554五父七子CPU首次通过1.097s；主线ec2696a笔刷/暖恢复两父首过0.884s，均退出0。正常收益未测；前次拖动回退仍保留。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -39,6 +39,10 @@
 - 正常build-r33/combined-r33沿既有原图、三类HTTP编辑/历史/恢复/保存冷开和三机位；重点比较正常拖动服务端/作者至Apply/呈现尾与Undo，不以分配减少替代交互收益。正常结果提交后profile-r31四窗复用现23阶段，可追加一个maintainEffects计时口区分作者维护，旧profile只作CPU/分配比较。后续方案据新热点决定，不同时扩大整笔多revision Plan合同。
 
 本批先删除CPU侧无消费者的冷生命周期工作；搬到GPU既不能省CPU对象目录又增加同步，不是这一热点的合适解法。GPU驻留粒子/节点仍属独立候选，未实现也未否定。tmp额度2GiB，原Go1.26.0/遥测off、固定FW临时modfile；C只实施，根测试/合并/清理。原图/config/用户文件/旧拒绝清理目标及正式证据保持，不push/tag。
+
+实施与组合（2026-11-08）：C源ee64554679ffdc28f19c05ad7449a10e0e64a7ac→主线ec2696a，共三文件237行新增。根核稳定分支位于原Native/7B/planChunk之后；逐显式事件沿原最后Updated值处理，完整World/Appearance按float bits比较，仅真实值变化clone，空岸浪仍按序trace/删除空键。原系统/原型/绑定/附件不动，scalar/weather成功后才发布作者元数据；坏冷源回完整路径报原错误。新116行真实夹具到达空岸浪、同源变换/零变化、坏源7B回滚、后续完整stamp发布、暖重送和换源构造退休断言，旧帧与实例保持。
+
+根集中五父七子CPU首次全过，包1.097s；主线两父组合首过0.884s，stderr空、退出0。无新race/全套。原件effect-maintenance-cpu-r0.*、combined34-r0.*含source/status/command/go-env，实际遥测目录仍原off路径。暂存仅三白名单文件，合并后新WT干净标准Git移除，累计62；分支/证据/旧拒绝清理目标保留。此为局部正确性，正式build-r33/combined-r33与阶段后profile-r31尚待。
 
 ## 第三十三批普通发布冷关联合同（2026-11-08）
 
