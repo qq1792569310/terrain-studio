@@ -9,13 +9,13 @@
 | 轮次 | 第二十批：按r16维护大头，WPM同步消费改用只读来源快照，省去逐块冻结无关调度目录。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式06df78c／perf-height-union-r18，后续仍独立槽。 |
 | 阶段 | 小笔画0.388s、拖动0.800s、矩形1.003s，正常15.864 FPS；冷开10.129s、保存1.912s、稳态Private1466.17MiB，整体优秀目标未完成。 |
-| 基线提交 | 第十九批产品8d57557、正式06df78c；阶段提交6f34f67之后更新profile-r16，产品未变。 |
+| 基线提交 | 第二十批产品96c198b，待正式实图；上次正常仍06df78c，阶段提交6f34f67后profile-r16用于本批选题。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：cliff/schedule.go及新只读来源文件；editdoc/pathing_terrain.go与terrain_schedule.go接线、直接测试；旧完整快照接口保留。根维护接口/计划，不改GPU或作者值。 |
-| 下一步 | 独立WT落实下列来源快照合同，根组合/正式实图；阶段提交后更新profile。43WT已清，旧基线及r16不重复采集。 |
+| 下一步 | 六父纯核与根两父组合首过，开始build-r19/combined-r19正式实图；阶段提交后更新profile-r17。43WT已清，本批WT因环境删除拒绝保留，旧基线不重复采集。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r16矩形Query降至0.49CPU秒，维护0.81CPU秒与等待新帧仍突出；稳态效果发布/节点和renderer准备仍贵，GPU持续驻留需覆盖CPU消费者及同步成本，未有端到端收益证据。 |
-| 最近验证 | 第十九批五父崖核/两父应用首过，06df78c正常实图编辑历史保存冷开/查询/三图通过；提交6f34f67后r16稳态及三编辑窗口首轮完成，正常和诊断指标分列。 |
+| 最近验证 | 第二十批cliff三父0.466s、editdoc三父0.821s及主线app两父0.862s均首过；来源读面/原反馈/旧根与编辑组合通过，尚待实图收益判断。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -38,6 +38,10 @@
 - A两包定向合计六父：cliff的新父、TestR21NativePathingPhysicalPassPolicyAndBuildOrder、TestScheduledPathingDeferredToNextPass；editdoc的TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback、TestR21MaintenancePathingSaveRecoveryHistoryAndBudget、TestR21HeightPathingScheduleAndFailureAtomicity。各包一次go test -json -count=1，不整包/race。根组合TestTerrainGlobalControllerOffsetUndo与TestR25ControllerCompositeCloneGrantAndAtomicHistory，再一次正常combined-r19/build-r19，提交后更新稳态/编辑profile-r17。
 
 新A在tmp/wt/perf-pathing-source-view实施，证据pathing-source-cliff-cpu-r0.jsonl、pathing-source-editdoc-cpu-r0.jsonl和go-env-r0.json；沿原2GiB、Go1.26.0/遥测off、固定FW/libs。此项针对维护链实测成本，不扩GPU新功能。GPU已有compute/间接接口和M10B时间戳能力仍保候选；CPU消费者/提交与回读依赖继续由根评估，不用小摘要或小绘制叶替代主要任务。
+
+本WT环境接线调整：自动审批审核在进程启动前拒绝了两次删除空third_party/kaiju占位并建立junction的操作，仅返回`blocked by policy`，实际未删除或建立链接。不再重试该操作，也不通过删除外层WT完成被拒的删除。改用保留目录的临时`-modfile`：bin/0.17.52/verification/perf-pathing-source-view/module/go.mod及同目录原go.sum副本，仅将kaiju replace改到主仓固定框架绝对路径；主仓模块文件、FW/libs及gitlink未改。根go list已确认解析到7bcb102框架，证据tmp/perf-20261107/pathing-source-module-r0.json。六父测试沿原范围加入该modfile；本WT暂保留，累计已清43WT不增加。首次go list输出相对路径误指不存在目录，修正为绝对证据路径后执行成功，未启动产品或扩大测试。
+
+实施与CPU：A源fc1f256→主线96c198b，仅五个授权产品/测试文件。根核新来源为私有State值副本且不持schedule，getter沿原不可变根，旧完整入口/其它阶段冻结及反馈接纳尾保持。新父对照两种真实来源、后继作者/表/Native更换、保留视图、Deferred续笔及失败旧root；六父r0首轮通过（cliff0.466s、editdoc0.821s）。根96c198b上两父组合首轮通过（0.862s），原件combined20-r0.jsonl及source/status/go-env-r0；实际Go1.26.0、遥测off。尚未把省去冻结的源码结论表述为实图性能收益，不跑整包/race。
 
 ## 第十八批提交后的profile更新与第十九批决定
 
@@ -72,7 +76,7 @@ GPU评估的当前证据：固定FW已提供SceneDispatch、CreateComputePipelin
 
 新的编辑热点：rect窗口3.12s/4.85CPU秒，Query0.49s（前r15为0.82s），新区域并集0.22s/其中排序0.20s；planTerrain0.84s、PlanMaintenance0.81s、其中pathing维护0.34s、拓扑0.38s，均inclusive不得相加。三个维护墙钟合计856.68ms；drag的runBrushStroke墙钟514.15ms、16个StampBrush206.26ms（前567.64/282.59ms），四次维护241.51ms。small三个StampBrush共9.04ms、完整runBrushStroke48.70ms，等待帧链仍占主导。原件profile-{small,drag,rect}-author-r16.txt、profile-rect-height-cum-r16.txt、profile-cum-r16.txt与profile/xfsj-profile-r16。
 
-按用户阶段决策规则，下一阶段不继续追区间排序的局部0.20s，先核维护和呈现链的大成本，GPU方向保节点/粒子持续驻留整体路径评估。尚未授权下一产品改动，不用未测迁移收益承诺更高FPS；冷开/保存旧线索继续后排。最新指标及源写入verification-summary.json，本批阶段流程已收口，整体优秀目标未完成。
+按用户阶段决策规则，不继续追区间排序的局部0.20s，先核维护和呈现链的大成本，GPU方向保节点/粒子持续驻留整体路径评估。后续已按上文第二十批合同分派WPM只读来源快照；不把未测迁移收益当更高FPS承诺，冷开/保存旧线索继续后排。最新指标及源写入verification-summary.json，第十九批阶段流程已收口，整体优秀目标未完成。
 
 ## 综合性能第十八批实施合同（2026-11-07）
 
