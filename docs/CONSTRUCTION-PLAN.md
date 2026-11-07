@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十批：编辑资格复用已读Before/After湿角，干阶段跳过无消费者的岸浪选择。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bf6bc68／perf-shore-policy-r29，后续独立槽。 |
-| 阶段 | 第三十批正常实图首过：29.006 FPS，小笔画0.150s、拖动0.394s、矩形0.488s；服务端拖动0.281/矩形0.373s，综合优秀未完成。 |
-| 基线提交 | 产品f880073，正式bf6bc68；上一profile源29dec5e。 |
+| 阶段 | 第三十批正常实图与r27已收口：正常29.006 FPS，岸浪资格0.11→0.03CPU秒、拖动Stamp128→93ms；宿主长帧仍大，综合优秀未完成。 |
+| 基线提交 | 产品f880073；正常bf6bc68、profile源9819419。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：sceneimport/terrain_policy.go、topology_policy.go、新shore_policy_gate_test.go。根文档/集中组合/实图；editdoc、纯核、app/render/FW/libs不改。 |
-| 下一步 | 提交第三十批正常结果后profile-r27，按新热点再决定下一批；57WT已清，旧保留目标不动。 |
+| 下一步 | 根一次窄profile补三个未计时FIFO入口，只drag/rect各一窗定位长Tick；未授权新产品并发改动。57WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 拖动/矩形作者阶段下降，待profile量化岸浪资格省工；拖动Redo仍波动，恢复峰值多73.40MiB、根因未证。 |
-| 最近验证 | C四父/根岸浪一父、build-r29/combined-r29首过，三类编辑/历史/恢复/保存冷开、256项Scalar与三图已核；无新race/全套或旧追加组重跑。 |
+| 待证假设 | r27 drag Tick194.80ms而prepareModelFrame最大62.31；rect prepareModelFrame最大186.10ms而发布56.32/renderer7.68。beginHostRound/modelFrameResult/weatherHostRound小事件仍排队，需新计时证明等待位置。 |
+| 最近验证 | C四父/根一父、combined-r29、profile-r27首过；原正常FPS与诊断分列。无新race/全套或旧追加组重跑。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -42,6 +42,12 @@ r26矩形能力策略0.14CPU秒，其中checkShoreSelection0.11，ShoreCellRead0
 正常实图：bf6bc68正式perf-shore-policy-r29，combined-r29一次通过。581次Present/20.030s，29.006 FPS（前29.160，低0.53%）、CPU52.58ms/帧（前53.43，少0.86）；本批不改帧循环，不把这些稳态波动归本批。小笔画apply/Undo/Redo中位0.150/0.140/0.171s，前0.142/0.232/0.171；拖动0.394/0.246/0.312s，前0.470/0.291/0.171；矩形0.488/0.456/0.513s，前0.497/0.528/0.496。服务端apply小笔画0.0805→0.0898s、拖动0.3338→0.2805s、矩形0.4109→0.3732s。目标拖动作者0.1432→0.1004s、作者至Apply0.0890→0.0698s；矩形作者0.2177→0.1812s，需新profile核实际省工。拖动Redo客户端多141.52ms、服务端多16.53ms，不能全归轮询；小笔画apply/Redo与矩形Redo客户端未全面改善，原100ms轮询口径保持，不重复上一追加组。
 
 冷开10.099s（少0.087）、保存1.818s（多0.035）、稳态Private1477.345MiB（少8.115），最终/峰值1726.05MiB（多73.40）。编辑末rect Private1474.52与前1472.60接近，recover后升至1726.05，仍保恢复峰值根因未证，不只凭本批没有长期缓存排除回退。同图/机位、新PID、暖10秒/两窗10秒、无并行构建测试、未清OS缓存，单次观测不作统计显著或单模块全因果结论。HTTP三类编辑/历史/恢复、新帧、保存审计与新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar，sample1383/37、revision35/1。默认/广角/返回29/292/29发射器、19/27/19绘制、可见存活5994/4661/4568；完整稳态21349发射器/6710模型/311025存活/429497槽。三PNG根已看未见明显新增缺失，非全视角、持续长笔画、原机像素或独立GPU计时保证。原件profile/xfsj-combined-r29/result.json、save-audit.json、build-r29/build-result.json与normal-summary.json。先提交本结果，再profile-r27，不重复旧基线。
+
+阶段后profile-r27：source9819419、产品f880073，原20阶段/25替换四窗首过。矩形checkTerrainPlan约0.14→0.09CPU秒，checkShoreSelection0.11→0.03s，原主要重复读取已消减，剩余不继续单点深挖。drag整笔192.94→148.28ms、16 Stamp128.06→93.17ms、job作者130.53→94.17ms、服务端321.64→286.43ms。rect作者191.55→177.89ms，三次维护351.45→347.50ms基本同量；呈现尾154.99→181.33ms未同向。最大Tick small61.67、drag194.80、rect235.83ms，比前43.75/156.70/217.22更大；计算减少不代表交互长帧消失，不能只看平均耗时。
+
+稳态20.005s/548 Present，诊断27.393 FPS/54.86CPUms每帧，正常仍29.006；548/549端点不同。inclusive均值Tick32.791ms、发布24.884、节点4.536、标量0.935、renderer6.215；本批没有改帧循环，不把稳态波动归为岸浪省工。分配15335.22MiB/19560442次，27.9840MiB/35694次每Present，30自然GC/0强制。原件profile/xfsj-profile-r27、profile-{cum,rect-author,shore-policy}-r27.txt及verification-summary.json。恢复/保存不在四窗，峰值根因仍保留。
+
+下一取证范围：r27拖动Tick最大194.80ms而prepareModelFrame最大62.31、globalStep13.61、维护63.11；矩形prepareModelFrame最大186.10ms而其发布最大56.32、renderer7.68，各最大不能相加作同一次调用分解，但说明现入口计时不足以定位长等待。根已核beginHostRound、weatherHostRound、modelFrameResult各另进入ProcessRuntime.run；最后一项仅回写同sample/simulation的pending状态。Document.State已是atomic view读取，不按猜测增加文档锁改造。只新增这三个FIFO入口的临时wall计时，沿原生成器20阶段扩为23，当前产品新诊断EXE单次运行拖动/矩形各一窗，暖10秒，不跑新稳态/小笔画/保存/截图或旧追加组；使用原command/cycle和最终原件关闭。约半分钟可补缺口，优于重跑两轮完整实图；若证据不支持等待假设，保留结果再换方向，不预先授权tryRun/异步回写或删除生命周期门。此诊断是新等待问题，不重复测已确认的岸浪收益。
 
 ## 第二十九批普通发布数据复用合同（2026-11-07）
 
