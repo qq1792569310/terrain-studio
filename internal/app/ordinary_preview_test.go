@@ -158,7 +158,12 @@ func TestOrdinaryPreviewCadenceAndVisibleCatchup(t *testing.T) {
 			moved := publish(127, allHidden)
 			movedNode, _ := check(moved, moved, first, 127, 127, 127)
 			world, err := movedNode.NodeWorld(0)
-			if err != nil || world[9] != after.World[12]+127 || !movedNode.Info().PreF {
+			if kind == "plain" {
+				info := movedNode.Info()
+				if !info.EffectsOnly || info.InstanceWorld != war3ModelWorld(after.World) || !info.PreF || err == nil {
+					t.Fatal("屏外无效果实例的作者World、动态hint或节点范围不符", info, err)
+				}
+			} else if err != nil || world[9] != after.World[12]+127 || !movedNode.Info().PreF {
 				t.Fatal("World变化未立即准备或重置了动态hint", world, err)
 			}
 			after.Appearance.Opacity = 127

@@ -152,7 +152,8 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			historyAnchor := ordinaryAnchorFor(anchor)
 			sameClock := before.anchor == historyAnchor && before.globalRevision == clock.ribbonGlobalRevision
 			preF := before.nodeF && sameClock
-			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && culled != nil && culled.Contains(id) && !ordinaryPreviewBucketChanged(id, absoluteMS, before.previewMS) {
+			hidden := culled != nil && culled.Contains(id)
+			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && hidden && !ordinaryPreviewBucketChanged(id, absoluteMS, before.previewMS) {
 				deferPose := true
 				if source.pre2 {
 					deferPose = false
@@ -175,10 +176,10 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if err != nil {
 				return err
 			}
-			if before.nodeStatic && preF && before.nodeResult != nil {
+			if before.nodeStatic && preF && before.nodeResult != nil && before.nodeResult.EffectsOnly() == hidden {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
-				before.nodeState, before.nodeResult, err = batch.Prepare(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: source.nodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
+				before.nodeState, before.nodeResult, err = batch.Prepare(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, EffectsOnly: hidden, NodeDomain: source.nodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
 			}
 			if err != nil {
 				return err
