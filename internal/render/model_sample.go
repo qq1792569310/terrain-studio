@@ -166,10 +166,11 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	r.filterScheduledBlightFrame(f)
-	if err = r.preparePRE2Frame(input, f); err != nil {
+	work := r.modelSceneWorkset()
+	if err = r.preparePRE2Frame(input, f, work); err != nil {
 		return err
 	}
-	if err = r.prepareRibbonFrame(input, f); err != nil {
+	if err = r.prepareRibbonFrame(input, f, work); err != nil {
 		return err
 	}
 	if err = r.prepareWeatherFrame(input.Weather, f); err != nil {
@@ -181,21 +182,16 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	}
 	// 先剔屏外（声明盒），一万条队列上限只对剩下的可见记录按场景序计。被剔除的无RIBB普通实例不采样、
 	// 不写逐实例digest，快照缓存保留其旧条目，回到视野时按当帧时间与键重采；PRE2只收集可画投影，效果逻辑仍照常推进。
-	culled := r.doodadCulled()
-	plans := r.planModelSamples(input, f, culled)
-	for n, id := range r.scene.order {
-		o := r.scene.objects[id]
-		f.culled = culled[id]
-		if o.object.ShadowOnly {
-			continue
-		}
-		source := r.scene.modelSources[sourceID(o.object)]
+	plans := r.planModelSamples(input, f, work.collect)
+	for n, row := range work.collect {
+		id, o, source := row.id, row.object, row.source
+		f.culled = row.culled
 		if source == nil {
 			return fmt.Errorf("%w：实例未接入经典运行体", ErrInvalidInput)
 		}
 		var published mdx.ClassicSampleInput
 		if source.asset.Ribbon != nil {
-			published, err = r.objectRibbonInput(input, f, id, source)
+			published, err = r.objectRibbonInput(input, f, o, source)
 			if err != nil {
 				return err
 			}
@@ -208,12 +204,6 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 				if err = r.appendRibbonModel(f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, sourceID(o.object)); err != nil {
 					return err
 				}
-			}
-			continue
-		}
-		if f.culled && source.asset.Ribbon == nil {
-			if err = r.appendObjectPRE2(input, f, id, source); err != nil {
-				return err
 			}
 			continue
 		}
@@ -289,7 +279,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.prepareSkyFrame(f, environment); err != nil {
 		return err
 	}
-	denied := r.filterDoodadDraws(input, f, digest, culled)
+	denied := work.filterDoodadDraws(input, f, digest)
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
 	if err = r.materializePRE2Frame(f); err != nil {
@@ -302,7 +292,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			}
 		}
 	}
-	r.freezeFXLightSlots(input, f, derived, digest, denied)
+	work.freezeFXLightSlots(input, f, derived, digest)
 	if err = r.finishPRE2Frame(f); err != nil {
 		return err
 	}

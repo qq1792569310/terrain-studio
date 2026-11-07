@@ -142,7 +142,7 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 }
 
 // 复用所属实例已经冻结的Unit槽；纯FX也按其现有box/原点选一次，不按粒子或条带重新排名。
-func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, derived map[derivedModelKey]*objectGPU, digest *modelFrameDigest, denied map[ObjectID]bool) {
+func (work *modelSceneWorkset) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, derived map[derivedModelKey]*objectGPU, digest *modelFrameDigest) {
 	if f.pre2 == nil && f.ribbon == nil {
 		return
 	}
@@ -184,11 +184,8 @@ func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, de
 		}
 	}
 	digest.bytes([]byte("fx-owner-local-lights/1"))
-	for _, id := range r.scene.order {
-		object := r.scene.objects[id]
-		if object.object.ShadowOnly || object.object.DoodadVisibility && denied[id] {
-			continue
-		}
+	for _, object := range work.visible {
+		id := object.object.ID
 		particle, ribbon := input.PRE2ObjectInstances[id], input.RibbonObjectInstances[id]
 		if particle != 0 {
 			assign(derivedModelKey{particle, uint64(id.Generation)}, object)

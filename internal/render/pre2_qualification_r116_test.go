@@ -84,9 +84,14 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		s.Models[0].HasRootExtent = true
 		s.Models[0].RootExtent = mdx.ModelExtent{Minimum: [3]float32{1024, -1, -1}, Maximum: [3]float32{1026, 1, 1}}
 		r, _ := r13Open(t, s)
-		r13Prepare(t, r, rt)
+		in := rt.Input(t, r)
+		// ecf788e后普通屏外PRE2不进入可画目录，完整快照仍需核绑定、年龄和Stage。
+		in.PRE2DrawModels = []PRE2ModelIdentity{}
+		if err := r.PrepareModelFrame(in); err != nil {
+			t.Fatal(err)
+		}
 		oldFrame := r.modelFrame
-		if oldFrame.pre2.storage != nil || oldFrame.pre2.stats.LiveParticles == 0 || oldFrame.pre2.stats.Collected != 1 || oldFrame.pre2.stats.Accepted != 0 {
+		if oldFrame.pre2.storage != nil || oldFrame.pre2.stats.LiveParticles == 0 || oldFrame.pre2.stats.Collected != 0 || oldFrame.pre2.stats.Accepted != 0 {
 			t.Fatal("拒绘跳逻辑目录或仍物化", oldFrame.pre2.stats)
 		}
 		old := r13Freeze(t, r)
@@ -94,6 +99,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		push := append([]byte(nil), old.Passes[0].Push...)
 		for _, kind := range []string{"binding", "age", "stage"} {
 			bad := rt.Input(t, r)
+			bad.PRE2DrawModels = in.PRE2DrawModels
 			bad.Times = classicTestTime{fail: s.Objects[0].ID, error: true}
 			var restore func()
 			if kind == "binding" {
@@ -131,18 +137,19 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		s, rt := r108MixedSource(t, extent, true, false)
 		r, _ := r108Open(t, s, testView())
 		in := rt.Input(t, r)
+		in.PRE2DrawModels = []PRE2ModelIdentity{{102, 1}}
 		in.LocalLights = []LocalLight{{Point: true, Vector: [3]float32{32, 128, 0}, Diffuse: [3]float32{1, 0, 0}, Intensity: 1}}
 		if err := r.PrepareModelFrame(in); err != nil {
 			t.Fatal(err)
 		}
 		f := r.modelFrame
-		if len(f.pre2.draws) != 2 || f.pre2.stats.Collected != 2 || f.pre2.stats.Accepted != 1 || f.pre2.stats.Draws != 1 {
+		if len(f.pre2.draws) != 2 || f.pre2.stats.Collected != 1 || f.pre2.stats.Accepted != 1 || f.pre2.stats.Draws != 1 {
 			t.Fatal("完整目录／前缀消费变化", f.pre2.stats)
 		}
 		var accepted *pre2Draw
 		for _, d := range f.pre2.draws {
 			if d.emitter.ModelInstanceID == 101 {
-				if d.accepted || d.vertices != nil || d.indices != nil || d.hash != (AssetKey{}) {
+				if d.visible || d.accepted || d.vertices != nil || d.indices != nil || d.hash != (AssetKey{}) {
 					t.Fatal("拒绘仍有几何或伪造hash")
 				}
 			} else {
@@ -189,10 +196,13 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		s, rt := r108MixedSource(t, extent, true, false)
 		r, _ := r108Open(t, s, testView())
 		in := rt.Input(t, r)
+		in.PRE2DrawModels = []PRE2ModelIdentity{{102, 1}}
 		if err := r.PrepareModelFrame(in); err != nil {
 			t.Fatal(err)
 		}
 		f := r116Candidate(r.modelFrame)
+		// 仅在独占候选模拟两条已收集记录，验证晚过滤不会回填一万条前缀。
+		f.pre2.eligible = map[derivedModelKey]bool{{101, 1}: true, {102, 1}: true}
 		var filler modelRecord24
 		for _, q := range f.q24 {
 			if q.geo != nil {
@@ -219,7 +229,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		if err := r.appendPRE2Model(f, 102, 1, source); err != nil {
 			t.Fatal(err)
 		}
-		r.filterDoodadDraws(in, f, newModelFrameDigest(r, f), r.doodadCulled())
+		r.modelSceneWorkset().filterDoodadDraws(in, f, newModelFrameDigest(r, f))
 		if len(f.q24) != nativeQueueLimit-1 || f.pre2.stats.Accepted != 0 || f.pre2.stats.Collected != 2 {
 			t.Fatal("拒绘回填了前缀空位", len(f.q24), f.pre2.stats)
 		}

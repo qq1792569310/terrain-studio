@@ -39,7 +39,7 @@ type sceneData struct {
 	slots                                    map[uint32]ObjectID
 	order                                    []ObjectID
 	indices                                  map[ObjectID]int
-	doodadCull                               *DoodadCullSelection
+	modelWorkset                             *modelSceneWorkset
 	shadowRestoreRevision, shadowReplayCount uint64
 	terrainBoundary                          terrainBoundary
 	terrainMaterials                         *terrainMaterialData
@@ -236,6 +236,9 @@ func (r *Renderer) SetView(v ViewState) error {
 	}
 	r.view = v
 	r.doodadView = doodadView
+	if r.scene != nil {
+		r.scene.modelWorkset = nil
+	}
 	r.terrainDesired = desired
 	r.terrainCamera = desiredCamera
 	r.mu.Lock()
@@ -792,7 +795,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 
 func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
 	if len(events) != 0 {
-		s.doodadCull = nil
+		s.modelWorkset = nil
 	}
 	for _, event := range events {
 		if event.kind == ObjectEventRemove {

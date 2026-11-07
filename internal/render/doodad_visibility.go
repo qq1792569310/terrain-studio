@@ -101,75 +101,41 @@ func (r *Renderer) CulledDoodadObjects() *DoodadCullSelection {
 	if r.scene == nil {
 		return nil
 	}
-	if selection := r.scene.doodadCull; selection != nil && selection.viewRevision == r.view.Revision {
-		return selection
-	}
-	var objects map[ObjectID]bool
-	for _, id := range r.scene.order {
-		o := r.scene.objects[id].object
-		if o.ShadowOnly || !o.DoodadVisibility {
-			continue
-		}
-		a := r.scene.modelSources[sourceID(o)].asset
-		if a.HasRootExtent && !mdx.DoodadVisibleInView(mdx.DoodadDeclaredCullBox(a.RootExtent, [3]float32{o.World[12], o.World[14], o.World[13]}, o.Appearance.EffectiveScale), r.doodadView) {
-			if objects == nil {
-				// 首个被剔除对象出现时按全部实例数预留，免数万项逐级扩容重散列。
-				objects = make(map[ObjectID]bool, len(r.scene.order))
-			}
-			objects[id] = true
-		}
-	}
-	selection := &DoodadCullSelection{objects: objects, viewRevision: r.view.Revision}
-	r.scene.doodadCull = selection
-	return selection
-}
-
-// 收集仍只读renderer自身当前选择的私有map；空集合保留已计算身份。
-func (r *Renderer) doodadCulled() map[ObjectID]bool {
-	if selection := r.CulledDoodadObjects(); selection != nil {
-		return selection.objects
-	}
-	return nil
+	return r.modelSceneWorkset().selection
 }
 
 // 实际提交的取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
-// culled即doodadCulled的结果：被剔除对象的记录收集时已不入队，这里按原场景序写digest并标其粒子/条带不可见。
-func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest, culled map[ObjectID]bool) map[ObjectID]bool {
-	objects := culled
-	var particles map[*pre2Draw]bool
-	var ribbons map[*ribbonDraw]bool
-	for _, id := range r.scene.order {
-		o := r.scene.objects[id].object
-		if o.ShadowOnly || !o.DoodadVisibility {
-			continue
-		}
-		visible := !culled[id]
-		digest.doodadVisibility(id, visible)
-		if visible {
-			continue
-		}
-		if particles == nil {
-			particles = make(map[*pre2Draw]bool)
-			ribbons = make(map[*ribbonDraw]bool)
-		}
-		if f.pre2 != nil {
-			for _, d := range f.pre2.byModel[input.PRE2ObjectInstances[id]] {
-				if d.emitter.Generation == uint64(id.Generation) {
-					d.visible = false
-					particles[d] = true
-				}
-			}
-		}
-		if f.ribbon != nil {
-			if m := f.ribbon.models[derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}]; m != nil {
-				for _, d := range m.draws {
-					ribbons[d] = true
-				}
-			}
-		}
-	}
+// 完整PRE2输入仍可能持有屏外实例的正文，按本帧映射和实际代次过滤。
+func (work *modelSceneWorkset) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) map[ObjectID]bool {
+	digest.hash.Write(work.visibility)
+	objects := work.selection.objects
 	if len(objects) == 0 {
 		return nil
+	}
+	particles := make(map[*pre2Draw]bool)
+	ribbons := make(map[*ribbonDraw]bool)
+	if f.pre2 != nil || f.ribbon != nil {
+		for _, id := range work.hidden {
+			if f.pre2 != nil {
+				if model := input.PRE2ObjectInstances[id]; model != 0 {
+					for _, d := range f.pre2.byModel[model] {
+						if d.emitter.Generation == uint64(id.Generation) {
+							d.visible = false
+							particles[d] = true
+						}
+					}
+				}
+			}
+			if f.ribbon != nil {
+				if model := input.RibbonObjectInstances[id]; model != 0 {
+					if m := f.ribbon.models[derivedModelKey{model, uint64(id.Generation)}]; m != nil {
+						for _, d := range m.draws {
+							ribbons[d] = true
+						}
+					}
+				}
+			}
+		}
 	}
 	deniedGEOS := func(g *sampledGeoset) bool {
 		return g != nil && g.object.object.DoodadVisibility && objects[g.object.object.ID]

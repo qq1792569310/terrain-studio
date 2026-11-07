@@ -286,7 +286,7 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 			t.Fatal("真实失败Apply没有保留原对象与剔除选择", err)
 		}
 		resources.failGeometry = 0
-		if err := r.Apply(delta); err != nil || r.scene.doodadCull != nil {
+		if err := r.Apply(delta); err != nil || r.scene.modelWorkset != nil {
 			t.Fatal("成功对象事件未撤销原选择引用", err)
 		}
 		movedSelection := r.CulledDoodadObjects()
@@ -395,8 +395,8 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		}
 		f := &classicFrame{}
 		visible, hidden := newModelFrameDigest(r, f), newModelFrameDigest(r, f)
-		visible.doodadVisibility(ObjectID{1, 1}, true)
-		hidden.doodadVisibility(ObjectID{1, 1}, false)
+		visible.hash.Write(appendDoodadVisibility(nil, ObjectID{1, 1}, true))
+		hidden.hash.Write(appendDoodadVisibility(nil, ObjectID{1, 1}, false))
 		if visible.finish() == hidden.finish() {
 			t.Fatal("几何相同而资格不同仍得同帧摘要")
 		}

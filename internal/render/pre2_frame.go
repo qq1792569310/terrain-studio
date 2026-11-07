@@ -78,7 +78,7 @@ func (r *Renderer) dropModelFrame() {
 	r.modelFrame, r.pre2Spare = nil, nil
 }
 
-func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err error) {
+func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame, work *modelSceneWorkset) (err error) {
 	if input.PRE2 == nil {
 		if len(input.DerivedModels) != 0 {
 			for _, d := range input.DerivedModels {
@@ -87,14 +87,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 				}
 			}
 		}
-		for _, id := range r.scene.order {
-			o := r.scene.objects[id]
-			if o.object.ShadowOnly {
-				continue
-			}
-			if s := r.scene.modelSources[sourceID(o.object)]; s != nil && s.asset.PRE2 != nil {
-				return fmt.Errorf("%w：对象PRE2缺少逻辑快照", ErrConflict)
-			}
+		if work.hasPRE2 {
+			return fmt.Errorf("%w：对象PRE2缺少逻辑快照", ErrConflict)
 		}
 		return nil
 	}

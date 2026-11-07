@@ -211,17 +211,10 @@ func (t *modelTokens) ribbonSource(s *modelSourceGPU) error {
 	return nil
 }
 
-func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) error {
+func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame, work *modelSceneWorkset) error {
 	requested := map[derivedModelKey]modelSourceID{}
-	for _, id := range r.scene.order {
-		o := r.scene.objects[id]
-		if o.object.ShadowOnly {
-			continue
-		}
-		s := r.scene.modelSources[sourceID(o.object)]
-		if s == nil || s.asset.Ribbon == nil {
-			continue
-		}
+	for _, row := range work.ribbons {
+		id, s := row.id, row.source
 		model, ok := input.RibbonObjectInstances[id]
 		if !ok || model == 0 {
 			return fmt.Errorf("%w：普通RIBB缺稳定model关联", ErrConflict)
@@ -233,7 +226,7 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 		if _, ok := requested[k]; ok {
 			return ErrConflict
 		}
-		requested[k] = sourceID(o.object)
+		requested[k] = sourceID(row.object.object)
 	}
 	for _, d := range input.DerivedModels {
 		s := r.scene.modelSources[modelSourceID{d.Asset, d.SourceKey}]
@@ -426,15 +419,16 @@ func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k der
 	return in, nil
 }
 
-func (r *Renderer) objectRibbonInput(input ModelFrameInput, f *classicFrame, id ObjectID, s *modelSourceGPU) (mdx.ClassicSampleInput, error) {
+func (r *Renderer) objectRibbonInput(input ModelFrameInput, f *classicFrame, object *objectGPU, s *modelSourceGPU) (mdx.ClassicSampleInput, error) {
 	if input.ModelPublications == nil {
 		return mdx.ClassicSampleInput{}, ErrConflict
 	}
+	o := &object.object
+	id := o.ID
 	pub, err := input.ModelPublications.ResolveModelPublication(id, s.asset.Key)
 	if err != nil {
 		return mdx.ClassicSampleInput{}, err
 	}
-	o := r.scene.objects[id].object
 	return r.ribbonInput(pub, f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, s, o.World, o.Appearance.Opacity, input.PosePublishSerial)
 }
 

@@ -436,15 +436,23 @@ func (w *modelFrameDigest) instance(id ObjectID, time mdx.ClassicTime, body Asse
 	w.hash.Write(body[:])
 	w.count++
 }
-func (w *modelFrameDigest) doodadVisibility(id ObjectID, visible bool) {
-	const domain = "doodad-declared-visibility/1\x00"
-	w.u64(uint64(len(domain)))
-	copy(w.word[:], domain)
-	w.hash.Write(w.word[:len(domain)])
-	w.u32(id.Slot)
-	w.u32(id.Generation)
-	w.flag(visible)
+
+const doodadVisibilityDomain = "doodad-declared-visibility/1\x00"
+const doodadVisibilityRecordBytes = 8 + len(doodadVisibilityDomain) + 12
+
+// 每行沿用主帧摘要的原字流，合并写入时不再加外层长度。
+func appendDoodadVisibility(dst []byte, id ObjectID, visible bool) []byte {
+	dst = binary.LittleEndian.AppendUint64(dst, uint64(len(doodadVisibilityDomain)))
+	dst = append(dst, doodadVisibilityDomain...)
+	dst = binary.LittleEndian.AppendUint32(dst, id.Slot)
+	dst = binary.LittleEndian.AppendUint32(dst, id.Generation)
+	var flag uint32
+	if visible {
+		flag = 1
+	}
+	return binary.LittleEndian.AppendUint32(dst, flag)
 }
+
 func (w *modelFrameDigest) finish() AssetKey {
 	w.u64(w.count)
 	return w.snapshotDigestWriter.finish()
