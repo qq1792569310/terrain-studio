@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十八批：并行归约驻留粒子的GPU完成统计。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式ef63e0b／perf-pre2-resident-r36，上一正式a6e2015保持。 |
-| 阶段 | 第三十七批已完成阶段后profile；gpu-r3证实统计区间约5.434ms，现审定64路并行归约，尚未实现或验证本批收益。 |
-| 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；本批待build-r37，上一正式ef63e0b保持。 |
+| 阶段 | 64路统计归约已合入28a9b67，根原GPU父首过；实图完整目录与综合收益尚待。 |
+| 基线提交 | 施工3a30ed2（产品4f7d73e）；对照正式ef63e0b/profile源fab2306；当前产品28a9b67。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | B仅pre2_resident_summary.comp/.spv、pre2_resident.go、pre2_resident_page.go；根当前文档、既有测试/实图/profile与临时统计。 |
-| 下一步 | 复用B在新tmp/wt/perf-pre2-resident-reduce实施；根原GPU父一次、正常build-r37/combined-r37一次，正常提交后profile-r35及默认pass-r4。67WT已清，本批一WT施工。 |
+| 本批白名单 | 产品实现已合入；根build-r37/combined-r37与当前文档，正常结果提交后profile-r35/默认gpu-r4，不另加优化。 |
+| 下一步 | 实图核所有驻留项Capacity与稳定RequestedCapacity一致，并比较编辑/呈现FPS；正常提交后更新profile与pass时间。68WT已清，本批无施工WT。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 统计并行后能释放多少实际FPS/编辑呈现尾待正常实图，不以理论64倍保证整体加速；稳态Private增量继续排后。 |
-| 最近验证 | gpu-r3默认312包/314 Present，统计5.434ms、模拟0.519、排序0.009、主绘制0.097，packet6.074ms；末尾两包未取到。此前CPU/GPU/正常范围保持，不重复同点。 |
+| 最近验证 | B源7282e79的TestPRE2ResidentSimulationGPU根首次通过（父0.99s/包1.658s），仍4存活/9容量及真实完成；未重复未变CPU集合，实图尚待。 |
 
 ## 第三十八批GPU统计并行归约合同（2026-11-08）
 
@@ -28,6 +28,8 @@
 - 正常build-r37/combined-r37沿同一原图/场景/三类编辑/保存冷开/恢复与三机位，比较正式ef63e0b。正常结果提交后profile-r35仍24阶段/28替换四窗，并复用Passes工具gpu-r4默认10秒核统计区间与packet成本；无额外两机位Frame组或旧GPU时间重测。CPU/GPU时间仍不相加为帧时间，最终以正常Present FPS与编辑回执综合衡量。
 
 本批tmp额度1GiB，既有工具环境、固定FW/libs、版本0.17.52与产品/证据目录规则不变。根调研/源审/集中测试/合并/新WT清理，B只具体实施/gofmt/GLSL与静态编译自检；首错保留、修因后按受影响范围复验。原图/config、用户文件、旧拒绝清理目标/证据不动，不push/tag。
+
+实施/GPU检查点（2026-11-08）：B7282e79efb6e66c820962c3ec2aaa534e807223c→主线28a9b67d76207b19554c18e780b668b07c24accc，四白名单文件18增/9删。根核64-lane步长、每层shared barrier与lane0唯一输出，pipeline/dispatch均一组64，输出/模拟/排序/生命周期未改。原GPU父根首次通过0.99s（包1.658s）、exit0/stderr空，末回执scene902/token4/submission8、4存活/9容量，像素与取消/增容/续态断言通过；仅此小夹具，不冒完整目录统计。原件pre2-resident-reduce-gpu-r0.*与对应bin验证槽。CPU业务未变，不重复集合；PNG已由原父保存，本批不额外重复查看小夹具。根串行合入后标准Git移除该干净新WT，累计68，分支与证据保持。
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
