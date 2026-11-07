@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"reflect"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -175,6 +176,9 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 		t.Fatal("Remove保留可写Ribbon")
 	}
 	removedObjects := fx.objects
+	removedIDs := append([]render.ObjectID(nil), removedObjects.index.ids...)
+	removedSlots := maps.Clone(removedObjects.index.objects)
+	removedValues := append([]effectModel(nil), removedObjects.values...)
 	change, e = doc.Undo(editdoc.Meta{CommandID: "undo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {
 		t.Fatal(e)
@@ -183,8 +187,19 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	if len(fx.objects.values) != 2 {
 		t.Fatal("Undo未恢复新clone")
 	}
-	if _, ok := removedObjects.lookup(id); ok || fx.objects.index == removedObjects.index || fx.objects.get(id).key == old {
-		t.Fatal("Undo未重建索引和实例或改写删除后旧表")
+	var restored effectModel
+	restoredCount := 0
+	for restoredID, at := range fx.objects.index.objects {
+		if _, exists := removedObjects.index.objects[restoredID]; !exists {
+			restored = fx.objects.values[at]
+			restoredCount++
+		}
+	}
+	if restoredCount != 1 || restored.key.ModelInstanceID == 0 || restored.key == old {
+		t.Fatal("Undo未唯一恢复真实新实例", restoredCount, restored.key)
+	}
+	if fx.objects.index == removedObjects.index || !reflect.DeepEqual(removedObjects.index.ids, removedIDs) || !reflect.DeepEqual(removedObjects.index.objects, removedSlots) || !reflect.DeepEqual(removedObjects.values, removedValues) {
+		t.Fatal("Undo未重建索引或改写删除后旧表")
 	}
 	change, e = doc.Redo(editdoc.Meta{CommandID: "redo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {
