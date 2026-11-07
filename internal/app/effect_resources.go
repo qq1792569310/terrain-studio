@@ -145,8 +145,7 @@ func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) e
 		}); err != nil {
 			return err
 		}
-		for _, id := range orderedEffectObjects(d.objects) {
-			model := d.objects[id]
+		for _, model := range d.objects.values {
 			if d.assets[model.asset].PRE2 != nil {
 				if err = candidate.RetireInstance(model.key); err != nil {
 					return err

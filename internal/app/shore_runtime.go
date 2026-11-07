@@ -61,7 +61,7 @@ type effectDocument struct {
 	shore                     *sceneimport.PreparedShore
 	schedule                  *cliff.State
 	weather                   *weatherDocument
-	objects                   map[render.ObjectID]effectModel
+	objects                   effectObjectTable
 	attachments               map[attachmentKey]attachmentInstance
 	prem                      map[premKey]premEmitter
 	events                    *eventState
@@ -200,7 +200,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			commit()
 			return nil
 		}
-		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
+		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
 		d.eventGround = newEventGround(p)
 		ordinary := make(map[render.ObjectID]scalarObjectState)
@@ -290,8 +290,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if err = old.retireEventSpawns(candidate); err != nil {
 				return err
 			}
-			for _, id := range orderedEffectObjects(old.objects) {
-				m := old.objects[id]
+			for _, m := range old.objects.values {
 				if asset := old.assets[m.asset]; asset.PRE2 != nil {
 					if err = candidate.RetireInstance(m.key); err != nil {
 						return err
@@ -308,6 +307,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				}
 			}
 		}
+		objects := make(map[render.ObjectID]effectModel)
 		for _, object := range p.Scene.Objects {
 			if object.ShadowOnly {
 				continue
@@ -325,7 +325,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			}
 			m.ordinary, m.objectID = true, object.ID
 			m.appearance = object.Appearance
-			d.objects[object.ID] = m
+			objects[object.ID] = m
 			d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 		}
 		for _, index := range orderedShorePlans(plans) {
@@ -338,6 +338,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 			}
 		}
+		d.objects = freezeEffectObjects(objects, nil)
 		d.attachments, err = r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, d, d.objects, d.chunks, tx)
 		if err != nil {
 			return err
@@ -566,7 +567,8 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			return err
 		}
 		defer tx.Abort()
-		objects := cloneEffectObjects(d.objects)
+		objectValues := d.objects.authorValues()
+		objectIndex := d.objects.index
 		scalarObjects := d.scalarChanges(change)
 		added := map[render.ObjectID]render.Object{}
 		updated := map[render.ObjectID]render.Object{}
@@ -589,7 +591,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			}
 		}
 		for _, event := range events {
-			previous, exists := objects[event.ID]
+			previous, exists := objectValues[event.ID]
 			var object render.Object
 			if event.Kind == render.ObjectEventAdd {
 				object = added[event.ID]
@@ -603,7 +605,8 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 							return err
 						}
 					}
-					delete(objects, event.ID)
+					delete(objectValues, event.ID)
+					objectIndex = nil
 				}
 				if event.Kind == render.ObjectEventRemove {
 					continue
@@ -623,7 +626,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			if exists {
 				previous.world = war3ModelWorld(object.World)
 				previous.appearance = object.Appearance
-				objects[event.ID] = previous
+				objectValues[event.ID] = previous
 				continue
 			}
 			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
@@ -632,7 +635,8 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			}
 			m.ordinary, m.objectID = true, object.ID
 			m.appearance = object.Appearance
-			objects[event.ID] = m
+			objectValues[event.ID] = m
+			objectIndex = nil
 		}
 		chunks := map[uint32][]effectModel{}
 		trace := d.shoreMaintenance
@@ -675,6 +679,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		for index, models := range chunks {
 			proposed.chunks[index] = models
 		}
+		objects := freezeEffectObjects(objectValues, objectIndex)
 		proposed.objects = objects
 		attachments, err := r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, &proposed, objects, proposed.chunks, tx)
 		if err != nil {
@@ -689,7 +694,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		d.objects, d.scalarObjects = objects, scalarObjects
 		d.attachments = attachments
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
-		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))
+		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects.values))
 		for id, binding := range d.bindings {
 			bindings[id] = binding
 		}
@@ -698,7 +703,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			model := instance.model
 			d.bindings[model.key.ModelInstanceID] = effectBinding{model.asset, model.key.Generation, model.definition}
 		}
-		for _, model := range objects {
+		for _, model := range objects.values {
 			d.bindings[model.key.ModelInstanceID] = effectBinding{model.asset, model.key.Generation, model.definition}
 		}
 		for index, models := range chunks {
@@ -729,19 +734,6 @@ func appendShoreMaintenance(trace []ShoreMaintenanceEvent, truncated bool, event
 	return append(trace, event), truncated
 }
 
-func orderedEffectObjects(models map[render.ObjectID]effectModel) []render.ObjectID {
-	ids := make([]render.ObjectID, 0, len(models))
-	for id := range models {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if ids[i].Slot != ids[j].Slot {
-			return ids[i].Slot < ids[j].Slot
-		}
-		return ids[i].Generation < ids[j].Generation
-	})
-	return ids
-}
 func orderedShoreChunks(chunks map[uint32][]effectModel) []uint32 {
 	ids := make([]uint32, 0, len(chunks))
 	for id := range chunks {
@@ -757,13 +749,6 @@ func orderedShorePlans(chunks map[uint32][]plannedShore) []uint32 {
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
-}
-func cloneEffectObjects(source map[render.ObjectID]effectModel) map[render.ObjectID]effectModel {
-	out := make(map[render.ObjectID]effectModel, len(source))
-	for k, v := range source {
-		out[k] = v
-	}
-	return out
 }
 
 // P为自身的逆；普通Object输入和岸浪输出都恰好换轴一次。

@@ -169,7 +169,7 @@ func TestR38HostGameNodeRotationLifecycle(t *testing.T) {
 				r38HostCheckPRE2Rotation(t, emitter.NodeWorld)
 			}
 			if kind == "mixed" {
-				pub := doc.objects[object.ID].publication
+				pub := doc.objects.get(object.ID).publication
 				if pub == nil || pub.Info().VisualFrameMS != 500 {
 					t.Fatal("真实mixed旋转未复用共同pub")
 				}
@@ -195,7 +195,7 @@ func TestR38HostGameNodeRotationLifecycle(t *testing.T) {
 		doc, clock, _ := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		r37HostSeek(t, owner, tick, doc, clock, object, 500)
-		before := doc.objects[object.ID].publication
+		before := doc.objects.get(object.ID).publication
 		beforeWorld, err := before.NodeWorld(0)
 		if err != nil {
 			t.Fatal(err)
@@ -238,7 +238,7 @@ func TestR38HostGameNodeRotationLifecycle(t *testing.T) {
 		if !reflect.DeepEqual(authors, document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})) {
 			t.Fatal("旋转运行值进入了作者Undo正文")
 		}
-		accepted := doc.objects[object.ID].publication
+		accepted := doc.objects.get(object.ID).publication
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, formal)
 		if err != nil {
 			t.Fatal(err)
@@ -248,7 +248,7 @@ func TestR38HostGameNodeRotationLifecycle(t *testing.T) {
 			t.Fatal("新q的fresh同源暖恢复失败", err)
 		}
 		reframed := r36HostStep(t, owner, tick, doc, clock, 0)
-		after := doc.objects[object.ID].publication
+		after := doc.objects.get(object.ID).publication
 		if reframed.SampleSerial <= undone.SampleSerial || after.Info().LastPoseStamp != accepted.Info().LastPoseStamp || after.Info().VisualKey != accepted.Info().VisualKey {
 			t.Fatal("暖恢复重新计算了已接纳旋转")
 		}
@@ -272,7 +272,7 @@ func TestR38HostGameNodeRotationLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		coldInput := r37HostSeek(t, owner, tick, coldDoc, r33AppClock(t, coldPrepared), coldPrepared.Scene.Objects[0], 500)
-		if coldDoc.docID == doc.docID || coldDoc.objects[coldPrepared.Scene.Objects[0].ID].publication == accepted {
+		if coldDoc.docID == doc.docID || coldDoc.objects.get(coldPrepared.Scene.Objects[0].ID).publication == accepted {
 			t.Fatal("冷装配搬运了旧实例pub")
 		}
 		r38HostCheckRotation(t, r36HostSample(t, coldDoc, coldInput, coldPrepared.Scene.Objects[0]).Groups[0])

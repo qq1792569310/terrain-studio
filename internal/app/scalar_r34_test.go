@@ -181,7 +181,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		doc, clock, input, _ := r33Install(t, owner, p)
 		object := p.Scene.Objects[0]
 		value := doc.scalarObjects.get(object.ID)
-		if len(doc.objects) != 0 || len(doc.scalarObjects.states) != 1 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != random || !value.plainF {
+		if len(doc.objects.values) != 0 || len(doc.scalarObjects.states) != 1 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != random || !value.plainF {
 			t.Fatal("纯GEOS注册了FX身份／随机或没有唯一carry")
 		}
 		r34CheckScalar(t, value.result, 0x3f000000, 127, false)
@@ -243,7 +243,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		doc, clock, _, _ := r33Install(t, owner, p)
 		id := p.Scene.Objects[0].ID
 		before := doc.scalarObjects.get(id)
-		model := doc.objects[id]
+		model := doc.objects.get(id)
 		if model.publication == nil || !before.result.Info().HasPublication || before.result.Info().PoseKey == ([32]byte{}) || len(doc.scalarObjects.states) != 1 || model.scalarState != nil {
 			t.Fatal("混合模型出现第二套carry或缺实际publication")
 		}
@@ -251,7 +251,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		input, _ := r34Publish(t, owner, doc, clock)
 		after := doc.scalarObjects.get(id)
 		r34CheckScalar(t, after.result, 0x3f000000, 127, true)
-		pub := doc.objects[id].publication
+		pub := doc.objects.get(id).publication
 		if after.result.Info().Time != pub.ClassicInput(255).Time || after.result.Info().BodyKey != before.result.Info().BodyKey || after.result.Info().PoseKey == before.result.Info().PoseKey || pub.Info().SampleSerial != input.SampleSerial {
 			t.Fatal("mixed数学／pose／attempt分层错误")
 		}
@@ -386,10 +386,10 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		clock.lastSerial += 7
 		retry, _ := r34Publish(t, owner, doc, clock)
 		observed, _, err := clock.scalarPublished.lookup(id)
-		if err != nil || retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects.get(id) != before || old.SampleSerial != 1 || doc.objects[id].publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || observed.LogicalPoseSerial != before.poseSerial {
+		if err != nil || retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects.get(id) != before || old.SampleSerial != 1 || doc.objects.get(id).publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || observed.LogicalPoseSerial != before.poseSerial {
 			t.Fatal("新Scene attempt没有保原逻辑pose／正文")
 		}
-		pubInput := doc.objects[id].publication.ClassicInput(255)
+		pubInput := doc.objects.get(id).publication.ClassicInput(255)
 		pubInput.Scalar = before.result
 		if _, err = doc.assets[before.asset].Definition.NewSampler().Sample(pubInput); err != nil {
 			t.Fatal("fresh完整键不能消费旧不可变结果", err)

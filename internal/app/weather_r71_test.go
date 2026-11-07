@@ -255,7 +255,7 @@ func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 	t.Run("host_nil_zero_owner_time_without_models", func(t *testing.T) {
 		f := r71AppOpen(t)
 		old := r71AppLive(t, f)
-		if len(f.p.Scene.Models) != 0 || len(f.fx.objects) != 0 {
+		if len(f.p.Scene.Models) != 0 || len(f.fx.objects.values) != 0 {
 			t.Fatal("空模型宿主前置不符")
 		}
 		f.call(t, &WeatherControl{Host: &WeatherHostControl{ManagerGate: true, PresentedGridIDs: []uint32{0}, EmissionQuality: 1, UseOwnerStep: true}})

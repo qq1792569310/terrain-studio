@@ -124,7 +124,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 	target := prepared.Placements[editdoc.Handle{Slot: 0, Generation: 1}]
 	objectID := render.ObjectID{Slot: target.Handle.Slot, Generation: target.Handle.Generation}
 	otherID := render.ObjectID{Slot: 1, Generation: 1}
-	oldModel, oldOther, oldAnchor := fx.objects[objectID], fx.objects[otherID], clock.objects[objectID]
+	oldModel, oldOther, oldAnchor := fx.objects.get(objectID), fx.objects.get(otherID), clock.objects[objectID]
 	timeline, simulation := clock.timelineUS, clock.revision
 	variation, flags := int32(0), byte(5)
 	command := Command{ID: "r92-flags", Action: "edit", DocID: doc.State().DocID, ExpectedRevision: doc.State().Revision, Edit: editdoc.Edit{Update: []editdoc.PlacementTransform{{Handle: target.Handle, Position: target.Position, Angle: target.Angle, Scale: target.Scale, Variation: &variation, Flags: &flags}}}}
@@ -143,7 +143,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 		t.Fatal(err)
 	}
 	delta = apply(change)
-	if len(change.Updated) != 1 || change.Updated[0].After.Flags != 0xa5 || len(delta.Updated) != 1 || delta.Updated[0].ChangeMask&render.ObjectChangeDefinition == 0 || delta.Updated[0].Before.Asset != delta.Updated[0].After.Asset || fx.objects[objectID].key != oldModel.key || fx.objects[objectID].ribbon != oldModel.ribbon || clock.objects[objectID] != oldAnchor || fx.objects[otherID].key != oldOther.key || clock.timelineUS != timeline || clock.revision != simulation {
+	if len(change.Updated) != 1 || change.Updated[0].After.Flags != 0xa5 || len(delta.Updated) != 1 || delta.Updated[0].ChangeMask&render.ObjectChangeDefinition == 0 || delta.Updated[0].Before.Asset != delta.Updated[0].After.Asset || fx.objects.get(objectID).key != oldModel.key || fx.objects.get(objectID).ribbon != oldModel.ribbon || clock.objects[objectID] != oldAnchor || fx.objects.get(otherID).key != oldOther.key || clock.timelineUS != timeline || clock.revision != simulation {
 		t.Fatal("同资产Flags更新重建实例或重置播放", change, delta)
 	}
 	target = prepared.Placements[target.Handle]
@@ -154,7 +154,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 	}
 	delta = apply(change)
 	anchor := clock.objects[objectID]
-	if len(delta.Updated) != 1 || len(delta.Upsert)+len(delta.Remove) != 0 || len(delta.ObjectEvents) != 1 || delta.ObjectEvents[0].Kind != render.ObjectEventUpdate || delta.Updated[0].After.Asset != profile1.Asset || delta.Updated[0].After.ModelSourceKey != profile1.ModelSourceKey || fx.objects[objectID].key == oldModel.key || anchor.asset != (playbackAsset{profile1.Asset, profile1.ModelSourceKey}) || anchor.timeline != 350 || anchor.frame != 0 || anchor.sequence != 0 || fx.objects[otherID].key != oldOther.key || clock.timelineUS != timeline || clock.revision != simulation {
+	if len(delta.Updated) != 1 || len(delta.Upsert)+len(delta.Remove) != 0 || len(delta.ObjectEvents) != 1 || delta.ObjectEvents[0].Kind != render.ObjectEventUpdate || delta.Updated[0].After.Asset != profile1.Asset || delta.Updated[0].After.ModelSourceKey != profile1.ModelSourceKey || fx.objects.get(objectID).key == oldModel.key || anchor.asset != (playbackAsset{profile1.Asset, profile1.ModelSourceKey}) || anchor.timeline != 350 || anchor.frame != 0 || anchor.sequence != 0 || fx.objects.get(otherID).key != oldOther.key || clock.timelineUS != timeline || clock.revision != simulation {
 		t.Fatal("真实变体未沿现换源路径或影响其它实例", delta, anchor)
 	}
 	change, err = doc.Undo(editdoc.Meta{CommandID: "r92-undo-variation", ExpectedRevision: doc.State().Revision})
@@ -162,7 +162,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 		t.Fatal(err)
 	}
 	delta = apply(change)
-	if len(delta.Updated) != 1 || delta.Updated[0].After.Asset != profile0.Asset || fx.objects[otherID].key != oldOther.key {
+	if len(delta.Updated) != 1 || delta.Updated[0].After.Asset != profile0.Asset || fx.objects.get(otherID).key != oldOther.key {
 		t.Fatal("变体Undo未沿同一局部桥接", delta)
 	}
 }

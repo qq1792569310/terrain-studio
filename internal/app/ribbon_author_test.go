@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"reflect"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/render"
@@ -120,8 +121,14 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	// 第十一批按effect_objects.go观察作者目录；保存旧表以核增删与值更新的冻结所有权。
+	originalObjects := fx.objects
+	originalValues := append([]effectModel(nil), originalObjects.values...)
 	apply(change)
-	if len(fx.objects) != 2 {
+	if fx.objects.index == originalObjects.index || !reflect.DeepEqual(originalObjects.values, originalValues) {
+		t.Fatal("Add未重建身份索引或覆盖旧表")
+	}
+	if len(fx.objects.values) != 2 {
 		t.Fatal("普通Add未建完整模型实例")
 	}
 	calls := ticks.calls
@@ -139,31 +146,45 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 		}
 	}
 	id := render.ObjectID{Slot: added.Handle.Slot, Generation: added.Handle.Generation}
-	old := fx.objects[id].key
+	addedObjects := fx.objects
+	addedModel := addedObjects.get(id)
+	old := addedModel.key
 	transform := editdoc.PlacementTransform{Handle: added.Handle, Position: [3]float32{256, 128, 16}, Angle: 0.75, Scale: [3]float32{1.5, 0.75, 2}, SetAngle: true}
 	change, e = doc.Apply(editdoc.Meta{CommandID: "move", ExpectedRevision: doc.State().Revision}, editdoc.Edit{Update: []editdoc.PlacementTransform{transform}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	apply(change)
-	if fx.objects[id].key != old {
+	if fx.objects.index != addedObjects.index || &fx.objects.values[0] == &addedObjects.values[0] || !reflect.DeepEqual(addedObjects.get(id), addedModel) || fx.objects.get(id).world == addedModel.world {
+		t.Fatal("Transform未复用索引、隔离值列或改写旧变换")
+	}
+	if fx.objects.get(id).key != old {
 		t.Fatal("Transform错误销毁同代环")
 	}
+	movedObjects := fx.objects
+	movedModel := movedObjects.get(id)
 	change, e = doc.Apply(editdoc.Meta{CommandID: "remove", ExpectedRevision: doc.State().Revision}, editdoc.Edit{Remove: []editdoc.Handle{added.Handle}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	apply(change)
-	if len(fx.objects) != 1 {
+	if _, ok := fx.objects.lookup(id); ok || fx.objects.index == movedObjects.index || !reflect.DeepEqual(movedObjects.get(id), movedModel) {
+		t.Fatal("Remove未更新身份索引或覆盖旧表")
+	}
+	if len(fx.objects.values) != 1 {
 		t.Fatal("Remove保留可写Ribbon")
 	}
+	removedObjects := fx.objects
 	change, e = doc.Undo(editdoc.Meta{CommandID: "undo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {
 		t.Fatal(e)
 	}
 	apply(change)
-	if len(fx.objects) != 2 {
+	if len(fx.objects.values) != 2 {
 		t.Fatal("Undo未恢复新clone")
+	}
+	if _, ok := removedObjects.lookup(id); ok || fx.objects.index == removedObjects.index || fx.objects.get(id).key == old {
+		t.Fatal("Undo未重建索引和实例或改写删除后旧表")
 	}
 	change, e = doc.Redo(editdoc.Meta{CommandID: "redo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {

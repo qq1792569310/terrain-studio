@@ -105,7 +105,7 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 			}
 		})
 		// 源于installEffects的原五类FX根门：只有节点提供者，不应为本轮伪加FX根/绑定或粒子。
-		if len(doc.objects) != 0 || len(doc.bindings) != 0 || len(doc.scalarObjects.states) != 2 {
+		if len(doc.objects.values) != 0 || len(doc.bindings) != 0 || len(doc.scalarObjects.states) != 2 {
 			t.Fatal("纯provider没有沿原普通节点目录")
 		}
 		clock, view := r13EffectClock(t, p), r13EffectView(t)

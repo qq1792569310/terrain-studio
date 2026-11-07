@@ -363,7 +363,7 @@ func TestR33GameShoreStandSelectionAndRecovery(t *testing.T) {
 		doc, clock, _, status := r33Install(t, owner, p)
 		object := p.Scene.Objects[0]
 		anchor, ok := clock.objects[object.ID]
-		if !ok || anchor.sequence != 0 || len(doc.objects) != 0 || status.ShoreInstances != 0 || r8AppPeek(t, owner.random) != before {
+		if !ok || anchor.sequence != 0 || len(doc.objects.values) != 0 || status.ShoreInstances != 0 || r8AppPeek(t, owner.random) != before {
 			t.Fatal("普通默认出生额外weighted选择或抽数")
 		}
 	})

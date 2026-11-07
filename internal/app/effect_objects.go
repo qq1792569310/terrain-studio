@@ -1,0 +1,69 @@
+package app
+
+import (
+	"sort"
+
+	"terrainstudiokaijuv3/internal/render"
+)
+
+// 身份布局只在冷构造或作者目录实际增删时重建，不持有模型状态。
+type effectObjectIndex struct {
+	objects map[render.ObjectID]int
+	ids     []render.ObjectID
+}
+
+// 每次候选独占值列，冻结索引可与旧候选共享；旧值列不回收复写。
+type effectObjectTable struct {
+	index  *effectObjectIndex
+	values []effectModel
+}
+
+func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectObjectIndex) effectObjectTable {
+	if index == nil {
+		index = &effectObjectIndex{objects: make(map[render.ObjectID]int, len(values)), ids: make([]render.ObjectID, 0, len(values))}
+		for id := range values {
+			index.ids = append(index.ids, id)
+		}
+		sort.Slice(index.ids, func(i, j int) bool {
+			if index.ids[i].Slot != index.ids[j].Slot {
+				return index.ids[i].Slot < index.ids[j].Slot
+			}
+			return index.ids[i].Generation < index.ids[j].Generation
+		})
+		for at, id := range index.ids {
+			index.objects[id] = at
+		}
+	}
+	table := effectObjectTable{index: index, values: make([]effectModel, len(values))}
+	for at, id := range index.ids {
+		table.values[at] = values[id]
+	}
+	return table
+}
+
+func (t effectObjectTable) clone() effectObjectTable {
+	return effectObjectTable{index: t.index, values: append([]effectModel(nil), t.values...)}
+}
+
+// 作者事务沿原事件顺序修改临时目录，全部成功后才封成新的连续值列。
+func (t effectObjectTable) authorValues() map[render.ObjectID]effectModel {
+	values := make(map[render.ObjectID]effectModel, len(t.values))
+	for at, value := range t.values {
+		values[t.index.ids[at]] = value
+	}
+	return values
+}
+
+func (t effectObjectTable) lookup(id render.ObjectID) (effectModel, bool) {
+	if t.index != nil {
+		if at, ok := t.index.objects[id]; ok {
+			return t.values[at], true
+		}
+	}
+	return effectModel{}, false
+}
+
+func (t effectObjectTable) get(id render.ObjectID) effectModel {
+	value, _ := t.lookup(id)
+	return value
+}

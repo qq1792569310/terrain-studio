@@ -196,9 +196,16 @@ func TestR16ControllerRibbonPostorderTickAndMixedPublication(t *testing.T) {
 			}
 			clock := r13EffectClock(t, p)
 			first, _ := r16AppFrame(t, r, d, clock, time.Unix(100, 0))
+			// 第十一批私有effectObjectTable共享身份，混合publication仍留在各自冻结值列。
+			firstObjects := d.objects
+			firstPublication := firstObjects.values[0].publication
+			firstInfo := firstPublication.Info()
 			second, status := r16AppFrame(t, r, d, clock, time.Unix(100, 250000000))
 			if first.Ribbon == nil || second.Ribbon.ModelCount() != 1 || !status.Ribbon.Present || ticks.calls != 9 {
 				t.Fatal("发布缺目录或重复时钟", ticks.calls, status)
+			}
+			if d.objects.index != firstObjects.index || &d.objects.values[0] == &firstObjects.values[0] || firstObjects.values[0].publication != firstPublication || firstPublication.Info() != firstInfo || d.objects.values[0].publication == firstPublication {
+				t.Fatal("混合发布未共享索引、隔离值列或改写旧publication")
 			}
 			a, _ := second.Ribbon.Emitter(0)
 			b, _ := second.Ribbon.Emitter(1)

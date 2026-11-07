@@ -144,7 +144,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		plan.system = candidate
-		objects := cloneEffectObjects(d.objects)
+		objects := d.objects.clone()
 		chunks := make(map[uint32][]effectModel, len(d.chunks))
 		frozenClock := *clock
 		frozenClock.water = nil
@@ -248,10 +248,10 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			}
 			chunks[index] = models
 		}
-		ids := make(map[render.ObjectID]uint64, len(objects))
-		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects)+len(derived))
-		for _, id := range orderedEffectObjects(objects) {
-			model := objects[id]
+		ids := make(map[render.ObjectID]uint64, len(objects.values))
+		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects.values)+len(derived))
+		for at, model := range objects.values {
+			id := objects.index.ids[at]
 			if model.ribbon != nil {
 				if e = plan.publish(&model, view.NativeCamera, true); e != nil {
 					return e
@@ -284,7 +284,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					model.ribbonGlobalRevision = clock.ribbonGlobalRevision
 				}
 			}
-			objects[id] = model
+			objects.values[at] = model
 			if model.definition != nil {
 				ids[id] = model.key.ModelInstanceID
 				if culled == nil || !culled.Contains(id) {
@@ -354,7 +354,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		bindings := make(frozenEffectBindings, len(d.bindings))
 		currentModels := map[uint64]bool{}
-		for _, model := range objects {
+		for _, model := range objects.values {
 			currentModels[model.key.ModelInstanceID] = true
 		}
 		for _, models := range chunks {
@@ -421,7 +421,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 
 				}
 			}
-			for _, m := range objects {
+			for _, m := range objects.values {
 				add(m)
 			}
 			for _, models := range chunks {
@@ -463,7 +463,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights
 		input.GroundSplats = eventFrame.splats
-		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), Ribbon: ribbonStatus}
+		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects.values)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), Ribbon: ribbonStatus}
 		attachmentSnapshot(&status, attachments, attachmentSamples)
 		premSnapshot(&status, premFrame.emitters, premFrame.drawn)
 		eventSnapshot(&status, eventFrame)

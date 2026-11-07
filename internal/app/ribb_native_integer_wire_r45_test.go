@@ -200,7 +200,7 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 				t.Fatal("R45真实混合实例未安装", id, err)
 			}
 			object := p.Scene.Objects[0]
-			ordinary, ok := fx.objects[object.ID]
+			ordinary, ok := fx.objects.lookup(object.ID)
 			if !ok {
 				t.Fatal("普通作者未构造真实混合实例", id)
 			}
@@ -234,14 +234,14 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 			}
 			input := r41HostStep(t, owner, tick, fx, clock, 0)
 			r44HostRibbon(t, input, ordinary.key.ModelInstanceID)
-			published := fx.objects[object.ID].publication
+			published := fx.objects.get(object.ID).publication
 			if input.PRE2 == nil || input.Ribbon == nil || published == nil || published.Info().VisualFrameMS != 1 {
 				t.Fatal("混合PRE2／Ribbon未到真实发布", id)
 			}
 			r41HostEmitter(t, input, ordinary.key.ModelInstanceID)
 			r41HostStep(t, owner, tick, fx, clock, 250)
 			input = r41HostStep(t, owner, tick, fx, clock, 500)
-			ordinary = fx.objects[object.ID]
+			ordinary = fx.objects.get(object.ID)
 			foundShore := false
 			for _, models := range fx.chunks {
 				for _, model := range models {
@@ -348,38 +348,38 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 			t.Fatal("Redo未还原作者")
 		}
 		accepted := r41HostStep(t, owner, tick, fx, clock, 0)
-		model := fx.objects[object.ID]
+		model := fx.objects.get(object.ID)
 		r44HostRibbon(t, accepted, model.key.ModelInstanceID)
 		beforeSystem, beforePose, beforeRandom := owner.system, owner.poseSerial, r8AppPeek(t, owner.random)
 		beforePublication, beforeRibbon, beforeState := model.publication, model.ribbon, document.State()
 		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, _, rejected := owner.publishEffects(canceled, fx, clock, r13EffectView(t), time.Unix(400, 0))
-		if !errors.Is(rejected, context.Canceled) || owner.system != beforeSystem || owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects[object.ID].publication != beforePublication || fx.objects[object.ID].ribbon != beforeRibbon || document.State() != beforeState {
+		if !errors.Is(rejected, context.Canceled) || owner.system != beforeSystem || owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects.get(object.ID).publication != beforePublication || fx.objects.get(object.ID).ribbon != beforeRibbon || document.State() != beforeState {
 			t.Fatal("预算Abort改变作者、候选或CRT", rejected)
 		}
 		if err = owner.modelFrameResult(context.Background(), fx, accepted, render.ErrConflict); err != nil {
 			t.Fatal(err)
 		}
 		retry := r36HostStep(t, owner, tick, fx, clock, 0)
-		if owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || retry.Ribbon.Info().ClockDigest != accepted.Ribbon.Info().ClockDigest || fx.objects[object.ID].publication.Info().VisualKey != beforePublication.Info().VisualKey {
+		if owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || retry.Ribbon.Info().ClockDigest != accepted.Ribbon.Info().ClockDigest || fx.objects.get(object.ID).publication.Info().VisualKey != beforePublication.Info().VisualKey {
 			t.Fatal("pending重封重新推进RIBB或CRT")
 		}
 		if err = owner.modelFrameResult(context.Background(), fx, retry, nil); err != nil {
 			t.Fatal(err)
 		}
-		kept := fx.objects[object.ID].publication
+		kept := fx.objects.get(object.ID).publication
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, p)
 		if err != nil {
 			t.Fatal("真实同Doc资源恢复", err)
 		}
 		warm, err := owner.installEffects(context.Background(), fresh, fx, nil)
-		if err != nil || warm != fx || fx.objects[object.ID].publication != kept || !fx.reframe || r8AppPeek(t, owner.random) != beforeRandom {
+		if err != nil || warm != fx || fx.objects.get(object.ID).publication != kept || !fx.reframe || r8AppPeek(t, owner.random) != beforeRandom {
 			t.Fatal("同Doc暖恢复丢publication或重抽", err)
 		}
 		warmInput := r36HostStep(t, owner, tick, fx, clock, 0)
 		r44HostRibbon(t, warmInput, model.key.ModelInstanceID)
-		if owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects[object.ID].publication.Info().VisualKey != kept.Info().VisualKey {
+		if owner.poseSerial != beforePose || r8AppPeek(t, owner.random) != beforeRandom || fx.objects.get(object.ID).publication.Info().VisualKey != kept.Info().VisualKey {
 			t.Fatal("暖重封改变旧pose或CRT")
 		}
 	})
@@ -387,7 +387,7 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 		owner, tick, p, document, fx, clock := r45HostSetup(t, "mixed_geos_mode3")
 		old := r41HostStep(t, owner, tick, fx, clock, 0)
 		object := p.Scene.Objects[0]
-		oldModel := fx.objects[object.ID]
+		oldModel := fx.objects.get(object.ID)
 		r44HostRibbon(t, old, oldModel.key.ModelInstanceID)
 		oldAsset := fx.assets[oldModel.asset]
 		state := document.State()
@@ -400,7 +400,7 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 		}
 		coldClock := r33AppClock(t, cold)
 		coldInput := r41HostStep(t, coldOwner, coldTick, coldFX, coldClock, 0)
-		coldModel := coldFX.objects[cold.Scene.Objects[0].ID]
+		coldModel := coldFX.objects.get(cold.Scene.Objects[0].ID)
 		coldAsset := coldFX.assets[coldModel.asset]
 		r44HostRibbon(t, coldInput, coldModel.key.ModelInstanceID)
 		if coldFX.docID == fx.docID || coldOwner.system == owner.system || coldModel.publication == oldModel.publication || coldAsset.RuntimeSourceKey != oldAsset.RuntimeSourceKey || coldAsset.PRE2.Info().Key != oldAsset.PRE2.Info().Key || coldAsset.Ribbon.Info().Key != oldAsset.Ribbon.Info().Key || document.State() != state {

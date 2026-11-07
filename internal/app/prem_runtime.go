@@ -143,7 +143,7 @@ func (d *effectDocument) hasPREM() bool {
 
 // 只在旧普通／岸浪／附件发布之后追加；父本事件真实姿态逐槽采样，不改既有发布或RNG次序。
 // 失败时自行Abort随机事务；成功返回的候选由调用者在唯一接纳点commit或abort。
-func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, effects *eventFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (frame *premFrame, err error) {
+func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, objects effectObjectTable, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, effects *eventFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (frame *premFrame, err error) {
 	frame = &premFrame{derived: effects.derived, nextModel: r.nextModel, random: r.random, frameMS: int32(absolute), timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, poseSerial: stamp.PosePublishSerial, effects: effects}
 	effects.prem = frame
 	if !d.hasPREM() {
@@ -162,8 +162,8 @@ func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, ob
 	for _, m := range frame.derived {
 		drawnRoots[m.ModelInstanceID] = true
 	}
-	for _, id := range orderedEffectObjects(objects) {
-		m := objects[id]
+	for at, m := range objects.values {
+		id := objects.index.ids[at]
 		if err = frame.visit(d, true, id, m, m.appearance.Opacity != 0, m.appearance); err != nil {
 			return frame, err
 		}

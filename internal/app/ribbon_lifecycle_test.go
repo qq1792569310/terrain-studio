@@ -21,13 +21,13 @@ func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
 	now := time.Unix(100, 0)
 	first, _ := r16AppFrame(t, r, d, clock, now)
 	id := p.Scene.Objects[0].ID
-	before := d.objects[id].publication.Info()
+	before := d.objects.get(id).publication.Info()
 	clock.paused = true
 	clock.suspended = true
 	d.poseSuspended = true
 	calls := ticks.calls
 	paused, _ := r16AppFrame(t, r, d, clock, now.Add(time.Second))
-	after := d.objects[id].publication.Info()
+	after := d.objects.get(id).publication.Info()
 	if ticks.calls != calls+4 || after.FrameMS != before.FrameMS || !after.Paused || paused.Ribbon.Info().ClockDigest == first.Ribbon.Info().ClockDigest {
 		t.Fatal("暂停冻结了ring或未控制原动画")
 	}
@@ -51,7 +51,7 @@ func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
 		t.Fatal(e)
 	}
 	// 0-pose只换共同头，controller可seek，视觉正文、时钟和环不变。
-	m := d.objects[id]
+	m := d.objects.get(id)
 	stamp := m.publication.Info().RibbonFrameStamp
 	stamp.SampleSerial++
 	q, e := m.ribbon.QuoteUpdate(0)
@@ -84,7 +84,7 @@ func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
 	clock.suspended = false
 	ticks.values = append(make([]uint32, ticks.calls), 6000, 6001, 6002, 6003)
 	r16AppFrame(t, r, d, clock, now.Add(6*time.Second))
-	if d.objects[id].publication.Info().Paused {
+	if d.objects.get(id).publication.Info().Paused {
 		t.Fatal("legacy suspended泄漏为native pause")
 	}
 }
@@ -106,20 +106,20 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(r.prototypes) != 1 || d.objects[p.Scene.Objects[0].ID].key.ModelInstanceID == d2.objects[p.Scene.Objects[0].ID].key.ModelInstanceID {
+	if len(r.prototypes) != 1 || d.objects.get(p.Scene.Objects[0].ID).key.ModelInstanceID == d2.objects.get(p.Scene.Objects[0].ID).key.ModelInstanceID {
 		t.Fatal("同源跨Doc原型/实例生命周期错")
 	}
 	calls := ticks.calls
-	state := d.objects[p.Scene.Objects[0].ID].ribbon
+	state := d.objects.get(p.Scene.Objects[0].ID).ribbon
 	warm, e := r.installEffects(ctx, p, d, nil)
-	if e != nil || warm != d || warm.objects[p.Scene.Objects[0].ID].ribbon != state || ticks.calls != calls || warm.lastBundle.input.Ribbon != input.Ribbon {
+	if e != nil || warm != d || warm.objects.get(p.Scene.Objects[0].ID).ribbon != state || ticks.calls != calls || warm.lastBundle.input.Ribbon != input.Ribbon {
 		t.Fatal("暖恢复重建环/偷取时", e)
 	}
 	bad := *p
 	bad.Scene = p.Scene
 	bad.Scene.Models = append([]render.ModelAsset(nil), p.Scene.Models...)
 	bad.Scene.Models[0].Key[0] ^= 1
-	if _, e = r.installEffects(ctx, &bad, d, nil); e == nil || d.objects[p.Scene.Objects[0].ID].ribbon != state {
+	if _, e = r.installEffects(ctx, &bad, d, nil); e == nil || d.objects.get(p.Scene.Objects[0].ID).ribbon != state {
 		t.Fatal("错误恢复目录改变已接纳根")
 	}
 	if e = r.retireEffects(ctx, d); e != nil || len(r.prototypes) != 1 {

@@ -44,12 +44,12 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		}
 		clock := r33AppClock(t, p)
 		object := p.Scene.Objects[0]
-		cold := doc.objects[object.ID]
+		cold := doc.objects.get(object.ID)
 		if cold.pre2VisibilityF || cold.ribbonAnchored || !cold.first || doc.hasPreparedModels() {
 			t.Fatal("R63冷实例提前置F／锚或制造Game prepared状态")
 		}
 		first := r36HostStep(t, owner, tick, doc, clock, 0)
-		current := doc.objects[object.ID]
+		current := doc.objects.get(object.ID)
 		if first.PRE2 == nil || !current.pre2VisibilityF || !current.ribbonAnchored || current.ribbonAnchor != clock.objects[object.ID] || current.ribbonGlobalRevision != clock.ribbonGlobalRevision || current.first {
 			t.Fatal("R63 Legacy0首次成功没有接纳共享preF和真实锚")
 		}
@@ -61,7 +61,7 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		}
 		oldAnchor := current.ribbonAnchor
 		sought := r37HostSeek(t, owner, tick, doc, clock, object, 1000)
-		current = doc.objects[object.ID]
+		current = doc.objects.get(object.ID)
 		if !current.pre2VisibilityF || current.ribbonAnchor == oldAnchor || current.ribbonAnchor != clock.objects[object.ID] || sought.PosePublishSerial <= first.PosePublishSerial {
 			t.Fatal("R63真实seek后没有重新接纳普通Legacy0控制锚和F")
 		}
@@ -71,12 +71,12 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 			t.Fatal("R63真实global控制未改变控制代")
 		}
 		changed := r36HostStep(t, owner, tick, doc, clock, 0)
-		current = doc.objects[object.ID]
+		current = doc.objects.get(object.ID)
 		if !current.pre2VisibilityF || current.ribbonGlobalRevision != clock.ribbonGlobalRevision || current.ribbonAnchor != clock.objects[object.ID] || changed.GlobalElapsedMS != global || changed.PosePublishSerial <= sought.PosePublishSerial {
 			t.Fatal("R63 Legacy0的global控制代未在成功pose接纳")
 		}
 		continued := r36HostStep(t, owner, tick, doc, clock, 0)
-		if next := doc.objects[object.ID]; !next.pre2VisibilityF || next.ribbonAnchor != current.ribbonAnchor || next.ribbonGlobalRevision != current.ribbonGlobalRevision || continued.PosePublishSerial <= changed.PosePublishSerial || first.PRE2.Info() != info {
+		if next := doc.objects.get(object.ID); !next.pre2VisibilityF || next.ribbonAnchor != current.ribbonAnchor || next.ribbonGlobalRevision != current.ribbonGlobalRevision || continued.PosePublishSerial <= changed.PosePublishSerial || first.PRE2.Info() != info {
 			t.Fatal("R63同锚续F或旧冻结输入发生改变")
 		}
 	})
@@ -87,7 +87,7 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		doc, clock, _ := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		accepted := r37HostSeek(t, owner, tick, doc, clock, object, 1000)
-		before, bundle, system := doc.objects[object.ID], doc.lastBundle, owner.system
+		before, bundle, system := doc.objects.get(object.ID), doc.lastBundle, owner.system
 		pose, random := owner.poseSerial, r8AppPeek(t, owner.random)
 		info := accepted.PRE2.Info()
 		emitter, err := accepted.PRE2.Emitter(0)
@@ -97,21 +97,21 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, _, err = owner.publishEffects(canceled, doc, clock, r13EffectView(t), time.Unix(400, 0))
-		if !errors.Is(err, context.Canceled) || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || doc.lastBundle != bundle || !reflect.DeepEqual(doc.objects[object.ID], before) {
+		if !errors.Is(err, context.Canceled) || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || doc.lastBundle != bundle || !reflect.DeepEqual(doc.objects.get(object.ID), before) {
 			t.Fatal("R63预算失败改变已接纳根／F／锚／随机", err)
 		}
 		if err = owner.modelFrameResult(ctx, doc, accepted, render.ErrConflict); err != nil {
 			t.Fatal(err)
 		}
 		retry := r36HostStep(t, owner, tick, doc, clock, 0)
-		if retry.PRE2 != accepted.PRE2 || retry.SampleSerial != accepted.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || doc.lastBundle != bundle || !bundle.pending || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || !reflect.DeepEqual(doc.objects[object.ID], before) {
+		if retry.PRE2 != accepted.PRE2 || retry.SampleSerial != accepted.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || doc.lastBundle != bundle || !bundle.pending || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || !reflect.DeepEqual(doc.objects.get(object.ID), before) {
 			t.Fatal("R63纯Legacy0已接纳快返推进了pose／F／hint或随机")
 		}
 		if err = owner.modelFrameResult(ctx, doc, retry, nil); err != nil {
 			t.Fatal(err)
 		}
 		warm, err := owner.installEffects(ctx, p, doc, nil)
-		if err != nil || warm != doc || doc.reframe || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || !reflect.DeepEqual(doc.objects[object.ID], before) {
+		if err != nil || warm != doc || doc.reframe || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || !reflect.DeepEqual(doc.objects.get(object.ID), before) {
 			t.Fatal("R63同Doc暖重绑重建实例／重采样或误入prepared重封", err)
 		}
 		coldPrepared := r63HostGravityPrepared(t, "r63-gravity-cold")
@@ -119,12 +119,12 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		coldModel := cold.objects[object.ID]
+		coldModel := cold.objects.get(object.ID)
 		if coldModel.key == before.key || coldModel.key.DocID != coldPrepared.Scene.DocID || coldModel.pre2VisibilityF || coldModel.ribbonAnchored || !coldModel.first {
 			t.Fatal("R63新Doc没有经真实Clone得到冷实例／冷F")
 		}
 		coldInput := r36HostStep(t, owner, tick, cold, r33AppClock(t, coldPrepared), 0)
-		if coldInput.DocID != coldPrepared.Scene.DocID || !cold.objects[object.ID].pre2VisibilityF || !reflect.DeepEqual(doc.objects[object.ID], before) || accepted.PRE2.Info() != info {
+		if coldInput.DocID != coldPrepared.Scene.DocID || !cold.objects.get(object.ID).pre2VisibilityF || !reflect.DeepEqual(doc.objects.get(object.ID), before) || accepted.PRE2.Info() != info {
 			t.Fatal("R63冷实例首次成功串写旧Doc或旧冻结输入")
 		}
 		oldEmitter, err := accepted.PRE2.Emitter(0)

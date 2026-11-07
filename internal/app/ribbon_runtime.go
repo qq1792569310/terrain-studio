@@ -104,7 +104,7 @@ func (r *ProcessRuntime) ribbonCounts(extra ...effectModel) (mdx.RibbonRuntimeCo
 		}
 	}
 	for _, d := range r.documents {
-		for _, m := range d.objects {
+		for _, m := range d.objects.values {
 			if e := addModel(m); e != nil {
 				return out, e
 			}
@@ -316,7 +316,7 @@ func (c *ribbonFrameContext) add(m effectModel, pose bool) error {
 
 func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock, stamp mdx.RibbonFrameStamp, allowPose bool) (*ribbonFrameContext, error) {
 	c := &ribbonFrameContext{owner: r, stamp: stamp, clock: clock, assets: d.assets, quote: map[uint64]mdx.RibbonUpdateQuote{}, visited: map[uint64]effectModel{}}
-	for _, m := range d.objects {
+	for _, m := range d.objects.values {
 		if e := c.add(m, allowPose); e != nil {
 			return nil, e
 		}
@@ -450,13 +450,13 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 }
 
 // spawns为本帧已发布pose的SPN RIBB子实例，接在附件之后。
-func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, spawns ...effectModel) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
+func (c *ribbonFrameContext) snapshot(objects effectObjectTable, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, spawns ...effectModel) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
 	states := make([]*mdx.RibbonModelState, 0, len(c.quote))
 	pubs := frozenModelPublications{}
 	ids := map[render.ObjectID]uint64{}
 	draw := make([]render.RibbonModelIdentity, 0)
-	for _, id := range orderedEffectObjects(objects) {
-		m := objects[id]
+	for at, m := range objects.values {
+		id := objects.index.ids[at]
 		if m.ribbon == nil {
 			continue
 		}
@@ -510,9 +510,10 @@ func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, c
 func cliffChunk(v uint32) cliff.ChunkID { return cliff.ChunkID(v) }
 
 // 只读副本在C短锁内发布；HTTP不碰FIFO正在替换的模型目录。
-func ribbonPlaybackReadout(objects map[render.ObjectID]effectModel) map[render.ObjectID]mdx.ModelPublicationInfo {
+func ribbonPlaybackReadout(objects effectObjectTable) map[render.ObjectID]mdx.ModelPublicationInfo {
 	out := make(map[render.ObjectID]mdx.ModelPublicationInfo)
-	for id, m := range objects {
+	for at, m := range objects.values {
+		id := objects.index.ids[at]
 		if m.publication != nil {
 			out[id] = m.publication.Info()
 		}
@@ -560,7 +561,7 @@ func (d *effectDocument) hasRibbon() bool {
 			}
 		}
 	}
-	for _, m := range d.objects {
+	for _, m := range d.objects.values {
 		if m.ribbon != nil {
 			return true
 		}

@@ -135,7 +135,7 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if owner.system.Cost().PrototypeCount != 1 || owner.system.Cost().ModelCount != 2 || doc1.objects[render.ObjectID{Generation: 1}].key.ModelInstanceID == doc2.objects[render.ObjectID{Generation: 1}].key.ModelInstanceID {
+	if owner.system.Cost().PrototypeCount != 1 || owner.system.Cost().ModelCount != 2 || doc1.objects.get(render.ObjectID{Generation: 1}).key.ModelInstanceID == doc2.objects.get(render.ObjectID{Generation: 1}).key.ModelInstanceID {
 		t.Fatal("纹理逻辑身份拆了原型或混了实例")
 	}
 	state := uint32(1)
@@ -194,6 +194,10 @@ func TestR13EffectsIntegerClockPauseWarmAndFrozenInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 第十一批私有布局来源为effect_objects.go；旧表保有值列，新候选只共享身份索引。
+	coldObjects := doc.objects
+	id := p.Scene.Objects[0].ID
+	coldModel := coldObjects.get(id)
 	clock, view := r13EffectClock(t, p), r13EffectView(t)
 	now := time.Unix(100, 0)
 	if clock.paused || clock.suspended {
@@ -205,6 +209,11 @@ func TestR13EffectsIntegerClockPauseWarmAndFrozenInput(t *testing.T) {
 	first, _, err := owner.publishEffects(ctx, doc, clock, view, now)
 	if err != nil {
 		t.Fatal(err)
+	}
+	firstObjects := doc.objects
+	firstModel := firstObjects.get(id)
+	if firstObjects.index != coldObjects.index || &firstObjects.values[0] == &coldObjects.values[0] || !reflect.DeepEqual(coldObjects.get(id), coldModel) || firstModel.first {
+		t.Fatal("首帧未共享冻结索引、隔离值列或改写冷根")
 	}
 	initial, err := first.PRE2.Emitter(0)
 	if err != nil || initial.RuntimeFlags&0x800 != 0 || initial.RuntimeFlags&0x80 == 0 || len(initial.Live) != 0 {
@@ -249,14 +258,21 @@ func TestR13EffectsIntegerClockPauseWarmAndFrozenInput(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(emitter.Live, frozen.Live) || r8AppPeek(t, owner.random) != word {
 		t.Fatal("暂停偷跑Step(0)/CRT", err)
 	}
+	beforeWarm := doc.objects
 	warm, err := owner.installEffects(ctx, p, doc, nil)
-	if err != nil || warm != doc || r8AppPeek(t, owner.random) != word {
+	if err != nil || warm != doc || r8AppPeek(t, owner.random) != word || warm.objects.index != beforeWarm.index || &warm.objects.values[0] != &beforeWarm.values[0] {
 		t.Fatal("同Doc恢复重建/重seed", err)
 	}
 	if first.PRE2.Info().SampleSerial != 1 || activated.PRE2.Info().SampleSerial != 2 || active.PRE2.Info().SampleSerial != 3 || len(first.PRE2DrawModels) != 1 {
 		t.Fatal("旧输入被后续发布改写")
 	}
-	id := p.Scene.Objects[0].ID
+	if doc.objects.index != firstObjects.index || &doc.objects.values[0] == &firstObjects.values[0] || !reflect.DeepEqual(firstObjects.get(id), firstModel) || !reflect.DeepEqual(coldObjects.get(id), coldModel) {
+		t.Fatal("后续发布未共享索引、隔离值列或改写旧根")
+	}
+	missing := render.ObjectID{Slot: id.Slot, Generation: id.Generation + 1}
+	if _, ok := doc.objects.lookup(missing); ok || !reflect.DeepEqual(doc.objects.get(missing), effectModel{}) {
+		t.Fatal("缺项未保持原map的零值与false语义")
+	}
 	if _, _, err = first.PRE2Bindings.ResolvePRE2Binding(first.PRE2ObjectInstances[id]); err != nil {
 		t.Fatal("旧输入resolver过早退休", err)
 	}

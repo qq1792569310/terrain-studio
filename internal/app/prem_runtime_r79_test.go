@@ -195,7 +195,7 @@ func TestR79PREMEmitPauseHideReuseReframeAndRemove(t *testing.T) {
 	if reused != 2 {
 		t.Fatal("复用槽的子实例未重新提交")
 	}
-	if key.model != doc.objects[p.Scene.Objects[0].ID].key.ModelInstanceID || !key.ordinary {
+	if key.model != doc.objects.get(p.Scene.Objects[0].ID).key.ModelInstanceID || !key.ordinary {
 		t.Fatal("发射器身份未绑父真实实例")
 	}
 

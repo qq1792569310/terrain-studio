@@ -46,14 +46,14 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal("双域同物理源未完成真实效果构造：", err)
 	}
-	if len(owner.prototypes) != 1 || owner.system.Cost().PrototypeCount != 1 || owner.system.Cost().ModelCount != 2 || len(doc.objects) != 2 {
+	if len(owner.prototypes) != 1 || owner.system.Cost().PrototypeCount != 1 || owner.system.Cost().ModelCount != 2 || len(doc.objects.values) != 2 {
 		t.Fatal("两个材质域重复了物理原型或漏实例", owner.system.Cost())
 	}
 	prototype := owner.prototypes[legacy.RuntimeSourceKey]
 	if prototype.Definition == nil || prototype.Ribbon == nil || prototype.RibbonDefinition == nil || prototype.Definition.Info().Key != legacy.PRE2.Info().Key || prototype.RibbonDefinition.Info().Key != legacy.Ribbon.Info().Key {
 		t.Fatal("PRE2和RIBB没有登记到同一实际源原型")
 	}
-	firstModel, secondModel := doc.objects[p.Scene.Objects[0].ID], doc.objects[second.ID]
+	firstModel, secondModel := doc.objects.get(p.Scene.Objects[0].ID), doc.objects.get(second.ID)
 	if firstModel.ribbon == nil || secondModel.ribbon == nil || firstModel.ribbon == secondModel.ribbon || firstModel.key.ModelInstanceID == secondModel.key.ModelInstanceID {
 		t.Fatal("两个实例没有从共同原型独立clone")
 	}
@@ -82,21 +82,21 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 		}
 	}
 	beforeRandom, beforeTicks := r8AppPeek(t, process), ticks.calls
-	beforeFirst, beforeSecond := doc.objects[p.Scene.Objects[0].ID].ribbon, doc.objects[second.ID].ribbon
+	beforeFirst, beforeSecond := doc.objects.get(p.Scene.Objects[0].ID).ribbon, doc.objects.get(second.ID).ribbon
 	beforeBundle := doc.lastBundle.input.Ribbon
 	fresh := *p
 	fresh.Scene = p.Scene
 	fresh.Scene.Models = append([]render.ModelAsset(nil), p.Scene.Models...)
 	fresh.Scene.Objects = append([]render.Object(nil), p.Scene.Objects...)
 	warm, err := owner.installEffects(ctx, &fresh, doc, nil)
-	if err != nil || warm != doc || warm.objects[p.Scene.Objects[0].ID].ribbon != beforeFirst || warm.objects[second.ID].ribbon != beforeSecond || warm.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
+	if err != nil || warm != doc || warm.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || warm.objects.get(second.ID).ribbon != beforeSecond || warm.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
 		t.Fatal("同Doc暖恢复重建原型／实例、改旧环或推进时钟／随机：", err)
 	}
 	bad := fresh
 	bad.Scene = fresh.Scene
 	bad.Scene.Models = append([]render.ModelAsset(nil), fresh.Scene.Models...)
 	bad.Scene.Models[1].Definition = legacy.Definition
-	if _, err = owner.installEffects(ctx, &bad, doc, nil); err == nil || doc.objects[p.Scene.Objects[0].ID].ribbon != beforeFirst || doc.objects[second.ID].ribbon != beforeSecond || doc.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
+	if _, err = owner.installEffects(ctx, &bad, doc, nil); err == nil || doc.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || doc.objects.get(second.ID).ribbon != beforeSecond || doc.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
 		t.Fatal("同Doc错域定义未拒绝或污染已接受状态：", err)
 	}
 	// 已发布的Active实例先退休并保其冷正文，Held实例才同步释放。

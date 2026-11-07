@@ -194,7 +194,7 @@ func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNod
 	return scalars, nodes
 }
 
-func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (frozenNodePoseView, error) {
+func (d *effectDocument) reframeNodePoses(objects effectObjectTable, stamp mdx.RibbonFrameStamp) (frozenNodePoseView, error) {
 	index := d.scalarObjects.index
 	results := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(d.scalarObjects.states))}
 	for at, state := range d.scalarObjects.states {
@@ -204,7 +204,7 @@ func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectMode
 		result := state.nodeResult
 		slot := index.slots[at]
 		if index.sources[slot.source].ribbon {
-			result = objects[slot.id].publication.NodePose()
+			result = objects.get(slot.id).publication.NodePose()
 		} else {
 			var err error
 			result, err = result.Reframe(stamp)

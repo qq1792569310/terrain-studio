@@ -305,7 +305,7 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, table scalarObjectTable) error {
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects effectObjectTable, stamp mdx.RibbonFrameStamp, table scalarObjectTable) error {
 	if len(table.states) == 0 {
 		return nil
 	}
@@ -329,7 +329,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		if err != nil {
 			return err
 		}
-		pub := objects[id].publication
+		pub := objects.get(id).publication
 		if source.ribbon && pub == nil {
 			return errors.New("混合标量缺少本次实际publication")
 		}
@@ -413,13 +413,13 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	plan.system = candidate
-	objects := cloneEffectObjects(d.objects)
+	objects := d.objects.clone()
 	chunks := make(map[uint32][]effectModel, len(d.chunks))
-	for id, model := range objects {
+	for at, model := range objects.values {
 		if err = plan.publish(&model, view.NativeCamera, false); err != nil {
 			return render.ModelFrameInput{}, EffectSnapshot{}, err
 		}
-		objects[id] = model
+		objects.values[at] = model
 	}
 	publicationsByID := make(map[uint64]*mdx.ModelPublication)
 	nodesByID := make(map[uint64]*mdx.NodePoseResult)

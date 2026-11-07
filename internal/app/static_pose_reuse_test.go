@@ -44,12 +44,12 @@ func TestStaticOrdinaryPRE2Reuse(t *testing.T) {
 	}
 	// globalStep先消费上一pose发布的delta；沿现R45的0／250／500ms步骤，500ms才观察首批出生。
 	spawned := r41HostStep(t, owner, tick, doc, clock, 500)
-	particles := r41HostEmitter(t, spawned, doc.objects[object.ID].key.ModelInstanceID)
+	particles := r41HostEmitter(t, spawned, doc.objects.get(object.ID).key.ModelInstanceID)
 	if len(particles.Live) == 0 {
 		t.Fatal("静态复用跳过了PRE2发射")
 	}
 	advanced := r41HostStep(t, owner, tick, doc, clock, 750)
-	current := r41HostEmitter(t, advanced, doc.objects[object.ID].key.ModelInstanceID)
+	current := r41HostEmitter(t, advanced, doc.objects.get(object.ID).key.ModelInstanceID)
 	aged := false
 	for _, particle := range current.Live {
 		if particle.PoolSlot == particles.Live[0].PoolSlot && particle.Particle.Age > particles.Live[0].Particle.Age {

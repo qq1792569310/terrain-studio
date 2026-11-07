@@ -98,7 +98,7 @@ func r37HostSeek(t *testing.T, owner *ProcessRuntime, tick *uint32, doc *effectD
 
 func r37HostActualDomains(t *testing.T, doc *effectDocument, input render.ModelFrameInput) {
 	t.Helper()
-	for _, model := range doc.objects {
+	for _, model := range doc.objects.values {
 		asset := doc.assets[model.asset]
 		if model.publication != nil && model.publication.Info().NodeDomain != asset.NodeDomain {
 			t.Fatal("共同publication不是实际逻辑源节点域")
@@ -175,7 +175,7 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		pOwner, pTick := r36HostOwner(t)
 		pDoc, _, _ := r36HostInstall(t, pOwner, pTick, r33RuntimePrepared(pure))
 		object := pure.Scene.Objects[0]
-		model := pDoc.objects[object.ID]
+		model := pDoc.objects.get(object.ID)
 		asset := pDoc.assets[model.asset]
 		random := r8AppPeek(t, pOwner.random)
 		// 同产品帧路径：PRE2发布前先以同一时间与相机求共同姿态。
@@ -212,12 +212,12 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		if !errors.Is(err, context.Canceled) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 			t.Fatal("域候选预算失败改变了真实根或RNG", err)
 		}
-		before := doc.objects[p.Scene.Objects[0].ID].publication
+		before := doc.objects.get(p.Scene.Objects[0].ID).publication
 		if err = owner.modelFrameResult(context.Background(), doc, accepted, render.ErrConflict); err != nil {
 			t.Fatal(err)
 		}
 		retry := r36HostStep(t, owner, tick, doc, clock, 0)
-		after := doc.objects[p.Scene.Objects[0].ID].publication
+		after := doc.objects.get(p.Scene.Objects[0].ID).publication
 		if retry.SampleSerial <= accepted.SampleSerial || after.Info().NodeDomain != before.Info().NodeDomain || after.Info().VisualKey != before.Info().VisualKey || after.Info().LastPoseStamp != before.Info().LastPoseStamp || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 			t.Fatal("接纳后B失败重送重新发布域／pose／随机")
 		}
@@ -233,7 +233,7 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		doc, clock, _ := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		old := r37HostSeek(t, owner, tick, doc, clock, object, 500)
-		before := doc.objects[object.ID].publication
+		before := doc.objects.get(object.ID).publication
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, formal)
 		if err != nil {
 			t.Fatal(err)
@@ -243,7 +243,7 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 			t.Fatal("正式同Doc暖重绑失败", err)
 		}
 		reframed := r36HostStep(t, owner, tick, doc, clock, 0)
-		after := doc.objects[object.ID].publication
+		after := doc.objects.get(object.ID).publication
 		if reframed.SampleSerial <= old.SampleSerial || after.Info().NodeDomain != mdx.ClassicNodeGameArithmetic || after.Info().VisualKey != before.Info().VisualKey || after.Info().LastPoseStamp != before.Info().LastPoseStamp {
 			t.Fatal("warm没有只重封已接纳域／pose")
 		}
@@ -305,7 +305,7 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		coldClock := r33AppClock(t, coldPrepared)
 		coldInput := r37HostSeek(t, owner, tick, coldDoc, coldClock, coldPrepared.Scene.Objects[0], 500)
 		r37HostActualDomains(t, coldDoc, coldInput)
-		if coldDoc.docID == doc.docID || coldDoc.objects[coldPrepared.Scene.Objects[0].ID].publication == before || before.Info().NodeDomain != mdx.ClassicNodeGameArithmetic || !strings.Contains(cold.State().SourcePath, "r37-node-saved") {
+		if coldDoc.docID == doc.docID || coldDoc.objects.get(coldPrepared.Scene.Objects[0].ID).publication == before || before.Info().NodeDomain != mdx.ClassicNodeGameArithmetic || !strings.Contains(cold.State().SourcePath, "r37-node-saved") {
 			t.Fatal("保存冷开搬了旧publication或改旧冻结域")
 		}
 	})

@@ -95,7 +95,7 @@ func r46HostNode(t *testing.T, doc *effectDocument, input render.ModelFrameInput
 	}
 	asset := doc.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
 	if asset.Ribbon != nil {
-		if info.Ordinary || doc.objects[object.ID].publication.NodePose() != result {
+		if info.Ordinary || doc.objects.get(object.ID).publication.NodePose() != result {
 			t.Fatal("R46 RIBB没有消费同一共同结果")
 		}
 	} else if !info.Ordinary || info.Key.ModelInstanceID != uint64(object.ID.Slot)+1 || info.Key.Generation != uint64(object.ID.Generation) {
@@ -104,7 +104,7 @@ func r46HostNode(t *testing.T, doc *effectDocument, input render.ModelFrameInput
 	if asset.Definition != nil {
 		in := result.ClassicInput(object.Appearance.Opacity)
 		if asset.Ribbon != nil {
-			in = doc.objects[object.ID].publication.ClassicInput(object.Appearance.Opacity)
+			in = doc.objects.get(object.ID).publication.ClassicInput(object.Appearance.Opacity)
 		}
 		in.Scalar, err = input.ScalarResults.ResolveClassicScalarResult(object.ID, object.Asset, object.ModelSourceKey)
 		if err != nil {
@@ -122,7 +122,7 @@ func r46HostNode(t *testing.T, doc *effectDocument, input render.ModelFrameInput
 			if err != nil {
 				t.Fatal(err)
 			}
-			if emitter.ModelInstanceID == doc.objects[object.ID].key.ModelInstanceID {
+			if emitter.ModelInstanceID == doc.objects.get(object.ID).key.ModelInstanceID {
 				found = true
 				if emitter.NodeWorld[9] != world[9] {
 					t.Fatal("R46 PRE2共同祖先发生二次采样")

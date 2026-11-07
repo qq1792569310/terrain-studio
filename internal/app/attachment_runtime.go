@@ -137,11 +137,12 @@ func (d *effectDocument) finishAttachments(system *mdx.PRE2System, next map[atta
 }
 
 // 子树构造在原CRT事务中，旧无附件根的构造与随机顺序完全先行。
-func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, tx *kkwerand.Transaction) (map[attachmentKey]attachmentInstance, error) {
+func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, objects effectObjectTable, chunks map[uint32][]effectModel, tx *kkwerand.Transaction) (map[attachmentKey]attachmentInstance, error) {
 	var err error
 	next := make(map[attachmentKey]attachmentInstance)
-	for _, id := range orderedEffectObjects(objects) {
-		if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, attachmentParent{ordinary: true, object: id}, objects[id], tx, false); err != nil {
+	for at, root := range objects.values {
+		id := objects.index.ids[at]
+		if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, attachmentParent{ordinary: true, object: id}, root, tx, false); err != nil {
 			return nil, err
 		}
 	}
@@ -185,7 +186,7 @@ func (d *effectDocument) attachmentSampleWork() (uint64, error) {
 		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{1, steps})
 		return err
 	}
-	for _, root := range d.objects {
+	for _, root := range d.objects.values {
 		if err := add(d.assets[root.asset]); err != nil {
 			return 0, err
 		}
@@ -378,13 +379,13 @@ func (f *attachmentFrame) retainPREM(source map[attachmentKey]attachmentInstance
 }
 
 // 父结果已由旧两循环准备；先走原普通/岸浪顺序，SPN由事件阶段增量续入同frame。
-func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbonFrameContext, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, derived []render.DerivedModelFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, frozen bool) (*attachmentFrame, error) {
+func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbonFrameContext, clock *playbackClock, objects effectObjectTable, chunks map[uint32][]effectModel, derived []render.DerivedModelFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, frozen bool) (*attachmentFrame, error) {
 	if len(d.attachments) == 0 {
 		return nil, nil
 	}
 	frame := &attachmentFrame{d: d, system: system, plan: plan, clock: clock, stamp: stamp, camera: camera, frozen: frozen, instances: make(map[attachmentKey]attachmentInstance, len(d.attachments)), derived: derived, samples: make([]AttachmentObservation, 0, min(8, len(d.attachments)))}
-	for _, id := range orderedEffectObjects(objects) {
-		root := objects[id]
+	for at, root := range objects.values {
+		id := objects.index.ids[at]
 		if err := frame.walk(d.attachments, attachmentParent{ordinary: true, object: id}, root, root.appearance.Opacity != 0, true, false); err != nil {
 			return nil, err
 		}

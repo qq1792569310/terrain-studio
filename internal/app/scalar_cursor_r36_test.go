@@ -238,7 +238,7 @@ func r36HostSample(t *testing.T, doc *effectDocument, input render.ModelFrameInp
 		t.Fatal(err)
 	}
 	in := mdx.ClassicSampleInput{Time: modelTime, InstanceWorld: war3ModelWorld(object.World), Camera: r13EffectView(t).NativeCamera, Opacity: object.Appearance.Opacity, Scalar: scalar}
-	if model := doc.objects[object.ID]; model.publication != nil {
+	if model := doc.objects.get(object.ID); model.publication != nil {
 		in = model.publication.ClassicInput(object.Appearance.Opacity)
 		in.Scalar = scalar
 	}
@@ -265,7 +265,7 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		history := r36HostStep(t, owner, tick, doc, clock, 2750)
 		value := doc.scalarObjects.get(id)
 		r36HostValues(t, value.result, true, 750)
-		if !value.plainF || !value.result.Info().PreF || len(doc.objects) != 0 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != rng {
+		if !value.plainF || !value.result.Info().PreF || len(doc.objects.values) != 0 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != rng {
 			t.Fatal("普通loop清F或标量历史创建了FX／随机")
 		}
 		r36HostSample(t, doc, history, object)
@@ -322,10 +322,10 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		owner, tick := r36HostOwner(t)
 		doc, clock, _ := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
-		rng, modelID := r8AppPeek(t, owner.random), doc.objects[object.ID].key
+		rng, modelID := r8AppPeek(t, owner.random), doc.objects.get(object.ID).key
 		r36HostStep(t, owner, tick, doc, clock, 1500)
 		mixed := r36HostStep(t, owner, tick, doc, clock, 2750)
-		value, model := doc.scalarObjects.get(object.ID), doc.objects[object.ID]
+		value, model := doc.scalarObjects.get(object.ID), doc.objects.get(object.ID)
 		r36HostValues(t, value.result, true, 750)
 		if !value.result.Info().HasPublication || !value.result.Info().PreF || value.result.Info().PoseKey == ([32]byte{}) ||
 			value.result.Info().Time != model.publication.ClassicInput(255).Time || model.key != modelID || model.scalarState != nil || r8AppPeek(t, owner.random) != rng {
