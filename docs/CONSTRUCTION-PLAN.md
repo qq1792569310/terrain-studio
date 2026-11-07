@@ -48,6 +48,8 @@ CPU采样26.90s/20.04wall，主发布9.03、普通节点worker4.47、prepareSamp
 
 原件profile-overlay-r37、profile/xfsj-profile-r37、profile-comparison-r37.json、profile-{cum,ordinary-allocs,publish-cum}-r37.txt及源/命令/status/实际Go环境；正常源保持28b7b29，GPU复用未变gpu-r4。根只读看了旧node-census-r3：纯Classic10956实例但仅7015/94320 Needed，dynamicOrdinary6618实例却88324 Needed；该旧冷形态不是当前每帧成本，不能按实例占比决定停止普通动画，也不能当当前PRE2专用闭包数据。下一方向优先核动态普通节点中屏外PRE2实际根/祖先与可见蒙皮消费，确认可省整段及GPU方案代价；不直接以旧census授权产品变化或重复同一点性能组。
 
+下一候选只读计数范围（2026-11-08）：旧node-census-r3只给Full/Needed，不能回答PRE2根及祖先究竟覆盖多少动态节点。根在原一次目录census方法上增加临时mdx helper读取已编译parent与PRE2源节点，并在首次有真实cull的普通准备入口只记录一次当前来源/资格/默认视角隐显及节点闭包数量；只算计数，不改变任何准备/模拟/发布结果。辅助源及overlay全在tmp/perf-20261107/node-consumers-r5，诊断EXE在bin/0.17.52/verification/perf-node-consumers-r5。沿既有common.launch/open/good_frame/stop，单次开指定原图至新帧后收齐计数即退出，不跑暖20秒、编辑/保存、截图、CPU/GPU采样或额外正常组；此输出不是FPS或收益证明。沿本批tmp额度和固定环境，不写产品源码/FW/config。只有已有资料缺失的PRE2闭包/eligible隐藏规模纳入本次补充，原节点总量只作同次上下文；结果入现行计划后才决定是否施工，不让子代理做调研。
+
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 
 根按新profile-r35选编辑关键路径：矩形三次PlanMaintenance共317.039ms、0.30CPU秒，其中WPM回调0.14秒（核0.08、执行键0.06），占维护采样约47%；拓扑0.09秒为后续候选。本批处理整个WPM回调段，不继续GPU统计微调。源码schedule.go的EditorPathingEnabled早期0100遍历只修改schedule位；每次给消费者的source明确剥离schedule，底层Native/作者页/palette/special在整段保持相同。16×16细格chunk写域不相交；后面的resident销毁/Build串行路径可能改变来源，不能并入该批。
