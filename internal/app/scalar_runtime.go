@@ -354,7 +354,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		var err error
 		if preparedNode {
 			// 本槽来自本阶段成功的Prepare或ReuseStatic；完整clock来源及锚变化已在节点阶段处理。
-			modelTime = before.nodeResult.Info().Time
+			modelTime = before.nodeResult.ClassicInput(before.opacity).Time
 		} else {
 			modelTime, err = times.resolveAnchoredTime(anchor)
 			if err != nil {
