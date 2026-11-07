@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十六批：PRE2参数状态改为实际首写时稀疏分离，配合屏外低频预览。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a6e2015／perf-pre2-sparse-state-r35。 |
-| 阶段 | 第三十六批代码/正确性/正常/profile完成：主发布22.648→20.328ms、每帧分配少17.59%，正常32.302 FPS；恢复峰值反向101.60MiB，综合优秀未闭合。 |
+| 阶段 | 第三十六批已收口；新增真实GPU诊断完成，默认/广角全Host帧GPU均值0.195/0.230ms，主要限制仍在CPU；普通PRE2整体驻留合同待闭合。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品不改；根在tmp/perf-20261107做GPU计时overlay与既有稳态驱动的最小适配，bin/0.17.52/verification/perf-gpu-r0放诊断EXE。 |
-| 下一步 | 一次实际地图默认/广角各10秒GPU Frame计时；与真实呈现回执Scene/Token对齐，取GPU余量后审定完整迁移范围。64WT已清。 |
+| 本批白名单 | 本次GPU诊断结束，仅维护当前合同和证据；产品/FW不改，未授权下一批产品文件。临时计时r0失败原件与r1有效原件保留。 |
+| 下一步 | 按下节选择普通非RIBB PRE2的完整GPU驻留方向，根闭合CPU消费者、出生/回收/绘制、暖恢复及回退合同后，再派A/B/C独立WT实施；不再重测这两个GPU机位。64WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 复制省工已证；剩余普通节点worker3.90CPU秒、PRE2发布2.23、renderer3.24，GPU实际余量及全链迁移收益仍待证。恢复峰值的块持有/GC/场景贡献仍未证，优先级低于编辑/渲染。 |
-| 最近验证 | 六父七子CPU、两个app父、combined-r35/r33四窗首过；正常32.302 FPS/43.08CPUms每帧。参数状态采样分配3068.71→422.43MB，CPU0.88→0.20s；非整体目标完成。 |
+| 待证假设 | GPU计时已证限定两机位余量；驻留实现能省多少CPU发布/复制/几何尚未证，不把算术核搬迁等同整段20.328ms消失。恢复峰值根因仍未证，优先级低于编辑/渲染。 |
+| 最近验证 | 原正确性/combined-r35/profile-r33保持；gpu-r1构建与两窗通过，默认330条全齐，广角278条缺末尾2条，诊断32.987/27.987 FPS。r0因terminate未触Close无GPU文件，已修工具，非产品失败。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -27,13 +27,23 @@
 
 ## GPU驻留决策前实际计时（2026-11-08）
 
-根已读固定FW的scene_timing.vk.go：GPUDevice.SetSceneTimingMode(SceneTimingFrame)仅对每Host帧首末插入两次timestamp；SceneTimings只给已完成flight且query available的数据，无WAIT标志或新增CPU等待。FullFrame跨该Host帧全部scene包、UI与最终输出，不是某个packet独占耗时。结果带Scene/Token、DeviceEpoch/Submission/Flight；环保最近64条。Renderer.Status.LastPresented只有真实fence完成且成功Present才发布，适合作样本边界。
+根已读固定FW的scene_timing.vk.go：GPUDevice.SetSceneTimingMode(SceneTimingFrame)仅对每Host帧首末插入两次timestamp；SceneTimings只给已完成flight且query available的数据，无WAIT标志或新增CPU等待。FullFrame跨该Host帧全部scene包、UI与最终输出，不是某个packet独占耗时。结果带Scene/Token、DeviceEpoch/Submission/Flight；环形保留最近64条。Renderer.Status.LastPresented只有真实fence完成且成功Present才发布，适合作样本边界。
 
 本次只有根诊断，不授权产品/FW改动或委派调研。临时overlay在Renderer.New启用Frame模式、Capture读取已完成query并按DeviceEpoch/Submission去重，Close沿原teardown结束后收尾写JSON；原绘制、身份/lease和所有计算保持。只加三个调用点和一个虚拟诊断Go文件，原源码不写。按当前git来源与实际go env记录，独立新槽，tmp额度2GiB。
 
 复用xfsj-steady-profile.py的normal主流程，第一次10秒默认机位，第二次经原look(distance=4500)进入广角并等新帧后测10秒。开图后暖10秒；额外保存两窗前后LastPresented身份/提交，不采CPU profile、不做编辑/保存/截图/额外冷开，也不改正式正常指标。GPU样本按同Scene、View/ViewEpoch、Revision和Token开闭区间关联，不把全帧与子项相加；报告帧数及边界差异，零样本不得表述为GPU很快。使用该版本已有正常32.302 FPS与CPU profile作背景，GPU诊断FPS另列，不混机位均值或宣称全视角性能。
 
 原件计划位于gpu-overlay-r0、gpu-build-r0.*与profile/xfsj-gpu-r0；若工具输入/编译失败保原件，修因后只重做受影响项。第一次真实GPU数据结束后即决定下一方向，不为统计矩阵继续追加。原图/config/用户文件/旧拒绝清理目标保持，不push/tag。
+
+gpu-r0驱动正常结束但没有GPU文件：既有common.stop使用terminate，不执行Renderer.Close，原计划把退出视作正常Close有误。该工具失败不计GPU证据，原默认32.107/广角27.785诊断FPS保留。根仅改临时采集器，在原Capture轮询完成结果后接受测量窗结束的写出握手；驱动收到落盘完成才terminate，不新增GPU等待。r1新槽重做这一次受影响的两机位计时，r0原件不覆盖。
+
+gpu-r1有效结果（2026-11-08）：诊断源d900091，产品仍ed93de7；构建退出0，工作区只多本节工具失败说明，未改产品。RTX 3070 Laptop、timestamp有效64位/周期1ns，设备报告Compute/间接绘制可用。默认Token(336,666]共330条、330 Present，GPU均值/中位/P95/最大0.195299/0.193616/0.211616/0.245472ms，诊断32.986839 FPS、45.2178CPUms每Present。广角Token(669,949]取到278条、280 Present，缺948/949；GPU均值/中位/P95/最大0.230153/0.230656/0.243264/0.277472ms，诊断27.987177 FPS、51.4509CPUms每Present。两窗Scene/Revision/View/ViewEpoch和DeviceEpoch均1，CameraRevision分别1/2；GPU行不带CameraRevision，借已稳定机位与Token区间归属。P95用nearest-rank，末尾未取到的两帧不补值，也不继续加测。
+
+此处是完成query的全Host帧时间，非扫描输出延迟、CPU帧时间或每个pass耗时。两机位均表明当前GPU执行远小于帧间隔，不能据此承诺任意视角或新增compute的具体加速比。总947条包括开图/预热，稳态统计只用上述区间；原正常32.302 FPS与四窗profile保持自己的来源。原件gpu-build-r1.*、gpu-overlay-r1、profile/xfsj-gpu-r1/{result,gpu-timings,gpu-summary}.json；驱动退出0，无残留产品进程。
+
+根用既有r33重新展开主发布调用栈，不启动新产品采样：主发布10.04CPU秒中PRE2发布2.23、DeferModelUpdate0.88、Cost0.49、RIBB发布1.69、scalarFrameWork0.65；节点worker另3.90，inclusive有嵌套，不能相加为整体CPU。PRE2 stepEmitter1.23秒中包含出生/回收和运动；因此只迁积分公式会保留CPU池复制、live/free、参数与快照消费者，不能解决整段发布。新展开原件profile-publish-{focus,lines}-r33.txt保留，数据仍来自原20.07秒CPU窗。
+
+下一方向选普通非RIBB PRE2的整体GPU驻留，范围连同出生、积分/寿命回收、可见输出与quad/间接绘制一起评估；CPU只提交当前真实节点/发射参数和生命周期变更，稳态不逐帧读回完整粒子池。首次范围先保RIBB及真实派生消费者的既有路径；节点因仍被PRE2、附件/光源/PREM等CPU链消费，不同时盲目迁移。GPU路径须明确CPU选择资格、固定FW资源租约、旧flight只读输入、真实完成后退休、暖恢复时状态转移和采样统计含义，不能保一份全量CPU模拟再称省工。以上是方向选择，尚不是产品写入授权；根闭合具体数据合同后才派A/B/C施工，本次不把粒子GPU化或综合优秀写成完成。
 
 ## 第三十六批PRE2稀疏状态首写合同（2026-11-08）
 

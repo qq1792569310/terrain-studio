@@ -28,7 +28,16 @@
 
 主发布22.648→20.328ms、Tick30.514→28.054、节点3.460、renderer6.068ms。632帧/20.030s，诊断31.553 FPS/45.00CPUms每帧，正常仍32.302/43.08。诊断拖动服务端245.90→214.91ms，矩形370.58→335.70ms，small/drag/rect最大Tick39.45/48.14/56.53ms；不覆盖正常反向项，四窗也未覆盖恢复峰值。
 
-剩余普通节点worker3.90CPU秒、PRE2发布2.23、renderer3.24，继续按整段计算与实际消费者排序。固定Scene后端已具compute/持续状态/读回及完成回执；下一步先核实际GPU时间与节点/粒子驻留全链，避免只迁单个公式或继续调块大小。GPU迁移及恢复峰值根因均未完成，综合优秀目标保持开放。
+剩余普通节点worker3.90CPU秒、PRE2发布2.23、renderer3.24，继续按整段计算与实际消费者排序。固定Scene后端已具compute/持续状态/读回及完成回执；普通非RIBB PRE2的出生/积分/回收/绘制整体驻留作为下一方向，具体CPU消费者与暖恢复合同尚未闭合。GPU迁移及恢复峰值根因均未完成，综合优秀目标保持开放。
+
+独立GPU诊断gpu-r1：源d900091、产品仍ed93de7，RTX 3070 Laptop、64位timestamp/1ns周期。暖10秒后默认/广角各10秒，原场景/渲染不改；按真实完成回执的Scene、Revision、View/ViewEpoch、DeviceEpoch与Token区间匹配，仅采全Host帧首末两点，不新增GPU等待或读回粒子。
+
+| 机位 | 已完成GPU样本／Present | GPU均值／中位 | GPU P95／最大 | 诊断Present FPS |
+|---|---:|---:|---:|---:|
+| 默认 | 330／330 | 0.1953／0.1936ms | 0.2116／0.2455ms | 32.987 |
+| 广角 | 278／280 | 0.2302／0.2307ms | 0.2433／0.2775ms | 27.987 |
+
+默认Token(336,666]全齐，广角(669,949]缺末尾948/949，按实际278条统计，无补值。P95为nearest-rank；全Host帧包括该帧全部scene包、UI与最终输出，不是扫描输出或CPU耗时。对应CPU45.22/51.45ms每Present，诊断结果不替换上表正式正常组。gpu-r0曾因原stop直接terminate而未执行Close写文件，属于工具失败；r1在测量后握手落盘已修复，失败原件保留。这两个机位的GPU余量已有证据，不再重测；新增GPU路径的实际收益仍待实现验收。[GPU原始结果](../tmp/perf-20261107/profile/xfsj-gpu-r1/gpu-timings.json)、[机位匹配汇总](../tmp/perf-20261107/profile/xfsj-gpu-r1/gpu-summary.json)。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r35/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r35/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r35/build-result.json)。开发WT累计64个已清，旧拒绝目标与正式证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
