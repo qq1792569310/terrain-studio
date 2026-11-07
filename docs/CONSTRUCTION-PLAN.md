@@ -9,10 +9,10 @@
 | 轮次 | 第二十四批：renderer稳定对象/来源/可见工作列表复用，合并多消费者的全目录重复扫描。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式95960ef／perf-render-workset-r23，后续仍独立槽。 |
 | 阶段 | 本批功能实图通过，正常21.869 FPS；小笔画0.248s、拖动0.651s、矩形0.810s较前回退，综合性能未收口，整体优秀目标未完成。 |
-| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），正式95960ef，combined-r23功能首轮通过；提交结果后采profile-r21。 |
+| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），正式95960ef，combined-r23功能首轮通过；结果dade1e2提交后profile-r21已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B：render/renderer.go、doodad_visibility.go、model_sample.go、model_sample_parallel.go、ribbon_frame.go、pre2_frame.go、local_light.go、新model_scene_workset.go及直接测试；model_snapshot.go仅摘要原字流写入复用所需。根文档/组合/实图，不改app/纯核/FW/libs。 |
-| 下一步 | 提交本阶段完整结果后profile-r21，重点定位编辑apply回退和渲染准备变化；不以FPS增长宣布综合优化成功。49WT已清，第二十批WT保留。 |
+| 下一步 | profile-r21已定位renderer降到6.23ms与编辑相位；下一批优先HeightDependencies.Query整段集合成本，先落具体合同。49WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 本批FPS高9.30%、CPU少7.97ms/帧，但三类apply慢0.061/0.131/0.092s；因果待profile定位，不能归为确定波动，也不据单次回退否定整段复用。 |
 | 最近验证 | B七父分两轮通过，根R16/R46首过；95960ef编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。编辑延迟回退待处理。 |
@@ -47,6 +47,10 @@ B由新Sol/max代理在tmp/wt/perf-render-workset实施，不承担调研/归档
 正常实图：95960ef正式perf-render-workset-r23，combined-r23功能流程首轮通过。438次Present/21.869 FPS（前20.007，高9.30%），CPU69.53ms/帧（前77.50，少7.97ms）；稳态Private1457.535MiB（少2.940），最终/峰值1626.97MiB（峰值少61.15）。但小笔画apply/Undo/Redo中位0.248/0.280/0.183s，前0.186/0.185/0.145；拖动0.651/0.264/0.248s，前0.520/0.325/0.280；矩形0.810/0.722/0.787s，前0.718/0.668/0.700。三类apply分别慢0.061/0.131/0.092s，只有拖动Undo/Redo分别少0.061/0.032s。冷开10.801s（多0.749）、保存1.854s（多0.141）。按编辑≥渲染优先级，本批不能称综合优化成功；先提交原样结果，profile-r21定位等待/准备/维护，再决定是否具体修复或补一次必要定向观察。不重复无关基线，不先将回退归为波动。仍同图同机位、新PID、暖10秒/两窗10秒，无并行编译/测试，未清OS缓存。
 
 功能边界：9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，保存新PID冷开全点相同。返回/冷开各128项Scalar查询，sample1082/35。默认/广角/返回29/292/29发射器、19/26/19绘制，可见存活5968/4727/4664；完整稳态21349发射器/6710模型/311008存活/429764槽。三PNG根已看，无明显新增缺失，非全视角/原机像素/独立GPU时间证据。原件profile/xfsj-combined-r23/result.json、save-audit.json、build-r23/build-result.json及normal-summary.json；正式产品来源95960ef不能用后续维护HEAD替代。
+
+阶段后profile-r21：正常结果提交dade1e2后同产品25b81ec、原20阶段/25替换；20.122s/444 Present，诊断22.065 FPS/66.16CPUms每帧，不能覆盖正常21.869。inclusive均值Tick41.522ms（前50.500）、效果发布33.609ms（前34.489）、普通节点5.473ms，renderer准备6.228ms（前14.372，少8.144）。renderer累计2.61CPU秒（前4.83），隐藏过滤0.44s（前1.39）；节点prepare4.10s、PRE2发布2.53s，当前主要帧内成本回到效果侧，旧目录热点不再连续细修。分配15940.66MiB/25954932次、每帧35.902MiB/58457次，31自然GC/0强制GC；444/445阶段端点不同，父子不相加。
+
+编辑分相位（原正常票据，不重跑）：small服务端总时长中位0.1277→0.1298s，clientOutsideServer中位0.0618→0.1364s，外部部分包括请求、轮询及返回状态，不能全叫GPU/编辑计算回退。drag服务端0.4708→0.5232s、外部0.0488→0.1274s；rect服务端0.6792→0.7167s、外部0.0388→0.0931s，服务端也有增加，不宣称全面非回退。新诊断small apply中位0.1627s仅作波动对照，不回填正常0.2476s。r21三Stamp8.48ms而三笔画74.77ms，drag16Stamp205.03ms/整笔390.61ms，FIFO等待仍存在；rect三维护520.65ms，维护CPU0.49s/HeightDependencies.Query0.50s，较r20的0.51/0.50s基本相当。Query行级中资格区间扩展0.22s，并有多组map插入和排序，整段有明确可替换成本；下一批优先有界网格集合与输出枚举，不微调单一排序比较器。rect全局Step0.32CPU秒/333.02ms（44次）仍为次级候选，未改延期语义。原件profile/xfsj-profile-r21及profile-cum-r21.txt、profile-render-cum-r21.txt、profile-rect-author-r21.txt、profile-rect-query-list-r21.txt、profile-rect-global-r21.txt；phase完整数值记verification-summary.json的editPhaseComparison。
 
 ## 第二十三批普通PRE2屏外低频合同（2026-11-07）
 
