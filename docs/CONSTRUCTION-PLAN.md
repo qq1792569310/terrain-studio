@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第二十八批：作者调度页整批写入＋冻结维护WPM普通2×2细格复用，优先矩形编辑大头。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式1e0e118／perf-ordinary-preview-r26，后续仍独立槽。 |
-| 阶段 | 上一批正常24.594 FPS已提交，r24已收口；本批合同审定，待两个独立WT实施，不预填收益。 |
-| 基线提交 | e421a49文档检查点，产品e99cd0b；正常1e0e118、profile源9d4641b。 |
+| 阶段 | 本批两项产品已合入，实施定向与根组合首过；正式构建/实图待执行，不预填性能收益。 |
+| 基线提交 | 本批5da6333（A1源c13f0f9）＋1dcfec5（A2源eade87f）；上一正常1e0e118、profile源9d4641b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A1：war3/cliff/topology.go及新author_schedule_batch_test.go；A2：editdoc/pathing_terrain.go及新pathing_maintenance_batch_test.go。根文档/组合/实图；app/render/FW/libs不改。 |
-| 下一步 | height_sets复用A1；新pathing_maintenance_batch承担A2。根源审/串行合并→两父组合→build-r27/combined-r27→提交→profile-r25。 |
+| 下一步 | build-r27/combined-r27，提交正常结果后profile-r25；两个新WT已清，累计54，旧保留目标不动。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r24矩形作者scheduleSet0.22CPU秒、维护WPM0.28CPU秒；页整批与普通2×2细格复用可减少同源重复，实际收益待验。恢复峰值仍未证。 |
-| 最近验证 | 上一批C六父/根三消费者、combined-r26及profile-r24已收口；本批尚未实施或测试。 |
+| 最近验证 | A1四父8子0.503s、A2五父10子0.596s首过；根全局平滑/历史与噪声恢复两父首过，无新race/全套。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -37,6 +37,8 @@
 - 两工作树文件完全分离，各自中文提交；根审后串行合并，组合仅editdoc.TestTerrainGlobalSmoothMatchesBrushAndHistory与app.TestR12ControllerNoiseBackpressureAndRecoveryKeepAuthorState。一次build-r27/combined-r27，沿三类HTTP编辑、历史、恢复、新帧、保存审计/冷开和三图；提交正常结果后profile-r25再决定下一批。保首轮失败，修因后仅复验受改项，不以档案正文作主仓预期。
 
 本轮tmp额度2GiB，Go1.26.0/遥测off与固定FW临时modfile沿既有环境；不删third_party占位/建junction。根与最多两个实施者同时运行，未新增共享线程/锁/GPU API。根串行合并后标准Git清这两个新WT；第二十批已拒WT、其它已拒清理类型、config/原图/用户文件和正式证据保持。
+
+实施与组合：A1 c13f0f9→5da6333，仅topology.go最终updates的5行产品变化及118行跨页测试；A2 eade87f→1dcfec5，仅pathing_terrain.go的局部64格/16tile复用与142行真实Stage测试。根核writer仅在最终循环持有、freeze/清指针先于封口；原计数/标记及成本累计沿scheduleSet。A2在原flags成功后才检查特殊成员/记结果，坏特殊索引仍走原逐像素，原每格错误门/反馈/写入位置保持；局部表不出函数。A1真实首笔跨256槽页24块、后继覆盖16加8，与事前dirty/TileQuery字面及旧逐项COW身份对照，旧根不改；A2一个18×14真Stage核四象限、右下裁边、同2×2特殊四色及新旧Stage/可变作者隔离，没有复制错误/selector旧大矩阵。A1四父8子首过0.503s，A2五父10子首过0.596s；根1dcfec5的全局平滑/历史和噪声背压恢复首过，editdoc包0.383s、app包0.797s。原件author-schedule-batch-cpu-r0.*、pathing-maintenance-batch-cpu-r0.*、combined28-r0.*及source/status/go-env；无新race/全套。两个干净新WT标准Git移除，累计54；分支/证据与旧拒绝目标保留。正式build-r27/combined-r27尚待，不将局部通过当性能收益。
 
 ## 第二十七批普通动画共同预览节拍合同（2026-11-07）
 
