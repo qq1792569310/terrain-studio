@@ -20,7 +20,9 @@ C六父首轮通过；根复核后修正Undo测试中可能被旧ID缺项零值�
 
 默认→广角→返回冻结发射器29→292→29，默认/返回19批绘制；完整系统21349发射器／357794存活粒子。根查看三图未见明显地表、对象或粒子缺失；动画时刻、Near差异、有限RIBB视角与未测独立GPU时间仍为边界，不冒原机逐像素或全视角验收。
 
-[正常汇总](../tmp/perf-20261107/normal-summary.json)、[本轮全过程](../tmp/perf-20261107/profile/xfsj-combined-r10/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r10/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r10/build-result.json)。本目标26个开发WT已清，分支、正式程序、图片及保存副本保留。最近三批已改变旧热点，下一次只采当前稳态以确认后续优先级。
+[正常汇总](../tmp/perf-20261107/normal-summary.json)、[本轮全过程](../tmp/perf-20261107/profile/xfsj-combined-r10/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r10/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r10/build-result.json)。本目标26个开发WT已清，分支、正式程序、图片及保存副本保留。
+
+随后只采一次同产品稳态profile-r11：20.141秒/288帧，含采样14.299 FPS，不替代上述正常值；分配66.647MiB/帧（r8为69.288），35自然GC/0强制GC。普通map细分分配和重复剔除已退出热点，主要剩余为粒子池、节点矩阵/头和连续状态列；节点hint无条件克隆约372.6MiB/534万次分配，列为下一步所有权核查线索，不直接授权原地复写。原件及入口阶段均值见[施工计划](CONSTRUCTION-PLAN.md#当前状态)和[诊断原件](../tmp/perf-20261107/profile/xfsj-profile-r11/steady.profile.json)；本轮没有重复冷剖析或正常基线。
 
 ## 2026-11-07 第十批组合结果
 

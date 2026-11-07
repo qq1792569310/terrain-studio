@@ -12,9 +12,9 @@
 | 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa），正式实图a2d2b81；上批df82a5b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app的shore_runtime.go、effect_frame.go、scalar_runtime.go、node_runtime.go、attachment_runtime.go、prem_runtime.go、ribbon_runtime.go、effect_resources.go及新effect_objects.go；直接私有测试机械适配。A：water/types.go、native_points.go及原点直接测试。公开协议/数值/保存不改。 |
-| 下一步 | 正常实图通过。第九至十一批已改变r8热点，复用20个粗阶段工具只采一次当前稳态profile-r11，据此确认下一批；不重复原基线/冷剖析。两WT已清，本目标共26个。 |
+| 下一步 | 当前稳态profile-r11已完成；节点hint每次全量克隆仍约372.6MiB/534万次分配，下一步核完整hint读写所有者，再确认实际变化共享方案。未授权下一批实现；不重复原基线/同一剖析。26WT已清。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批FPS比上批约增22.2%，冷开/编辑改善，稳态Private仍增加约9.22MiB；继续以最新剖析判断剩余热点，不按旧分配数直接推断当前贡献。 |
+| 待证假设 | 本批FPS比上批约增22.2%，冷开/编辑改善，稳态Private仍增9.22MiB；最新分配66.65MiB/帧，粒子池/节点矩阵及头仍为大项。hint未变共享仅是待核方案，不跳时间采样或覆盖旧根。 |
 | 最近验证 | C六父首轮及单项Undo断言修正r1、A三父、根f8a3ea7组合三父通过；a2d2b81正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看。 |
 
 ## 综合性能第十一批实施合同（2026-11-07）
@@ -40,6 +40,10 @@ A沿TestR14NativeLow18ORPackedAndKnownDomains、TestR14NativeCOWRecordCopyAndIde
 combined-r10正常14.531 FPS、110.99CPU毫秒/呈现帧、冷开10.056s、保存1.768s。三类HTTP编辑/历史/恢复新帧、9927作者点、仅doo/w3e/wpm写集、3110成员及前缀、新PID冷开全点一致通过；返回/冷开各128项Scalar（sample775、16）。默认/广角/返回三图未见明显缺失，完整系统21349发射器仍运行。详细比较与有限视觉范围见成本报告顶部。
 
 本批后只补当前稳态诊断：profile-overlay-r11沿原20个入口，仅适配当前8处签名，25个Go overlay替换，产品文件不写；source=a2d2b81。沿xfsj-steady-profile.py热身10秒后20秒采样，不跑编辑/冷开剖析，不与编译/正常验收并行。旧r8的map克隆/剔除/标量分配已改变，不再作为当前剩余总量。
+
+诊断r11完成：20.141秒/288呈现帧、含采样14.299 FPS，分配20,126,813,432字节（66.647MiB/帧，r8为69.288），35自然GC/0强制GC。入口inclusive wall均值Tick66.30ms、publishEffects50.66、ordinaryNodes10.95、scalar2.08、attachments2.45、rendererPrepare13.30；父子不能相加，不冒独立GPU。alloc_space仍以粒子池6392.8MiB、NodePose.prepare3372.5MiB、发射器状态1518.7MiB、普通状态列1488.6MiB为前列；连续effect列749.4MiB仍有值复制，但原逐条map分配/排序已不在热点。
+
+原件profile/xfsj-profile-r11、profile-cum/alloc/objects-r11.txt；profile-node-alloc-r11显示NodePose矩阵两列约2.34GiB，cloneNodeHintState约372.6MiB（普通路径约361.6MiB），profile-details-r11保具体行归因。可核NodeHintState两bank的实际left变化后才分离，但必须先查全部写入及RIBB/DNC/旧根所有权；当前仅线索，不把“常相同”当充分证明。未新增产品失败/重跑；诊断EXE、DLL和许可副本、已完成空验证槽已清，原提取锁与证据保留。
 
 ## 综合性能第十批实施合同（2026-11-07）
 
