@@ -28,6 +28,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十批普通DOO剔除选择由独立可写map改为仅Contains/Count的冻结只读集合，同scene对象目录及View.Revision可复用；成功对象事件清引用，失败Apply保留，View改变产生新集合，旧集合不被覆盖。app只消费该读面作PRE2投影，renderer仍以自身当前scene/View结果决定真实收集；不接受外部标记为资格。空集合沿原完整快照语义，存在剔除时空drawModels仍为显式空投影，完整屏外运行保持。
 
+第十一批普通效果对象运行目录使用冻结ObjectID槽布局和每候选独占的连续effectModel列；热发布/重送共享索引，按原Slot/Generation顺序直接遍历，真正按ID访问保缺项零值/false语义。冷构造/作者事件仍保原顺序和事务接纳点，实际成员变化才重建索引，暖恢复保同Doc状态。此表不进入renderer只读结果，不改变附件/PREM/RIBB、派生顺序、退休绑定、随机或保存合同。
+
 
 
 
