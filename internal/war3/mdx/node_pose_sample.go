@@ -9,7 +9,7 @@ import (
 	"unsafe"
 )
 
-// 临时采样只在一次Prepare内借用；结果仅保摘要和矩阵，不持有池中切片。
+// 临时采样只供一次Prepare或帧内批次；结果仅保摘要和矩阵，不持有采样切片。
 type nodePoseSample struct {
 	translation, scale [3]float32
 	rotation           [4]float32

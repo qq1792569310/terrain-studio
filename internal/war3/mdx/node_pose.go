@@ -413,10 +413,14 @@ func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepar
 
 // LIGHT自己的三left由DNC候选持有；普通公开入口及两旧hint银行保持原布局。
 func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepareInput, lightHints []nodeHint) (*NodeHintState, *NodePoseResult, error) {
+	return d.prepareSampleBatch(before, input, lightHints, nil)
+}
+
+func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input NodePosePrepareInput, lightHints []nodeHint, batch *NodePoseSampleBatch) (*NodeHintState, *NodePoseResult, error) {
 	if d == nil || input.NodeDomain != ClassicNodeGameArithmetic {
 		return nil, nil, ErrClassicUnsupported
 	}
-	if before == nil || before.definition != d.info.Key || len(before.type0) != int(d.info.Type0Count) || len(before.type3) != int(d.info.Type3Count) {
+	if before == nil && batch == nil || before != nil && (before.definition != d.info.Key || len(before.type0) != int(d.info.Type0Count) || len(before.type3) != int(d.info.Type3Count)) {
 		return nil, nil, fmt.Errorf("节点hint与完整定义不符")
 	}
 	compiled := len(d.sequences) & 255
@@ -444,23 +448,32 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	var samples []nodePoseSample
 	sampleInputs := input.Ordinary && !d.staticBody
 	if sampleInputs {
-		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), instanceWorld: input.InstanceWorld, hasInputKey: true}
-		for i, duration := range d.globals {
-			if input.GlobalFrames != nil {
-				body.globals[i] = input.GlobalFrames[i]
-			} else if duration != 0 {
-				body.globals[i] = input.Time.GlobalElapsedMS % duration
+		body = &nodePoseBody{instanceWorld: input.InstanceWorld, hasInputKey: true}
+		if batch != nil {
+			shared, err := batch.sample(d, before, input)
+			if err != nil {
+				return nil, nil, err
 			}
+			samples, body.globals, body.inputKey, hints.next = shared.samples, shared.globals, shared.inputKey, shared.next
+		} else {
+			body.globals = make([]uint32, len(d.globals))
+			for i, duration := range d.globals {
+				if input.GlobalFrames != nil {
+					body.globals[i] = input.GlobalFrames[i]
+				} else if duration != 0 {
+					body.globals[i] = input.Time.GlobalElapsedMS % duration
+				}
+			}
+			slot := borrowNodePoseSamples(len(d.order))
+			defer releaseNodePoseSamples(slot)
+			if slot != nil {
+				samples = *slot
+			}
+			for ordinal, i := range d.order {
+				samples[ordinal] = d.sampleNode(i, &hints, &input, body.globals, lightHints)
+			}
+			body.inputKey = nodePoseSampleKey(samples)
 		}
-		slot := borrowNodePoseSamples(len(d.order))
-		defer releaseNodePoseSamples(slot)
-		if slot != nil {
-			samples = *slot
-		}
-		for ordinal, i := range d.order {
-			samples[ordinal] = d.sampleNode(i, &hints, &input, body.globals, lightHints)
-		}
-		body.inputKey = nodePoseSampleKey(samples)
 		reuse = previous != nil && previous.definition == d && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
 			classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:]) && previous.info.Camera.Present == input.Camera.Present &&
 			classicSampleFloatBits(previous.info.Camera.Eye[:], input.Camera.Eye[:]) && classicSampleFloatBits(previous.info.Camera.Target[:], input.Camera.Target[:]) &&
