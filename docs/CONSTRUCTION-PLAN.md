@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第四十批：普通屏外节点按实际读取生成帧头。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式af2fa5d／perf-pathing-parallel-r38，build-r38 ready。 |
-| 阶段 | A/C完整实现已合入1e939a8，根纯核两父和应用六父首次通过；正式实图及性能尚待。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式28b7b29／perf-deferred-node-view-r39，build-r39 ready。 |
+| 阶段 | 第四十批定向检查及实图正常组完成：CPU每帧少约12%，FPS约多2.06%，服务端编辑改善；阶段后profile待。 |
 | 基线提交 | 施工86add60；A76863c6→722ea60，C971fcfc→1e939a8；对照正式af2fa5d/profile源2da1579。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品已收口，根build-r39/combined-r39与现行文档；正常结果提交后profile-r37。不增加其它产品改动。 |
-| 下一步 | 正式build-r39/combined-r39核真实编辑/保存冷开/三机位与FPS；71个新WT已清。正常提交后更新profile-r37，未改GPU不重跑。 |
+| 本批白名单 | 产品/正常结果收口；根profile-r37四窗与现行文档，不追加其它产品改动或GPU组。 |
+| 下一步 | 正常结果提交后profile-r37核节点重封分配、主发布及编辑尾，按新热点再决定施工。71新WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 大批未消费结果头可取消其提前分配，减少CPU发布/GC与编辑尾；不能用16.7%分配占比推相同FPS收益。250ms节拍不改，原校验保留。 |
-| 最近验证 | A源76863c6两父首过包0.236s；C源971fcfc六父首过包0.853s，含延期/入镜/重送/驻留暖恢复，exit0/stderr空；正式实图待。 |
+| 待证假设 | 按读帧头减少的分配与主发布成本待新profile量化；正常CPU降幅不能冒FPS降幅，客户端和内存反向项继续记录。 |
+| 最近验证 | 正式28b7b29完整实图首过：810Present/40.319FPS，CPU33.160ms/帧；服务端三类apply及Undo/Redo均短于前组。保存冷开/恢复与三图通过。 |
 
 ## 第四十批普通屏外节点按读生成帧头合同（2026-11-08）
 
@@ -37,6 +37,10 @@
 实施/定向检查点（2026-11-08）：A源76863c667802fa9ce4609c0586249c9360ba0ca3→主线722ea605f40f88e773f0d6c76fee0ad9a6224dee，原Reframe校验完整分离，10增/2删；根两父首次通过，包0.236s。C实际以A接入提交aa55192为父，源971fcfc3a67b5ec93fb74773e6734b4734c6bbf4→主线1e939a8fceb2ba58a4a13bd51d071c7138043505，四文件27增/22删；scalar_runtime原调用已显式传stamp，未作无用改动。根核延期原校验仍在接纳前、冻结视图无live状态/可写缓存、同帧返回与旧头按读重封、真实Time/Camera/LastPoseStamp保留，晚RIBB仍取真实publication。原序重送验证未删除。
 
 根C六父首次全过，包0.853s：普通节拍/入镜、PRE2节拍、普通发布复用、结果目录/强引用、GPU驻留应用暖恢复、R46节点接纳恢复。旧普通预览父增加内部原指针与按读头/旧输入隔离断言；R86as单项持根适配按前述合同，旧结果不写穿等原断言保持。无新增共享写/线程，不加race；无GPU变更，不重复GPU或全套。原件node-reframe-check-cpu-r0.*、deferred-node-view-cpu-r0.*及各静态compile原件，来源/工作区/命令/Go1.26实际遥测off均记；C静态编译早于R86as单断言适配，但根六父在完整C最终源运行。根串行合入并标准Git移除两个干净新WT，累计71。当前只有定向正确性，不宣称实图速度收益，待build-r39/combined-r39。
+
+正常实图（2026-11-08）：正式源28b7b29b2fd40a9291a1d4270cddc257acdebe89、产品1e939a8；build-r39 ready/source preserved。combined-r39首过，810Present/20.0899s=40.3189FPS（前39.5057，+2.06%），CPU37.6965→33.1597ms/帧（少约12.03%）。三类apply/Undo/Redo服务端九项均比上一组短：小64.38/72.46/74.22→52.77/58.52/67.15ms，拖动246.46/109.98/114.00→216.50/101.76/104.71，矩形298.89/241.69/283.67→289.79/235.60/272.85。拖动作者110.66→118.88ms反向，但作者至Apply56.03→24.05、呈现尾79.77→73.56；各分段中位不可直接相加。客户端矩形apply/Redo、拖动Undo/Redo等仍反向，不表述所有端到端指标同向。
+
+冷开9.9855s/SaveAs1.7492s；稳态Private1525.01MiB（多6.315），恢复后1767.98（多56.86），累计峰值1820.10（少5.93）。实图编辑/历史/同版新帧、恢复、独立保存审计与新PID冷开全过，9927点、仅doo/w3e/wpm变化，3110成员无增删/内部改变，前缀/写集及全点冷开一致。返回/冷开各128项Scalar，sample1942/32。根已看默认/广角/返回三PNG，未见明显新增失真；LastError均空，GPU仍16672项、19/21/19draw，未改路径不重验GPU。原件profile/xfsj-combined-r39、build-r39和normal-summary/verification-summary；同图/机位、新PID、暖10秒与两窗10秒，无并行构建/测试、未清OS缓存/强制GC。单次结果不作统计显著或全视角结论，正常提交后才profile-r37。
 
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 
@@ -1536,7 +1540,7 @@ R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-RO
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式af2fa5d／perf-pathing-parallel-r38，build-r38 ready。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式28b7b29／perf-deferred-node-view-r39，build-r39 ready。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
