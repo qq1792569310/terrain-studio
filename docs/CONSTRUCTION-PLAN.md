@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
 | 轮次 | 第二十八批：作者调度页整批写入＋冻结维护WPM普通2×2细格复用，优先矩形编辑大头。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式1e0e118／perf-ordinary-preview-r26，后续仍独立槽。 |
-| 阶段 | 本批两项产品已合入，实施定向与根组合首过；正式构建/实图待执行，不预填性能收益。 |
-| 基线提交 | 本批5da6333（A1源c13f0f9）＋1dcfec5（A2源eade87f）；上一正常1e0e118、profile源9d4641b。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bacb592／perf-edit-batch-r27，后续仍独立槽。 |
+| 阶段 | 第二十八批正常实图首过：25.188 FPS，小笔画0.173s、拖动0.390s、矩形0.561s；矩形服务端0.389s，整体优秀目标未完成。 |
+| 基线提交 | 产品5da6333＋1dcfec5；正式bacb592实图通过，上一profile源9d4641b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A1：war3/cliff/topology.go及新author_schedule_batch_test.go；A2：editdoc/pathing_terrain.go及新pathing_maintenance_batch_test.go。根文档/组合/实图；app/render/FW/libs不改。 |
-| 下一步 | build-r27/combined-r27，提交正常结果后profile-r25；两个新WT已清，累计54，旧保留目标不动。 |
+| 下一步 | 提交第二十八批正常结果后profile-r25，按新热点决定后续；54WT已清，旧保留目标不动。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r24矩形作者scheduleSet0.22CPU秒、维护WPM0.28CPU秒；页整批与普通2×2细格复用可减少同源重复，实际收益待验。恢复峰值仍未证。 |
-| 最近验证 | A1四父8子0.503s、A2五父10子0.596s首过；根全局平滑/历史与噪声恢复两父首过，无新race/全套。 |
+| 待证假设 | 矩形作者/服务端均下降，下一profile核作者页与WPM剩余成本；稳态Private多9.10MiB、恢复峰值下降但根因未证。 |
+| 最近验证 | A1四父8子、A2五父10子、根两父及build-r27/combined-r27首过；三类编辑/历史/恢复/保存冷开、256项Scalar和三图已核；无新race/全套。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -39,6 +39,10 @@
 本轮tmp额度2GiB，Go1.26.0/遥测off与固定FW临时modfile沿既有环境；不删third_party占位/建junction。根与最多两个实施者同时运行，未新增共享线程/锁/GPU API。根串行合并后标准Git清这两个新WT；第二十批已拒WT、其它已拒清理类型、config/原图/用户文件和正式证据保持。
 
 实施与组合：A1 c13f0f9→5da6333，仅topology.go最终updates的5行产品变化及118行跨页测试；A2 eade87f→1dcfec5，仅pathing_terrain.go的局部64格/16tile复用与142行真实Stage测试。根核writer仅在最终循环持有、freeze/清指针先于封口；原计数/标记及成本累计沿scheduleSet。A2在原flags成功后才检查特殊成员/记结果，坏特殊索引仍走原逐像素，原每格错误门/反馈/写入位置保持；局部表不出函数。A1真实首笔跨256槽页24块、后继覆盖16加8，与事前dirty/TileQuery字面及旧逐项COW身份对照，旧根不改；A2一个18×14真Stage核四象限、右下裁边、同2×2特殊四色及新旧Stage/可变作者隔离，没有复制错误/selector旧大矩阵。A1四父8子首过0.503s，A2五父10子首过0.596s；根1dcfec5的全局平滑/历史和噪声背压恢复首过，editdoc包0.383s、app包0.797s。原件author-schedule-batch-cpu-r0.*、pathing-maintenance-batch-cpu-r0.*、combined28-r0.*及source/status/go-env；无新race/全套。两个干净新WT标准Git移除，累计54；分支/证据与旧拒绝目标保留。正式build-r27/combined-r27尚待，不将局部通过当性能收益。
+
+正常实图：bacb592正式perf-edit-batch-r27，combined-r27一次通过。505次Present/20.049s，25.188 FPS（前24.594，提高2.41%），CPU57.15ms/帧（前59.21，少2.06）。小笔画apply/Undo/Redo中位0.173/0.185/0.170s，前0.178/0.172/0.246；拖动0.390/0.175/0.290s，前0.431/0.172/0.278；矩形0.561/0.513/0.500s，前0.637/0.576/0.606。服务端apply小笔画0.0857→0.0904s、拖动0.3285→0.2944s、矩形0.5277→0.3885s；矩形作者0.2776→0.1934s、Apply至呈现0.2142→0.1704s，服务端减少26.4%。客户端矩形只少0.0764s，保原100ms轮询及前后state成本，不把差额当纯网络。拖动作者0.1535→0.1158s。小笔画Undo、拖动Undo/Redo与冷开未同向；冷开10.357s（多0.087）、保存1.801s（少0.020），稳态Private1486.37MiB（多9.10），最终/峰值1646.03MiB（峰值少78.57）。本轮rect末Private1455.46、recover后1646.03；未证明恢复峰值根因。同图/机位、新PID、暖10秒/两窗10秒，无并行构建测试，未清OS缓存，单次结果不作统计显著或全因果结论。
+
+三类HTTP编辑/历史/恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar，sample1226/36、revision35/1。默认/广角/返回29/292/29发射器、19/25/19绘制、可见存活5976/4687/4625；完整稳态21349发射器/6710模型/310684存活/429511槽。三PNG根已看未见明显新增缺失，不作全视角、持续长笔画、原机像素或独立GPU计时保证。原件profile/xfsj-combined-r27/result.json、save-audit.json、build-r27/build-result.json及normal-summary.json。先提交结果再profile-r25，复用原20阶段/25替换，不重跑旧基线。
 
 ## 第二十七批普通动画共同预览节拍合同（2026-11-07）
 
@@ -1111,7 +1115,7 @@ R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-RO
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
-| 版本 | 已验产品0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）；本批合并完成后由根统一升0.17.52并构建，子轮次不改版本文件。新计划／维护提交不替换实际来源。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bacb592／perf-edit-batch-r27，后续仍独立槽。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
