@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十一批：按r17编辑等待链，在窗口owner进入重帧准备前非阻塞交付已完成GPU回执。 |
+| 轮次 | 第二十一批已收口并更新r18；下一阶段回到效果发布和帧准备的主要计算/复制成本。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f4819df／perf-owner-completions-r20，后续仍独立槽。 |
 | 阶段 | 小笔画0.262s、拖动0.793s、矩形0.797s，正常15.627 FPS；冷开10.575s、保存2.064s、稳态Private1456.51MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十一批产品6d65501、正式f4819df，combined-r20首轮通过；本阶段提交后更新profile-r18。 |
+| 基线提交 | 第二十一批产品6d65501、正式f4819df；阶段提交b23b5c0后profile-r18首轮完成，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：仅nativehost/host_windows.go的原owner帧Tick接线，既有PollSceneCompletions提前调用；无新接口/并发/等待，FW/libs不改。根维护计划和接口说明。 |
-| 下一步 | 提交本阶段结果后更新profile-r18，再按新的编辑/渲染大热点决定下一批。44WT已清，第二十批WT按拒绝边界保留。 |
+| 本批白名单 | 下一产品批次尚未分派；根依据r18核效果发布/帧准备的完整CPU消费者、GPU持续驻留与同步成本，再落具体合同，不授权小叶或防御框架。 |
+| 下一步 | 优先解决publishEffects约48.65ms和Renderer.Prepare约15.16ms的主要链，核CPU重复计算/复制与GPU并行收益；不继续追已解决的完成轮询、局部排序或小摘要。44WT已清，第二十批WT保留。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本轮正常15项编辑的Present至完成回执差为0–1ms，等待整帧假设已获时序支持；FPS/加载/保存有回退，不能把交付等待缩短当GPU耗时为零。效果发布与帧准备仍待新profile确认。 |
-| 最近验证 | 第二十一批六父支撑与正式实图编辑/历史/恢复/保存审计/冷开/查询/三图首过。小笔画和矩形改善，拖动apply等未全面改善；本阶段尚待提交后profile-r18。 |
+| 待证假设 | r18普通节点5.42CPU秒、PRE2发布4.87s仍突出；GPU迁移须覆盖状态和CPU消费者，未有端到端收益。含采样小笔画窗口帧链延迟增大，不以正常单次改善宣称所有负载均无退化。 |
+| 最近验证 | 第二十一批六父及正式实图通过；提交b23b5c0后r18稳态和三编辑窗口完成，诊断14.394 FPS与正常15.627分列；早轮询在诊断中仍交付于约0–1ms。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -43,6 +43,12 @@
 正常实图：f4819df正式perf-owner-completions-r20，combined-r20一次通过。小笔画apply/Undo/Redo中位0.262/0.299/0.246s，较前少0.022/0.070/0.052s；拖动0.793/0.280/0.283s，apply多0.062s而Undo/Redo少0.089/0.106s；矩形0.797/0.725/0.750s，少0.058/0.008/0.012s。全部15项的Present到Completed记录间隔为0–1ms、各场景中位0ms（前57–65ms），只是非等待回执交付时序，非GPU执行时间为零；两个时间戳仍在原独立回调写入，未被代码重标。313次成功Present/15.627 FPS、CPU94.10ms/帧，冷开10.575s、保存2.064s、稳态Private1456.51MiB，最终/峰值Private1738.34MiB。FPS较前低2.39%、冷开多0.194s、保存多0.228s、峰值多4.81MiB，CPU帧耗少4.73ms、稳态少11.285MiB；单次同图/机位、新PID、暖10秒/两窗10秒，不归因全部波动或冒全面改善。
 
 三类HTTP编辑、历史、恢复、新帧、保存审计、新PID冷开通过；9927点变化，仅doo/w3e/wpm变化、3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询、sample768/24；默认→广角→返回发射器29→292→29、绘制19→27→19，完整稳态21349发射器/358500存活/429196槽。三PNG经根查看未见明显新增缺失，非全视角/原机像素或独立GPU时间证据。原件profile/xfsj-combined-r20/result.json、save-audit.json、build-r20/build-result.json；基线时序分析profile-present-completion-r17.json来自既有记录，不是新采样。阶段结果先提交，再更新profile-r18；44WT已清，第二十批WT及已拒清理类型保持。
+
+阶段后profile已更新：b23b5c0上r18沿原20阶段/25替换、原xfsj-cost.py一次完成。稳态20.008s/288 Present，含采样14.394 FPS、CPU103.95ms/帧；正常15.627保持。分配14281.20MiB/18967201次，约49.588MiB/65858次每帧，27自然GC/0强制GC。阶段端点计数287–289，inclusive均值Tick65.555ms、publishEffects48.650ms、普通节点8.318ms、Renderer.Prepare15.160ms；CPU累计NodePose.prepare5.42s、PRE2 publishParams4.87s、Renderer.Prepare4.06s，不能把父子累加或当GPU时间。
+
+rect窗口2.85s/4.05CPU秒，PlanMaintenance0.57s、pathing闭包0.38s/WPM0.35s、Query0.51s；三次维护墙钟625.47ms，仍接近上轮600ms，未恢复逐块冻结成本。small三个Stamp合计15.92ms，但runBrushStroke151.47ms、十二次维护282.42ms，帧链本窗口Tick111.30ms/publishEffects83.32ms，比r17诊断高；drag笔画570.55ms/16Stamp236.14ms、四维护302.34ms。保留波动原件，不因正常编辑改善而掩盖诊断下等待增大，也不把未改的计算路径直接归因给早轮询。三个场景Present至完成回执中位0/0.508/0ms，最大约1.062ms，原真实门保持。原件profile-cum-r18.txt、profile-rect-author-r18.txt、profile-pre2-cum-r18.txt与profile/xfsj-profile-r18；没有重跑旧基线或扩大矩阵。
+
+下一阶段按新profile回到效果发布和renderer准备，根先确定可整体消掉的重复工作及GPU驻留所有权，再给实施代理具体白名单。GPU单独矩阵/积分小叶搬迁仍不足以消除状态复制、CPU消费者和同步；不新设一个仅用名称宣称GPU优化的子任务，不重复完成轮询/小摘要/局部排序的微调。当前阶段已提交及更新profile，整体优秀目标继续。
 
 GPU方向的本轮取舍：r17的NodePose.prepare5.11CPU秒、PRE2 publishParams5.05s（含step2.40s、detachPool1.12s）仍是成组迁移候选；不能只搬积分后逐帧回读全状态。现renderer已有静态几何/UV存储与GPU矩阵调色板蒙皮（model_pages.go约550–580），当前可见模型sampleModel仅0.21CPU秒、PRE2几何投影0.65s，先重做它们无法覆盖主要发布成本。work68的war3现代化优化.md中静态驻留/实例化/减少CPU流式拷贝仅作方向参考；54.89MB、300FPS等推算不是本图实测，“无视锥剔除”等已被后续资料修正，不采为事实。屏外停模拟/单次dt快进建议本批不采用；原tmp建议的字节准入也已被现行用户规则和接口替代。后续继续根据新profile审定节点/粒子持续驻留的完整CPU消费者、上传与同步方案，不提前授予GPU产品写入。
 
