@@ -9,13 +9,13 @@
 | 轮次 | 第二十七批：无其它逐帧CPU消费者的普通节点/标量/PRE2共享屏外250ms节拍，入镜前完整更新。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d1212f7／perf-brush-runtime-batch-r25，后续仍独立槽。 |
 | 阶段 | 本批正常实图通过，22.639 FPS；小笔画0.168s、拖动0.514s、矩形0.657s；拖动作者/服务端时间下降，峰值多111MiB待新profile对照，整体优秀目标未完成。 |
-| 基线提交 | 675c3bb维护检查点；产品3a3d2ff、正式d1212f7，结果c703a79提交后profile-r23已完成。 |
+| 基线提交 | 第二十七批产品e99cd0b（C源84d34d1），定向/组合已过；上一正常d1212f7，profile-r23已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、effect_frame.go、attachment_runtime.go、新ordinary_preview_test.go；必要直接私有调用测试适配。根文档/一次单帧诊断/组合/实图。纯核/render/FW/libs不改。 |
-| 下一步 | 复用PRE2预览C代理在tmp/wt/perf-ordinary-preview实施，根源审/三个实际CPU消费者组合/build-r26与combined-r26；提交结果后profile-r24。51WT已清，恢复峰值与第二十批保留。 |
+| 下一步 | 根build-r26/combined-r26；提交结果后profile-r24。52WT已清，恢复峰值与第二十批保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 单帧6618普通动态节点中5648无其它CPU消费者，包含3565 PRE2及2083无PRE2；同步节拍可省大批重复准备，实际收益待验。恢复峰值原因仍未证。 |
-| 最近验证 | C五父CPU/两父race/根R13首过；d1212f7编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首过，客户端与服务端分列。 |
+| 最近验证 | 本批C五旧父首过，新父修RIBB夹具后定向通过；根R80/R79/R92e三父0.501s首过。新正常实图尚待，未跑全套/新race。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -40,6 +40,8 @@ GPU分工已核当前源：render/assets/model.vert按samplePage矩阵在GPU处�
 - C CPU一次六父：新父、TestPRE2OffscreenCadenceAndVisibleCatchup、TestR46HostNodeHintAcceptanceAndRecovery、TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirectoryAndRoots、TestR46HostNodeHintHistoryAndConsumers。无新增线程/锁，不额外race。根组合TestR80LocalLightRuntimeSampling、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments三个父；再单次build-r26/combined-r26，提交后profile-r24。保首轮失败，修实际原因后只复验受影响项，不改旧正常路径expected。
 
 复用pre2_preview_app代理，在新tmp/wt/perf-ordinary-preview独立施工；Go1.26.0/遥测off、2GiB、固定FW临时modfile沿旧环境，不删占位/建junction。根串行合并并清新WT，旧已拒目标/config/原图/用户文件保持。此合同落实已有用户“屏外低频、入镜补算”许可，不另请求许可，也不称全部动画分级完成。
+
+实施与组合：C源84d34d1→主线e99cd0b，五个授权app文件，未改纯核/render。根核冷资格、原clock/完整来源前置、作者dirty不重置动态hint F、两族共同延期、实际取样头/每槽pose列与零附件绑定返回；原publishEffectModel在PRE2为nil时本来立即返回，收进PRE2分支为等价删除空调用。C r0五旧父全部通过，新父plain/plain_pre2通过，mixed新夹具误把共同Time.GlobalElapsedMS期望为40而实际为0。根核原ribbon_pose.go及model_publication.go：共同Time只填Sequence/FrameMS，实际全局时钟另存publication.PreviewGlobalElapsedMS；仅修新mixed字面为0并额外核独立全局值40，不改产品/旧expected。r0包1.261s为保留失败原件；r1只新父三子全过0.825s。根e99cd0b的R80灯/R79 PREM/R92e事件附件三父首轮0.501s通过。原件ordinary-preview-cpu-r{0,1}.*、combined27-r0.jsonl及source/status/go-env；无新race/全套。新WT标准Git移除，累计52；旧拒绝目标/正式与验证原件保持。build-r26/combined-r26尚待，不将单帧资格数当实际FPS提升。
 
 ## 第二十六批整笔作者FIFO合同（2026-11-07）
 
