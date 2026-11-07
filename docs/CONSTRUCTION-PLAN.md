@@ -11,7 +11,7 @@
 | 阶段 | 第三十二批已收口；根完成节点/GPU成本细分，第三十三批冷关联合同已审定，待C实施。综合优秀未完成。 |
 | 基线提交 | 产品a2d9f69+45f0deb；正常3585011，profile源4e3002b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app/playback_clock.go、playback.go、node_runtime.go、scalar_runtime.go、effect_frame.go，新ordinary_frame_bindings.go及测试；event_runtime_r84_test.go仅seek写入改走现commit。根文档/集中验收。 |
+| 本批白名单 | C：app/playback_clock.go、playback.go、node_runtime.go、scalar_runtime.go、effect_frame.go，新ordinary_frame_bindings.go及测试；R84仅seek写入改走现commit，scalar_cursor_r36_test.go/scalar_r34_test.go仅两处坏时钟夹具改走clone。根文档/集中验收。 |
 | 下一步 | 复用C独立WT完成跨节点/标量/PRE2的冷关联；定向CPU后根组合及build-r32/combined-r32，提交后23阶段profile-r30。60WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 节点worker的播放锚查找/来源比较约2.05CPU秒，另有多消费者目录联查；冷绑定能否显著缩小整体24.185ms发布及编辑竞争，须正常与新profile证明。 |
@@ -36,11 +36,13 @@ GPU边界已核当前model.vert：位置/法线按SamplePage矩阵在GPU变换�
 - C复用pre2_preview_app，在新tmp/wt/perf-ordinary-frame-bindings，白名单playback_clock.go、playback.go、node_runtime.go、scalar_runtime.go、effect_frame.go，新ordinary_frame_bindings.go和ordinary_frame_bindings_test.go；纯核/render/FW不改。playbackClock只持一个私有冻结关联缓存，键为当前ordinaryResultIndex/effectObjectIndex指针；对象锚被实际替换时清缓存，clone也清缓存，失败的作者/播放规划不提前清。add成功写入、非空commit、非空patch.anchors这三个写口统一覆盖；仅暂停/速度/global及空作者patch不引起无意义重建。
 - 关联只持两个冻结索引、按普通行对齐的playbackAnchor值/来源匹配事实，以及ordinary→effect和effect→ordinary槽号；缺项沿旧语义用-1/false表示，不能降格实际坏来源。冷建可做必要map查找并计算原来源谓词，原消费者在原门处报告原错误，不提前新增错误或改变跳过顺序。该缓存不存Time、世界矩阵、state/result、hint、ModelAsset、整个Document或可写clock引用；不加新的generation/hash/额度/锁。仅同owner在parallelFrameRange之前建立，worker只读；候选失败可保这份同源纯元数据，逻辑结果仍只在完整发布成功后接纳。
 - prepareOrdinaryNodes用对齐锚与原来源事实，仍执行当前times.resolveAnchoredTime、preF/播放代/延期与入镜检查；PRE2延期资格从本次d.objects.values对应槽读取，缺项用原零effectModel含义。prepareOrdinaryScalars未准备节点的路径复用同锚，混合publication从本次候选objects.values槽读取；原fullKey、实际Time与失败原子性保持。effect_frame普通效果循环按反向槽取本次ordinaryStates，保state.asset与实际model.asset的原比较、无节点/Legacy原ResolveClassicTime回退与候选顺序。不能缓存可变化的model.first/visibilityF/publication，也不改变共享取样、随机或Node/PRE2节拍。
-- 旧FrozenModelTimes/HTTP查询、未知ID/代次/来源及renderer最终完整帧检查保持。旧结果与关联行不可原地改写，新的source/index/锚产生新缓存。R36/R34坏时钟夹具经clone清缓存仍须拒绝缺锚；R86as故意坏fullKey仍由原标量门拒绝。唯一必要旧夹具适配为R84测试直接写clock.objects的seek改用现clock.commit传同一锚（不改时间/序列/预期），以走实际COW写口；不修改其它旧expected。
+- 旧FrozenModelTimes/HTTP查询、未知ID/代次/来源及renderer最终完整帧检查保持。旧结果与关联行不可原地改写，新的source/index/锚产生新缓存。R36/R34坏时钟夹具原为浅拷贝后直接替换objects（首次合同误记为clone，见下方失败更正），现改用真实clock.clone后再清锚，原缺锚拒绝及零接纳断言保持；R86as故意坏fullKey仍由原标量门拒绝。R84直接写clock.objects的seek改用现clock.commit传同一锚（不改时间/序列/预期），以走实际COW写口。仅以上三处旧夹具适配，不修改其它旧expected。
 - 新TestOrdinaryFrameBindingsReuseAndInvalidation用现真实发布夹具，核暖帧复用、实际seek/源或成员变更后重建、clone缺锚错误、旧行保留，以及只有effect或只有scalar的缺项；跨两方向关联均须实际消费者使用，不能只测缓存内部数组。CPU一次七父：新父、TestOrdinaryPublishReuse、TestOrdinaryPreviewCadenceAndVisibleCatchup、TestR86asFrameResultDirectoryAndRoots、TestR84EventCrossingSpawnSplatPauseSeekHideReframe、TestR36HostLocalScalarHistory、TestR3ControllerWarmAddAndTransformKeepSparseAnchors。没有新增并发写/线程，不另加race或全套；首次失败保原件、修因后只复验受改项。
 - 根组合两父TestR3ControllerFrameGoalsBindSimulationAndFreshSample、TestR3ControllerModelRecoveryPreservesClockAndWholeTail，再build-r32/combined-r32，沿原地图三编辑/历史/恢复/保存冷开及三机位。提交正常结果后23阶段profile-r30，比较主发布、节点worker及作者竞争；不可把缓存命中直接称FPS收益。临时profile签名如改变由根适配原生成器，不改产品埋点或口径。
 
 tmp额度2GiB，Go1.26.0/遥测off及固定FW临时modfile；C只实施及授权CPU，根源审/集中产品验证/串行合并/新WT清理。原图/config/用户文件/旧拒绝目标与正式证据保留，不push/tag，不新建存档套件。
+
+首轮夹具更正：ordinary-frame-bindings-cpu-r0七父中六父通过（含新真实发布父），R36/candidate_failure_budget_and_accepted_retry失败。根复核R36:394、R34:277实际均为bad := *clock，随后直接置空objects，浅拷贝保留了此前关联；原合同称其“经clone”不准确。实际生产锚写口均按本合同失效，新父的真实clone缺锚断言已通过。批准只把这两处夹具改为clock.clone及相应指针传参，仍置空objects并保原错误/零发布断言；生产不加map形状预检。r0原件保留；仅复验R36该子和同因R34/logical_abort_budget_and_rng_rollback，其它已过范围复用原源与r0，不重跑七父或全套。
 
 ## 第三十二批作者与预览分离合同（2026-11-08）
 
