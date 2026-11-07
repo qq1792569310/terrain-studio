@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十七批：普通非RIBB PRE2的GPU驻留模拟与绘制。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式ef63e0b／perf-pre2-resident-r36，上一正式a6e2015保持。 |
-| 阶段 | 完整实现/定向CPU/GPU及正常实图已完成；CPU每帧少12.77%，FPS31.750略低、编辑有正反向，阶段后profile待更新。 |
+| 阶段 | 完整实现/正常/阶段后CPU profile与新GPU Frame计时完成；主发布20.328→16.475ms，但全Host帧GPU约6.1ms，综合优秀仍未闭合。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品不改；根做profile-r34四窗与新驻留版本GPU计时overlay，维护当前文档/临时汇总，不另加新优化。 |
-| 下一步 | 正常结果提交后profile-r34沿24阶段/28替换四窗，再gpu-r2默认/广角各10秒；更新当前CPU/GPU热点后才定下一施工。67WT已清，不重跑已过CPU/GPU父或正常组。 |
+| 本批白名单 | 产品不改；根只在tmp适配现GPU计时到Passes模式，并复用已验驱动默认一窗，维护当前文档/汇总。 |
+| 下一步 | gpu-r3默认10秒按完成回执分pass核新增6ms所在；不再加广角/编辑/保存/CPU采样。结果后定下一产品合同，67WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 实图16672发射器/约30.9万存活已在GPU，CPU侧约2476存活；剩余发布/包准备/执行热点及新GPU耗时待profile。稳态Private多101.455MiB而峰值少70.40MiB，贡献尚未证。 |
-| 最近验证 | 定向CPU/GPU保持；build-r36 ready且source保全，combined-r36全流程首过、冷开全点相同、三PNG已看。正常31.750 FPS/37.58CPUms每帧，非整体目标完成。 |
+| 待证假设 | GPU统计kernel当前单invocation遍历全部驻留发射器，是新增GPU大头候选；尚无pass计时，不先改产品。稳态Private增量原因仍未证，排在编辑/渲染之后。 |
+| 最近验证 | profile-r34四窗首过，Tick28.054→22.164ms、分配22.940→22.561MiB/Present；gpu-r2默认314条全齐/广角269条缺末尾3条，均值6.084/6.135ms。正常31.750不被诊断FPS替换。 |
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
@@ -76,6 +76,14 @@ GPU r0在真实scene901/token2/submission1完成并Present后，夹具把x/y的0
 HTTP三类编辑/历史/恢复/新帧、保存审计及新PID冷开通过；9927点、仅doo/w3e/wpm变化，3110成员无增删/内部改变，prefix/writeSet true、coldExact true。返回/冷开各128项Scalar、sample1525/33、revision35/1。根看三机位PNG并对照上一正式默认图，未见明显新增失真，非全视角/长笔画/原机像素结论。原件build-r36/build-result.json、profile/xfsj-combined-r36/{result,save-audit}.json；正常和GPU覆盖并入既有汇总，无新版本归档文档。临时产品已退出。
 
 本正常结果提交后，根复用既有24阶段/28替换做profile-r34四窗（steady/small/drag/rect），产品不改；然后复用已修写出握手的GPU overlay/稳态驱动做新驻留代码gpu-r2默认/广角各10秒。后者是新增GPU路径的实际耗时，不重复驻留前r1结论；不额外跑保存、CPU集合或实图矩阵。两者结束后按新热点选择下一项，不因单轮FPS未升否定迁移，也不以CPU下降宣称综合优秀。
+
+阶段后profile-r34（2026-11-08）：源fab2306、产品4f7d73e，24阶段/28替换未改签名，四窗首次完成。稳态626 Present/20.122s，诊断31.110 FPS/36.19CPUms每帧；正常仍31.750/37.58。Tick28.054→22.164ms，globalStep1.558→0.862，主发布20.328→16.475，节点3.460→3.367，标量0.762→0.758，renderer6.068→4.728；Capture却0.867→1.425ms。阶段626/627/628与Present端点不同，inclusive父子不相加。每Present分配22.9403→22.5608MiB（少约1.65%），malloc35086→36567（增加），28自然GC/0强制；不是粒子搬走后全CPU复制消失。
+
+采样CPU26.63s/20.16s墙钟，主发布10.04→7.40秒、PRE2发布2.23→1.08、普通节点worker3.90→3.87、renderer3.24→2.99；QueuePresent调用栈0.52→3.78秒，含驱动/等待等，不是独立GPU时间。新preparePRE2ResidentPacket约0.54CPU秒，GC worker1.81→2.23秒。拖动16stamp114.78→100.98ms、整笔133.53→126.55，四次PlanMaintenance197.45→173.29；矩形三次维护311.08→319.93ms反向。small/drag/rect最大Tick39.45/48.14/56.53→35.54/37.47/52.18ms；新编辑窗含更多延期/空轮，不以平均Tick降幅冒有效帧收益。原件profile-overlay-r34、profile/xfsj-profile-r34、profile-{cum,comparison,resident-submit}-r34与profile-present-r33.txt。
+
+新GPU Frame计时gpu-r2（同源fab2306，产品不改）两窗首次完成：默认Token(317,631]314条全齐/314 Present，均值/中位/P95/最大6.083668/6.074320/6.402496/6.641056ms，诊断31.383 FPS；广角(636,908]269条/272 Present，缺906–908，6.135465/6.139680/6.474464/6.833536ms，诊断26.925 FPS。Scene/Revision/View/ViewEpoch/DeviceEpoch均1、CameraRevision1/2；总905条含预热，稳态仅取对应区间，P95 nearest-rank。比迁移前r1的0.195/0.230ms多约5.9ms，证明GPU成本已迁移，不能以CPU省工直接推出FPS收益；也不能从Frame耗时断言单个kernel。
+
+下一根诊断限定gpu-r3默认一窗10秒：固定FW已有SceneTimingPasses，按实际packet.Profile/pass.Profile记录已完成query，保原回执Token边界/写出握手，只改临时overlay选择模式与保留非FullFrame packet行，原产品/FW文件不写。每V3包的模拟/统计/排序/主绘制区间分别报告；start在本pass录制前、end在之后，可能含前置同步且阶段重叠，不相加为整帧或冒独占kernel时间。源码pre2_resident_summary.comp是local_size_x=1并串行扫全部16672项，先核这条候选是否解释当前6ms再派施工。直接复用现工具约30秒运行加短构建，不造新诊断框架，不重复正常/广角/编辑/保存/CPU集合。原gpu-r2两窗原件冻结。
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 

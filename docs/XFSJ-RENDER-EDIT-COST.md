@@ -28,7 +28,11 @@ CPU每帧少5.50ms（12.77%），但639次Present/20.126s，FPS低约1.71%，不
 
 根定向CPU七父及GPU父通过；GPU首错为新夹具拒绝合法负零，只修夹具后复验通过。实图HTTP三类编辑、Undo/Redo、恢复、新帧、SaveAs独立审计及同EXE新PID冷开首次通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部改变，前缀和写集保全，冷开全点相同。返回/冷开各128项Scalar，sample1525/33、revision35/1。根已看默认/广角/返回PNG并对照上一正式默认图，未见明显新增失真；仅该图三机位，不冒全视角、长笔画或原机像素证明。
 
-下一步先提交本正常记录，再更新profile-r34的steady/small/drag/rect四窗和新驻留路径GPU计时，区分主发布、GPU包准备/提交与真正GPU执行成本。上一gpu-r1的0.195/0.230ms属于驻留前产品ed93de7，不能沿用为本批GPU耗时。未授权下一优化，也不因本轮FPS未升否定整段迁移；综合优秀目标保持开放。
+阶段后profile-r34四窗已完成（源fab2306，24阶段/28替换）：主发布20.328→16.475ms、Tick28.054→22.164、globalStep1.558→0.862、renderer6.068→4.728；Capture0.867→1.425ms反向。每Present分配22.940→22.561MiB只少约1.65%，malloc35086→36567增加，28自然GC/0强制。主发布采样CPU10.04→7.40秒、PRE2发布2.23→1.08，QueuePresent调用栈0.52→3.78秒；后者含驱动/等待，不当GPU时间。诊断31.110 FPS，正常仍31.750。矩形三次PlanMaintenance311.08→319.93ms反向，不能以主发布改善掩盖编辑路径。
+
+新驻留代码gpu-r2已完成真实Frame计时：默认314条/314 Present，GPU均值6.0837ms、中位6.0743、P95 6.4025、最大6.6411；广角269条/272 Present，均值6.1355、中位6.1397、P95 6.4745、最大6.8335ms，缺末尾三条不补值。各窗按Scene/Revision/View/ViewEpoch/DeviceEpoch及Token对齐，P95 nearest-rank；全Host帧包含scene、UI与最终输出，不是扫描延迟。相对驻留前0.195/0.230ms，新增GPU成本约5.9ms；诊断FPS31.383/26.925单列，不混正常组。[新GPU时间](../tmp/perf-20261107/profile/xfsj-gpu-r2/gpu-summary.json)。
+
+当前统计shader由一个invocation串行扫全部驻留发射器，属于新增GPU大头候选。下一步仅补默认10秒的已完成pass区间，区分模拟/统计/排序/绘制与同步，不把区间相加成GPU帧时间；据此再定产品优化。未因本轮FPS未升否定整段迁移，综合优秀目标保持开放。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r36/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r36/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r36/build-result.json)。本批三开发WT均已合并清理，累计67，旧拒绝目标与证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
