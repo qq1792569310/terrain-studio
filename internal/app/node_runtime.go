@@ -127,6 +127,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 	// 候选拥有独立值列，旧列与hint只读；成功整帧接纳前不会替换活表。
 	index := d.scalarObjects.index
 	out := scalarObjectTable{index: index, states: make([]scalarObjectState, len(d.scalarObjects.states))}
+	var batch mdx.NodePoseSampleBatch
 	err := parallelFrameRange(len(out.states), func(i int) error {
 		slot := index.slots[i]
 		id := slot.id
@@ -148,7 +149,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
-				before.nodeState, before.nodeResult, err = prepareNodePose(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: source.nodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
+				before.nodeState, before.nodeResult, err = batch.Prepare(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: source.nodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
 			}
 			if err != nil {
 				return err
