@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十三批：冻结普通节点/标量/效果的播放锚与目录关联，移除每帧重复联查。 |
+| 轮次 | 第三十四批：按真实效果生命周期分离局部维护，省去稳定实例的全场景冷候选。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式246175d／perf-ordinary-bindings-r32。 |
-| 阶段 | 第三十三批代码/正确性/正常/profile及追加对照已提交：31.866 FPS，但拖动apply回退在对照仍出现，编辑优先项未闭合。综合优秀未完成。 |
+| 阶段 | 第三十三批已提交；第三十四批合同已审定，待C实施及根集中验证。拖动回退和综合优秀未闭合。 |
 | 基线提交 | 产品31e8118；正常246175d，profile源b9c93eb；追加对照前3585011/后246175d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 已完成第三十三批C白名单与三处夹具适配；当前仅根核拖动关键路径，未授权新产品修改。 |
-| 下一步 | 不再追加同点重测；优先核16点整笔逐段渲染尾/维护与屏外预览的CPU竞争，形成能缩短作者至Apply段的整体方案。61WT已清。 |
+| 本批白名单 | C：internal/app/shore_runtime.go、新effect_maintenance.go、effect_maintenance_test.go；根维护计划/接口/D-01/D-02/实图报告与既有诊断工具。 |
+| 下一步 | 复用C在tmp/wt/perf-effect-maintenance实施；根源审、五父CPU、两项组合、build-r33/combined-r33，提交正常结果后profile-r31。61WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 主发布省工已证，但更多帧并不保证作者优先；拖动仍将16段delta逐一交宿主，作者至Apply约91–104ms。需核整笔尾处理与计算竞争，不能仅凭时长判定锁或GC根因。 |
+| 待证假设 | r30拖动Apply采样0.12CPU秒，其中FX维护0.07；FX维护分配183.09MB。稳定实例省全目录/系统候选能否改善正常拖动待实图，不预判能消除全部回退。 |
 | 最近验证 | 功能与r30四窗通过；追加两版各12命令、回原点通过。apply服务端中位281.35→323.54ms，Undo也反向，Redo更快；不宣称统计显著或编辑无退化。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -24,6 +24,21 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十四批稳定效果维护合同（2026-11-08）
+
+根复用r30现有CPU/allocs，不追加产品运行：拖动Controller.apply采样0.12CPU秒，其中maintainEffects0.07、Renderer.Apply0.03；FX维护分配183.09MB，其中authorValues52.04、freezeEffectObjects44.35、BeginStep29.40、scalarChanges23.06。矩形FX维护0.04CPU秒，仍含全目录/附件与两次ribbonCounts。采样粒度10ms，inclusive不可相加；既有wall阶段maintainTerrain是作者地形维护，不是maintainEffects，不能把四次211ms归给FX。原件profile-drag-{apply,fx-maintain,fx-allocs}-r30.txt、profile-rect-fx-maintain-r30.txt。
+
+根核实际调用：maintainEffects在每段Apply重新构造全对象map和值列、克隆PRE2/原型/绑定、同步所有附件；同源World/Appearance只改effectModel值，没有粒子构造/退休。syncAttachments对已有同源子树只续用实例，真实变换在下一publish取父pose。globalStep、publish/reframe、retire均先beginEffects后才读写/冻结系统；没有维护后直接按新revision导出PRE2快照的生产调用。真实系统事件无需为纯作者元数据推进空候选，下一实际发布仍创建完整新stamp；旧lastBundle因revision/order不同不能冒新帧。
+
+- C复用pre2_preview_app（Sol/max），新独立tmp/wt/perf-effect-maintenance；只改上述三文件。保maintainEffects原FIFO、Doc/Revision/Order、完整7B/Native前态和回滚、planChunk及水创建状态。沿原operations顺序判断：只有受影响块旧模型与本次plan都为空，岸浪才不发生实例生命周期；真实操作trace仍按原ordinal/Created/Cells记录，不因空实例省掉调度接纳。
+- 稳定普通路径不处理Upsert/Remove或非Update显式事件；Updated必须同ObjectID/asset/source/ShadowOnly，当前真实效果行与冷定义仍匹配。已有同源效果只按原war3ModelWorld/Appearance更新独占值列，无效果普通对象只走既有scalarChanges；只有实际需要改变效果行时才clone值列，零更新复用原表。缺失应有的效果行、来源/成员变化以及真实岸浪构造/退休回原完整路径，不扩大为错误兜底。保持原冷资源坏读错误，不能当无效果处理。
+- 稳定路径保scalarChanges和rebaseWeather；全部成功后才接纳对象/标量及revision/order/schedule。省整个PRE2 BeginStep、原型/绑定map、随机事务、全附件同步和构造报价；不写r.system或重标旧snapshot，不改粒子/附件/PREM/事件子树、nextID或随机状态。不加缓存、锁、goroutine、公共DTO或新额度。真实生命周期原路径保持；旧值列/快照不可原地复写。
+- 新精简TestEffectMaintenanceStableLifecycle用已有真实编译/安装/发布夹具，覆盖纯地形/零效果更新、同源World/Opacity及旧帧不变、实际成员或来源变更仍构造/退休、坏前态或资源失败零接纳；验证随后真实发布/暖恢复的身份与实例延续，不用耗时断言。可借现R46与附件/PREM夹具，不写档案内容expected、不改旧测试预期。
+- 根集中CPU一次五父：新父、TestOrdinaryFrameBindingsReuseAndInvalidation、TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback、TestR71HostNativeWeatherLifecycle、TestR95PREMOwnEffectsLifecycle。无新并发，不加race/全套。源审后主线组合仅TestBrushStrokeMatchesSeparateCallsAndRollsBack、TestR3ControllerModelRecoveryPreservesClockAndWholeTail。失败保原件、打回C，按受改范围复验。
+- 正常build-r33/combined-r33沿既有原图、三类HTTP编辑/历史/恢复/保存冷开和三机位；重点比较正常拖动服务端/作者至Apply/呈现尾与Undo，不以分配减少替代交互收益。正常结果提交后profile-r31四窗复用现23阶段，可追加一个maintainEffects计时口区分作者维护，旧profile只作CPU/分配比较。后续方案据新热点决定，不同时扩大整笔多revision Plan合同。
+
+本批先删除CPU侧无消费者的冷生命周期工作；搬到GPU既不能省CPU对象目录又增加同步，不是这一热点的合适解法。GPU驻留粒子/节点仍属独立候选，未实现也未否定。tmp额度2GiB，原Go1.26.0/遥测off、固定FW临时modfile；C只实施，根测试/合并/清理。原图/config/用户文件/旧拒绝清理目标及正式证据保持，不push/tag。
 
 ## 第三十三批普通发布冷关联合同（2026-11-08）
 
