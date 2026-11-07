@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十批：按r16维护大头，WPM同步消费改用只读来源快照，省去逐块冻结无关调度目录。 |
+| 轮次 | 第二十一批：按r17编辑等待链，在窗口owner进入重帧准备前非阻塞交付已完成GPU回执。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式dee640c／perf-pathing-source-r19，后续仍独立槽。 |
 | 阶段 | 小笔画0.284s、拖动0.731s、矩形0.855s，正常16.011 FPS；冷开10.381s、保存1.835s、稳态Private1467.80MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十批产品96c198b、正式dee640c；combined-r19一次通过，阶段提交后更新profile-r17再决定下一批。 |
+| 基线提交 | 第二十批产品96c198b、正式dee640c；阶段提交25df9d6后profile-r17已更新，正常实图仍沿combined-r19。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：cliff/schedule.go及新只读来源文件；editdoc/pathing_terrain.go与terrain_schedule.go接线、直接测试；旧完整快照接口保留。根维护接口/计划，不改GPU或作者值。 |
-| 下一步 | 提交本阶段实图结果后更新profile-r17稳态及三编辑窗口，再按编辑≥渲染>加载>内存选大热点。43WT已清，本批WT因环境删除拒绝保留，旧基线不重复采集。 |
+| 本批白名单 | C：仅nativehost/host_windows.go的原owner帧Tick接线，既有PollSceneCompletions提前调用；无新接口/并发/等待，FW/libs不改。根维护计划和接口说明。 |
+| 下一步 | 新C在独立WT实施早轮询，原owner两父及根完成/新帧四父定向验证，再build-r20/combined-r20；验收提交后profile-r18。43WT已清，第二十批WT按拒绝边界保留。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r16矩形Query降至0.49CPU秒，维护0.81CPU秒与等待新帧仍突出；稳态效果发布/节点和renderer准备仍贵，GPU持续驻留需覆盖CPU消费者及同步成本，未有端到端收益证据。 |
-| 最近验证 | 第二十批六父纯核/两父app首过；dee640c正常实图编辑、历史、恢复、保存审计、新PID冷开、查询与三图检查通过。矩形三操作下降，拖动Undo和峰值内存回退，未宣称全面提升。 |
+| 待证假设 | r17矩形维护降至0.57CPU秒/599.66ms三次墙钟；正常Present至完成回执中位57–65ms，现FW在重Tick之后才非等待轮询。提前轮询可能少等一帧，但不假定此时fence已完成；实际收益待实图。 |
+| 最近验证 | 第二十批CPU与正式实图通过；阶段提交25df9d6后r17稳态/三编辑窗口首轮完成。效果发布49.65ms、Renderer.Prepare15.39ms仍突出；GPU时间与持续驻留收益尚未实测。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,21 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十一批owner早轮询合同（2026-11-07）
+
+阶段提交25df9d6后已按原20阶段/25替换采集r17：20.138s/285 Present，含采样14.153 FPS、CPU105.76ms/帧，不替代正常16.011。分配14141.96MiB/18797711次、28自然GC/0强制GC；inclusive墙钟Tick66.833ms、publishEffects49.651ms、普通节点8.340ms、Renderer.Prepare15.391ms。rect窗口2.97s/4.25CPU秒，PlanMaintenance由r16的0.81s降至0.57s，pathing闭包0.67s→0.40s，WPM消费者仍约0.35s；三次维护墙钟856.68→599.66ms，Query0.50s。drag笔画500.15ms/16个Stamp202.61ms，四次维护239.12ms；small三笔画10.76ms/Stamp9.98ms，十二次维护198.23ms。CPU父子不相加，客户端含采样时间不冒正常结果。
+
+根进一步读取现有job时间戳，无新实测：正常combined-r19小笔画/拖动/矩形的PresentedUTC至CompletedUTC中位56.954/64.890/63.433ms，r17分别60.331/69.604/64.935ms。源码对应Host.Update先执行owner回调/Controller.Tick，Tick先消费完成状态后执行约66ms帧准备；Host.Render随后才PollSceneCompletions。该API在scene_readback.vk.go:230使用GetFenceStatus，NotReady跳过，不等待、不重置fence、不额外提交；只交付真实完成回执，命令与资源claims仍原slot退休。V3 host_windows.go:50固定RenderThread=false，startOwnerFrames验证窗口owner，可在Tick前合法调用既有API。
+
+- C仅在host_windows.go既有owner frame中、HostState处理之后和Controller.Tick之前调用一次PrimaryDevice().PollSceneCompletions。沿既有宿主初始化前置，不加nil兜底、timer、goroutine或轮询循环，不改FW/libs，不调用WaitForSceneTeardown/WaitIdle/强制提交。FW原Render阶段轮询保留，处理早时点尚未完成的fence。
+- Tick仍恰好执行一次，包括早轮询返回错误时；保持现UI输入、关闭、暂停/resize、恢复和Host.Render错误处理链，不能因早轮询错误饿死恢复事件。优先把早轮询错误交给现uiFrameError，否则沿Tick错误；不改外部Job/Receipt/FrameStatus字段或时间戳，不提前假发completed/presented。
+- Controller.tickViewAndJobs及goalMatches、完整Doc/Revision/Scene/Token/Scope/Simulation/尺寸门不改。只让已完成GPU回执在本次Tick读到；模型准备、时钟、随机、dirty和真实lease/资源退休语义不改。收益只由正常实图时长和同一job时间戳判断，不靠跳过fence或缩减后置条件。
+- 不为这段顺序接线另造可注入框架或映射实现的测试。C仅跑nativehost的TestNativeUIOwnerFramesStaySerialAfterLoadFailure与TestNativeUIOwnerFramesRejectRealWorkerThread一次；根集中render的TestR96ReadbackCompletionLeaseRetirement、TestR96RecoverRequiredStickyUntilReplacement，以及app的TestControllerFrameErrorNeedsCurrentSuccessfulReceipt、TestR3ControllerFrameGoalsBindSimulationAndFreshSample。上述为支撑合同，真正早轮询由单次build-r20/combined-r20验收，并比较Present至完成回执；不跑整包/race。阶段提交后更新profile-r18再选下一批。
+
+新C在tmp/wt/perf-owner-completions实施，仅产品接线。继续2GiB、Go1.26.0/遥测off和固定FW；从创建时就使用独立临时modfile指向主仓框架，不删除空占位或建立junction。根源审/测试/串行合并；本阶段是编辑等待关键链优化，不把代码行数少当作收益小，也不预填“一帧必省”。
+
+GPU方向的本轮取舍：r17的NodePose.prepare5.11CPU秒、PRE2 publishParams5.05s（含step2.40s、detachPool1.12s）仍是成组迁移候选；不能只搬积分后逐帧回读全状态。现renderer已有静态几何/UV存储与GPU矩阵调色板蒙皮（model_pages.go约550–580），当前可见模型sampleModel仅0.21CPU秒、PRE2几何投影0.65s，先重做它们无法覆盖主要发布成本。work68的war3现代化优化.md中静态驻留/实例化/减少CPU流式拷贝仅作方向参考；54.89MB、300FPS等推算不是本图实测，“无视锥剔除”等已被后续资料修正，不采为事实。屏外停模拟/单次dt快进建议本批不采用；原tmp建议的字节准入也已被现行用户规则和接口替代。后续继续根据新profile审定节点/粒子持续驻留的完整CPU消费者、上传与同步方案，不提前授予GPU产品写入。
 
 ## 第二十批WPM只读来源快照合同（2026-11-07）
 

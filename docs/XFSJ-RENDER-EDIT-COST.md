@@ -20,7 +20,7 @@
 
 六父纯核和根两父编辑组合均首轮通过。实图三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；9927点实际变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化、前缀与写集保全，冷开全点相同。返回/冷开各128项Scalar查询通过，sample834/21。默认/广角/返回29/292/29发射器、19/27/19批绘制，完整稳态21349发射器/356930存活粒子/429332槽。三图未见明显新增缺失，未测独立GPU时间，不冒全视角或原机像素等价。
 
-阶段结果提交后更新profile-r17的steady/small/drag/rect，再按编辑≥渲染>加载>内存选主要瓶颈；暂不继续小排序/小摘要优化。GPU候选继续核节点/粒子状态持续驻留与CPU消费者及同步成本，入口和当前约束见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，尚无端到端GPU收益证明。
+阶段提交25df9d6后已完成profile-r17的steady/small/drag/rect，含采样14.153 FPS不替代正常16.011。矩形维护累计CPU由0.81s降至0.57s、三次墙钟856.68→599.66ms；稳态效果发布49.65ms、Renderer.Prepare15.39ms仍突出。既有正常job时间戳中，成功Present至完成回执中位约57–65ms；源码显示非等待GPU完成轮询排在重Tick之后，下一批先把已完成回执提前交付，保全部fence/新帧身份门，实际收益尚待验证。GPU节点/粒子持续驻留仍需覆盖CPU消费者及同步成本，当前renderer已经GPU蒙皮，不能重做小消费者代替主要发布链；详见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，尚无端到端GPU迁移收益证明。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r19/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r19/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r19/build-result.json)。本目标43个开发WT已清；本批空框架占位删除/junction接线被自动审批以blocked by policy拒绝，已用临时modfile完成验证并保留该WT。正式/证据及已拒清理类型继续保留，不重试被拒操作。
 

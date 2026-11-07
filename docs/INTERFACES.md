@@ -54,6 +54,8 @@ NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内
 
 第二十批新增SchedulePathingSource八个只读面及SchedulePathingReadExecution/Consumer、PrepareScheduleMarkerReadConsumed入口。它捕获同次不可变作者/表/Native/special来源，供同步WPM计算与原执行摘要，不暴露调度页或完整State身份；可保留其读面而不受后续状态修改。原完整阶段接口保持，Build/Height/Material仍冻结；新WPM来源不撤销schedule私有页写权，但最终反馈、执行顺序、Doc/Revision/Scope/来源门及真实保存结果保持，复制统计按实际变化。
 
+宿主窗口owner可在Controller.Tick重计算前非阻塞轮询既有GPU完成接口，使已完成回执在同次Tick被消费；原Render阶段轮询保留，不等待、不重置fence或提前标完成。Job/Receipt/FrameStatus、goalMatches全部身份和成功Present条件、旧flight资源退休保持，早轮询错误不阻止原Tick/恢复事件处理。
+
 
 
 
