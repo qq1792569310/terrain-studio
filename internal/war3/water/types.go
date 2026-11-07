@@ -71,7 +71,7 @@ type GroundView struct {
 
 func (v GroundView) PointCount() uint64 {
 	if v.Native != nil {
-		return uint64(v.Native.Info().PointCount)
+		return uint64(v.Native.info.PointCount)
 	}
 	return uint64(len(v.Points))
 }
@@ -83,8 +83,7 @@ func (v GroundView) Project(index uint32, mask [7]byte) ([7]byte, error) {
 		return [7]byte{}, invalid("ground点越界")
 	}
 	if v.Native != nil {
-		i := v.Native.Info()
-		if i.Width != v.Width || i.Height != v.Height || len(v.Patch) != 0 {
+		if v.Native.info.Width != v.Width || v.Native.info.Height != v.Height || len(v.Patch) != 0 {
 			return [7]byte{}, invalid("Native维度或外部overlay无效")
 		}
 		return v.Native.ProjectAuthor(index, mask)

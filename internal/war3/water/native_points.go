@@ -270,9 +270,14 @@ func (v *NativePointView) ProjectAuthor(slot uint32, mask [7]byte) ([7]byte, err
 	if e != nil {
 		return [7]byte{}, e
 	}
-	return ProjectNativeAuthor(r, mask)
+	return projectNativeAuthor(&r, mask)
 }
 func ProjectNativeAuthor(r NativePointRecord, mask [7]byte) ([7]byte, error) {
+	return projectNativeAuthor(&r, mask)
+}
+
+// projectNativeAuthor只读取本次调用的局部记录，不保留或改写指针。
+func projectNativeAuthor(r *NativePointRecord, mask [7]byte) ([7]byte, error) {
 	var need [7]uint32
 	need[0] = uint32(mask[0]) | uint32(mask[1]&0x3f)<<8
 	need[1] = (uint32(mask[2]) | uint32(mask[3]&0x3f)<<8) << 18
@@ -303,7 +308,7 @@ func ProjectNativeAuthor(r NativePointRecord, mask [7]byte) ([7]byte, error) {
 	}
 	return p, nil
 }
-func nativeAuthor(r NativePointRecord) (p [7]byte) {
+func nativeAuthor(r *NativePointRecord) (p [7]byte) {
 	binary.LittleEndian.PutUint16(p[:2], uint16(r.Words[0]&0x3fff))
 	binary.LittleEndian.PutUint16(p[2:4], uint16(r.Words[1]>>18))
 	if r.Words[3]&0x80 != 0 {

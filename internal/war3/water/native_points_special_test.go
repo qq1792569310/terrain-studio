@@ -21,6 +21,16 @@ func TestR15NativeSpecialCoverageAndWorkRecordHistory(t *testing.T) {
 		}
 	}
 	before, _ := next.Record(30)
+	fullMask := [7]byte{255, 255, 255, 255, 255, 255, 255}
+	fromView, viewErr := next.ProjectAuthor(30, fullMask)
+	fromRecord, recordErr := ProjectNativeAuthor(before, fullMask)
+	wantAuthor := [7]byte{0, 32, 0, 32, 0, 7, 2}
+	if viewErr != nil || recordErr != nil || fromView != wantAuthor || fromRecord != wantAuthor {
+		t.Fatal("coverage投影改动固定作者字节", fromView, fromRecord, viewErr, recordErr)
+	}
+	if current, e := next.Record(30); e != nil || current != before {
+		t.Fatal("coverage投影改写旧记录", current, e)
+	}
 	after := before
 	after.Words[2] |= 1 << 24
 	p, e := next.Apply([]NativePointWrite{{SourceSlot: 30, TargetSlot: 30, Before: before, After: after}}, limits)
@@ -124,5 +134,23 @@ func TestR15NativeSpecialCoverageAndWorkRecordHistory(t *testing.T) {
 	}
 	if _, e = known.AuthorPoint(262144); e == nil {
 		t.Fatal("只知coverage却伪造完整7B")
+	}
+	sparseBefore, e := known.Record(262144)
+	if e != nil {
+		t.Fatal(e)
+	}
+	fromView, viewErr = known.ProjectAuthor(262144, fullMask)
+	fromRecord, recordErr = ProjectNativeAuthor(sparseBefore, fullMask)
+	wantUnknown := NativePointUnknownError{
+		Slot:      262144,
+		Required:  [7]uint32{0x3fff, 0xfffc0000, 0x00ffff0f, 0xd6},
+		KnownMask: [7]uint32{0, 0, 0, 8, 0xffffffff, 0xffffffff, 0xffffffff},
+	}
+	var viewUnknown, recordUnknown *NativePointUnknownError
+	if fromView != ([7]byte{}) || fromRecord != ([7]byte{}) || !errors.As(viewErr, &viewUnknown) || !errors.As(recordErr, &recordUnknown) || *viewUnknown != wantUnknown || *recordUnknown != wantUnknown || viewErr.Error() != recordErr.Error() {
+		t.Fatal("稀疏coverage投影丢失Record物化的错误载荷", fromView, fromRecord, viewErr, recordErr)
+	}
+	if current, e := known.Record(262144); e != nil || current != sparseBefore {
+		t.Fatal("未知coverage投影改写旧记录", current, e)
 	}
 }

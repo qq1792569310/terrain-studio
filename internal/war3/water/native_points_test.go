@@ -33,8 +33,41 @@ func TestR14NativeLow18ORPackedAndKnownDomains(t *testing.T) {
 	if e != nil || xy != ([2]float32{-32640, 32640}) {
 		t.Fatal("packed坐标冒名义slot0", xy, e)
 	}
+	fullMask := [7]byte{255, 255, 255, 255, 255, 255, 255}
+	partialMask := [7]byte{0x5a, 0x21, 0xa5, 0x56, 0xf3, 0x6d, 0xb6}
+	for _, check := range []struct {
+		name       string
+		mask, want [7]byte
+	}{
+		{"完整作者", fullMask, [7]byte{0, 32, 1, 32, 0, 7, 2}},
+		{"局部作者", partialMask, [7]byte{0, 32, 1, 0, 0, 5, 2}},
+	} {
+		fromView, viewErr := v.ProjectAuthor(0, check.mask)
+		fromRecord, recordErr := ProjectNativeAuthor(r, check.mask)
+		if viewErr != nil || recordErr != nil || fromView != check.want || fromRecord != check.want {
+			t.Fatal(check.name, "公开投影与固定作者字节不符", fromView, fromRecord, viewErr, recordErr)
+		}
+	}
 	if _, e = v.AuthorPoint(262144); !errors.Is(e, ErrNativePointUnknown) {
 		t.Fatal("未初始化物理槽被disk填充", e)
+	}
+	sparseBefore, e := v.Record(262144)
+	if e != nil {
+		t.Fatal(e)
+	}
+	fromView, viewErr := v.ProjectAuthor(262144, partialMask)
+	fromRecord, recordErr := ProjectNativeAuthor(sparseBefore, partialMask)
+	wantUnknown := NativePointUnknownError{
+		Slot:      262144,
+		Required:  [7]uint32{0x215a, 0x5a940000, 0x00b66d03, 0xd6},
+		KnownMask: [7]uint32{0, 0, 0, 0, 0xffffffff, 0xffffffff, 0xffffffff},
+	}
+	var viewUnknown, recordUnknown *NativePointUnknownError
+	if fromView != ([7]byte{}) || fromRecord != ([7]byte{}) || !errors.As(viewErr, &viewUnknown) || !errors.As(recordErr, &recordUnknown) || *viewUnknown != wantUnknown || *recordUnknown != wantUnknown || viewErr.Error() != recordErr.Error() {
+		t.Fatal("稀疏未知投影丢失完整错误载荷", fromView, fromRecord, viewErr, recordErr)
+	}
+	if current, e := v.Record(262144); e != nil || current != sparseBefore {
+		t.Fatal("未知投影改写旧记录", current, e)
 	}
 	if _, e = v.Require(0, [7]uint32{0, 0, 0, 0xffff0000}); !errors.Is(e, ErrNativePointUnknown) {
 		t.Fatal("未证padding被补0", e)
@@ -43,7 +76,14 @@ func TestR14NativeLow18ORPackedAndKnownDomains(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	z, e := g.GroundHeight(GroundView{Width: 513, Height: 513, Native: v, Deformation: GroundDeformationInactive}, 0)
+	ground := GroundView{Width: 513, Height: 513, Native: v, Deformation: GroundDeformationInactive}
+	if ground.PointCount() != 513*513 {
+		t.Fatal("Native点数不符", ground.PointCount())
+	}
+	if got, e := ground.Project(0, fullMask); e != nil || got != ([7]byte{0, 32, 1, 32, 0, 7, 2}) {
+		t.Fatal("GroundView投影改动原作者字节", got, e)
+	}
+	z, e := g.GroundHeight(ground, 0)
 	if e != nil || z != 0 {
 		t.Fatal("已知局部H7被尺寸/无关padding误拒", z, e)
 	}
@@ -94,6 +134,19 @@ func TestR14NativeCOWRecordCopyAndIdentity(t *testing.T) {
 	bad.Before = got
 	if _, e = v.Apply([]NativePointWrite{bad}, NativePointLimits{MaxWorkSteps: 10000}); e == nil {
 		t.Fatal("错误物理Before被接纳")
+	}
+	frozen := got
+	fullMask := [7]byte{255, 255, 255, 255, 255, 255, 255}
+	fromView, viewErr := p.Next.ProjectAuthor(8, fullMask)
+	fromRecord, recordErr := ProjectNativeAuthor(got, fullMask)
+	want := [7]byte{1, 32, 0, 32, 0, 7, 2}
+	if viewErr != nil || recordErr != nil || fromView != want || fromRecord != want {
+		t.Fatal("COW后公开投影与固定作者字节不符", fromView, fromRecord, viewErr, recordErr)
+	}
+	current, currentErr := p.Next.Record(8)
+	old, oldErr := v.Record(8)
+	if currentErr != nil || oldErr != nil || got != frozen || current != frozen || old != r {
+		t.Fatal("公开投影污染局部记录或旧根", current, old, currentErr, oldErr)
 	}
 }
 
