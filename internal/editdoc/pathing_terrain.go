@@ -623,12 +623,37 @@ func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage clif
 	k.s = &state
 	k.stage = stage
 	k.stagePoints = make(map[int]terrainPathingPoint)
+	// 普通2×2细格共用tile和最近点，特殊地形仍按细格读取纹理。
+	var quads [8][8]struct {
+		flags byte
+		ready bool
+	}
+	var specialTiles [4][4]struct {
+		present bool
+		checked bool
+	}
 	// 原矩形核第一坐标在外；反馈比较selector1，不是raw byte或Save3。
 	for x := x0; x < x1; x++ {
+		dx := x - x0
 		for y := y0; y < y1; y++ {
 			index := y*p.source.width + x
 			before := p.cell(index)
-			flags := k.flags(x, y)
+			dy := y - y0
+			quad := &quads[dx/2][dy/2]
+			flags := quad.flags
+			if !quad.ready {
+				flags = k.flags(x, y)
+				if view.err == nil {
+					tile := &specialTiles[dx/4][dy/4]
+					if !tile.checked {
+						_, tile.present = state.terrainSpecial(x/4, y/4)
+						tile.checked = true
+					}
+					if !tile.present {
+						quad.flags, quad.ready = flags, true
+					}
+				}
+			}
 			if view.err != nil {
 				return out, view.err
 			}
