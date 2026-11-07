@@ -504,7 +504,9 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 				}
 			}
 		}
-		body.stacks, body.worlds = make([]nativeNodeMatrix, len(d.nodes)), make([]nativeNodeMatrix, len(d.nodes))
+		count := len(d.nodes)
+		matrices := make([]nativeNodeMatrix, 2*count)
+		body.stacks, body.worlds = matrices[:count:count], matrices[count:2*count:2*count]
 		for ordinal, i := range d.order {
 			n := d.nodes[i]
 			if n.flags&0xf8 != 0 && !input.Camera.Present {

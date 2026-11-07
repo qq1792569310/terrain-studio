@@ -409,6 +409,69 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 }
 
 func TestR46NodePoseBudgetAndAllocationOwnership(t *testing.T) {
+	t.Run("matrix_columns_capacity_and_ownership", func(t *testing.T) {
+		definitions, _ := r77CompileAttachments(t, []byte(r86axStaticNodeSource), ClassicTextMDL)
+		p := definitions.NodePose
+		cold, err := p.NewState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		state, old := r46Prepare(t, p, cold, 0, false, 1)
+		// 第十七批布局观察来自node_pose.go矩阵构造：两视图完整cap隔离，真实Prepare只写本次块。
+		if len(old.body.stacks) != 3 || cap(old.body.stacks) != 3 || len(old.body.worlds) != 3 || cap(old.body.worlds) != 3 {
+			t.Fatal("两矩阵视图没有保完整长度和容量")
+		}
+		for i := range old.body.stacks[:cap(old.body.stacks)] {
+			for j := range old.body.worlds[:cap(old.body.worlds)] {
+				if &old.body.stacks[i] == &old.body.worlds[j] {
+					t.Fatal("两列完整容量发生重叠", i, j)
+				}
+			}
+		}
+		oldStacks, oldWorlds := append([]nativeNodeMatrix(nil), old.body.stacks...), append([]nativeNodeMatrix(nil), old.body.worlds...)
+		in := r46Input(50, true, 2)
+		in.Previous, in.InstanceWorld[12] = old, 5
+		_, current, err := p.Prepare(state, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, previous := range [][]nativeNodeMatrix{old.body.stacks, old.body.worlds} {
+			for _, next := range [][]nativeNodeMatrix{current.body.stacks, current.body.worlds} {
+				for i := range previous {
+					for j := range next {
+						if &previous[i] == &next[j] {
+							t.Fatal("非复用Prepare覆盖了旧矩阵块", i, j)
+						}
+					}
+				}
+			}
+		}
+		world, err := current.NodeWorld(1)
+		if err != nil || world[9] != 5 || !reflect.DeepEqual(old.body.stacks, oldStacks) || !reflect.DeepEqual(old.body.worlds, oldWorlds) {
+			t.Fatal("新World求值或旧正文隔离改变", world, err)
+		}
+	})
+	t.Run("zero_node_columns_remain_non_nil", func(t *testing.T) {
+		model, err := ParseMDLSource([]byte(`Version { FormatVersion 800, }`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// 零节点计划沿node_pose.go既有冷编译入口取得，不伪造已发布结果。
+		p, err := compileNodePoseDefinition(model, ClassicDefinitionKey{}, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, nil, nil, nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cold, err := p.NewState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := r46Input(0, false, 1)
+		in.Time.Sequence = -1
+		_, result, err := p.Prepare(cold, in)
+		if err != nil || result.body.stacks == nil || result.body.worlds == nil || len(result.body.stacks) != 0 || cap(result.body.stacks) != 0 || len(result.body.worlds) != 0 || cap(result.body.worlds) != 0 {
+			t.Fatal("零节点矩阵列失去原非nil空语义", err)
+		}
+	})
 	d := r37Compile(t, r37Source(r46Translation, 200, false))
 	p := d.nodePose
 	cold, _ := p.NewState()
