@@ -67,21 +67,25 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		bp.ChangedCells = appendCellUnique(bp.ChangedCells, part.ChangedCells...)
 		return nil
 	}
-	consumePathing := func(step cliff.SchedulePathingReadExecution) (cliff.SchedulePathingResult, error) {
-		if step.Source == nil {
-			return cliff.SchedulePathingResult{}, ErrInvalidEdit
-		}
+	pathingCandidate := func() *pathingPlan {
 		if pathing == nil {
 			// 整湖维护只保真实COW页，旧值直接从source读取，不逐格复制进哈希表。
 			pathing = &pathingPlan{source: d.pathing, pages: make(map[int][]pathingCell)}
 		}
+		return pathing
+	}
+	consumePathing := func(step cliff.SchedulePathingReadExecution) (cliff.SchedulePathingResult, error) {
+		if step.Source == nil {
+			return cliff.SchedulePathingResult{}, ErrInvalidEdit
+		}
+		candidate := pathingCandidate()
 		view := pointPlan{d: d, native: step.Source.NativePoints()}
-		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Source, step.Chunk)
+		feedback, e := candidate.rebuildTerrainMaintenanceChunk(&view, step.Source, step.Chunk)
 		if e != nil {
 			return cliff.SchedulePathingResult{}, e
 		}
 		if feedback.VisitedCells != 0 {
-			key, err := d.executedPathingStageKey(step.Source, pathing, step.Chunk)
+			key, err := d.executedPathingStageKey(step.Source, candidate, step.Chunk)
 			if err != nil {
 				return cliff.SchedulePathingResult{}, err
 			}
@@ -89,7 +93,10 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		}
 		return feedback, nil
 	}
-	sp, e := cliff.PrepareScheduleMarkerReadConsumed(r.surface, in, snapshot, cliff.Limits{}, consume, consumePathing)
+	consumePathingBatch := func(stage cliff.SchedulePathingSource, ids []cliff.ChunkID) ([]cliff.SchedulePathingResult, error) {
+		return pathingCandidate().rebuildTerrainMaintenanceBatch(d, stage, ids, lastKeys)
+	}
+	sp, e := cliff.PrepareScheduleMarkerReadBatchConsumed(r.surface, in, snapshot, cliff.Limits{}, consume, consumePathing, consumePathingBatch)
 	if e != nil {
 		return ChangeSet{}, e
 	}
@@ -161,10 +168,19 @@ func (d *Document) executedPathingKeys(plan *pathingPlan, chunks []cliff.ChunkID
 
 // 执行键只取该call实际输入与输出；不混入维护票据或结束后的另一个Surface。
 func (d *Document) executedPathingStageKey(stage cliff.SchedulePathingSource, plan *pathingPlan, id cliff.ChunkID) (cliff.Key, error) {
-	if stage == nil || plan == nil || plan.source == nil || d.terrainRuntime == nil || len(d.id) > math.MaxUint32 || len(plan.source.rules.ID) > math.MaxUint32 {
+	if plan == nil {
 		return cliff.Key{}, ErrInvalidEdit
 	}
-	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, plan.source.width, plan.source.height)
+	return d.executedPathingStageKeyCells(stage, plan.source, id, func(x, y int) pathingCell {
+		return plan.cell(y*plan.source.width + x)
+	})
+}
+
+func (d *Document) executedPathingStageKeyCells(stage cliff.SchedulePathingSource, source *pathingState, id cliff.ChunkID, cell func(x, y int) pathingCell) (cliff.Key, error) {
+	if stage == nil || source == nil || d.terrainRuntime == nil || len(d.id) > math.MaxUint32 || len(source.rules.ID) > math.MaxUint32 {
+		return cliff.Key{}, ErrInvalidEdit
+	}
+	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, source.width, source.height)
 	if e != nil {
 		return cliff.Key{}, e
 	}
@@ -182,7 +198,7 @@ func (d *Document) executedPathingStageKey(stage cliff.SchedulePathingSource, pl
 	}
 	text := func(v string) { u32(uint32(len(v))); io.WriteString(h, v) }
 	text(d.id)
-	text(plan.source.rules.ID)
+	text(source.rules.ID)
 	h.Write(d.terrainRuntime.rules.SourceKey[:])
 	g := stage.Layout().Info()
 	h.Write(g.Key[:])
@@ -216,7 +232,7 @@ func (d *Document) executedPathingStageKey(stage cliff.SchedulePathingSource, pl
 		}
 		id := [4]byte(runtime.ID)
 		h.Write(id[:])
-		row, present := plan.source.ground[id]
+		row, present := source.ground[id]
 		u8(present)
 		u32(uint32(row.Buildable))
 		u32(uint32(row.Walkable))
@@ -236,22 +252,22 @@ func (d *Document) executedPathingStageKey(stage cliff.SchedulePathingSource, pl
 	} else {
 		f32(0)
 	}
-	for _, corner := range plan.source.rules.Bounds {
+	for _, corner := range source.rules.Bounds {
 		f32(corner[0])
 		f32(corner[1])
 	}
-	water := plan.source.rules.Water
+	water := source.rules.Water
 	u8(water.Present)
 	f32(water.Height)
 	f32(water.DeepLevelPathing)
 	u32(uint32(water.Special))
-	for _, v := range []int{plan.source.width, plan.source.height, int(id), x0, y0, x1, y1} {
+	for _, v := range []int{source.width, source.height, int(id), x0, y0, x1, y1} {
 		u32(uint32(v))
 	}
 	// 字节编码固定row-major；真实writer的x外y内访问序保持独立。
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {
-			v := plan.cell(y*plan.source.width + x)
+			v := cell(x, y)
 			u32(v.layers)
 			u32(v.counts[0])
 			u32(v.counts[1])

@@ -129,7 +129,7 @@ type ScheduleNativePrefixHolder func() ([]*water.NativePointView, uint64)
 
 func PrepareScheduleMarkerConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer, _ ScheduleNativePrefixHolder) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, consume == nil, true)
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, nil, consume == nil, true)
 	})
 }
 
@@ -552,23 +552,23 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
 func prepareScheduleNative(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
-	return prepareSchedule(before, in, snapshot, limits, nil, nil, nil, true, false)
+	return prepareSchedule(before, in, snapshot, limits, nil, nil, nil, nil, true, false)
 }
 
 // consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
 func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, nil, nil, false, false)
+		return prepareSchedule(before, in, snapshot, limits, consume, nil, nil, nil, false, false)
 	})
 }
 
 // 生产Doc必须同步消费真实层0；nil不能冒作一次无净变化的执行。
 func PrepareSchedulePathingConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, consume == nil, false)
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, nil, consume == nil, false)
 	})
 }
-func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, readPathing SchedulePathingReadConsumer, collect bool, markers bool) (SchedulePatch, error) {
+func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, readPathing SchedulePathingReadConsumer, readPathingBatch SchedulePathingReadBatchConsumer, collect bool, markers bool) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
 		return SchedulePatch{}, fault(IdentityMismatch, "schedule-input", "worker真实前驱、tick或冷根不符")
 	}
@@ -780,29 +780,12 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	for _, id := range root.resident {
 		create(id)
 	}
-	pathingDeferred := false
-	pathing := func(id ChunkID, deferrable bool) error {
-		if pathingConsumer == nil && readPathing == nil {
-			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
-		}
-		var feedback SchedulePathingResult
-		var e error
-		if readPathing != nil {
-			source := &schedulePathingSource{state: *n}
-			source.state.schedule = nil
-			feedback, e = readPathing(SchedulePathingReadExecution{Chunk: id, Deferrable: deferrable, Source: source})
-		} else {
-			step := freezeStage(SchedulePathing, id)
-			step.Deferrable = deferrable
-			feedback, e = pathingConsumer(step)
-		}
-		if e != nil {
-			return e
-		}
-		if feedback.Deferred && deferrable {
-			pathingDeferred = true
-			return nil
-		}
+	pathingSource := func() *schedulePathingSource {
+		source := &schedulePathingSource{state: *n}
+		source.state.schedule = nil
+		return source
+	}
+	applyPathingFeedback := func(id ChunkID, feedback SchedulePathingResult) error {
 		if feedback.Deferred || feedback.VisitedCells > 256 || feedback.VisitedCells == 0 && feedback.Selector1Changed {
 			return fault(IdentityMismatch, "schedule-pathing-feedback", "寻路反馈超出单块实际访问域")
 		}
@@ -816,15 +799,62 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		action(SchedulePathing, id, v.Dirty)
 		return nil
 	}
+	pathingDeferred := false
+	pathing := func(id ChunkID, deferrable bool) error {
+		if pathingConsumer == nil && readPathing == nil {
+			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
+		}
+		var feedback SchedulePathingResult
+		var e error
+		if readPathing != nil {
+			feedback, e = readPathing(SchedulePathingReadExecution{Chunk: id, Deferrable: deferrable, Source: pathingSource()})
+		} else {
+			step := freezeStage(SchedulePathing, id)
+			step.Deferrable = deferrable
+			feedback, e = pathingConsumer(step)
+		}
+		if e != nil {
+			return e
+		}
+		if feedback.Deferred && deferrable {
+			pathingDeferred = true
+			return nil
+		}
+		return applyPathingFeedback(id, feedback)
+	}
 	if in.Policy.EditorPathingEnabled {
-		// 消费者可按工作量延期物理寻路；未执行块保留0100供下一笔维护。
-		for _, id := range n.layout.ColdChunkOrder() {
-			if pathingDeferred {
-				break
+		if readPathingBatch != nil {
+			// 这一段只改调度位，全部待办块共用同一作者读面。
+			var ids []ChunkID
+			for _, id := range n.layout.ColdChunkOrder() {
+				if get(id).Dirty&0x0100 != 0 {
+					ids = append(ids, id)
+				}
 			}
-			if get(id).Dirty&0x0100 != 0 {
-				if e := pathing(id, true); e != nil {
+			if len(ids) != 0 {
+				feedback, e := readPathingBatch(pathingSource(), ids)
+				if e != nil {
 					return SchedulePatch{}, e
+				}
+				if len(feedback) != len(ids) {
+					return SchedulePatch{}, fault(IdentityMismatch, "schedule-pathing-feedback", "批寻路反馈数量与块数不符")
+				}
+				for i, id := range ids {
+					if e := applyPathingFeedback(id, feedback[i]); e != nil {
+						return SchedulePatch{}, e
+					}
+				}
+			}
+		} else {
+			// 串行消费者可延期物理寻路；未执行块保留0100供下一笔维护。
+			for _, id := range n.layout.ColdChunkOrder() {
+				if pathingDeferred {
+					break
+				}
+				if get(id).Dirty&0x0100 != 0 {
+					if e := pathing(id, true); e != nil {
+						return SchedulePatch{}, e
+					}
 				}
 			}
 		}

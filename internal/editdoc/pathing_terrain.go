@@ -596,29 +596,36 @@ func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.Chunk
 
 // 维护只改六许可位；控制位、其它三层与两个计数属于既有暖态。
 func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage cliff.SchedulePathingSource, id cliff.ChunkID) (cliff.SchedulePathingResult, error) {
-	var out cliff.SchedulePathingResult
+	var result maintenancePathingChunk
+	if e := p.readTerrainMaintenanceChunk(view, stage, id, &result); e != nil {
+		return result.feedback, e
+	}
+	return result.feedback, p.applyTerrainMaintenanceChunk(&result)
+}
+
+func (p *pathingPlan) readTerrainMaintenanceChunk(view *pointPlan, stage cliff.SchedulePathingSource, id cliff.ChunkID, out *maintenancePathingChunk) error {
 	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, p.source.width, p.source.height)
-	if e != nil || view == nil || view.d == nil {
-		if e != nil {
-			return out, e
-		}
-		return out, ErrInvalidEdit
+	if e != nil {
+		return e
+	}
+	if view == nil || view.d == nil {
+		return ErrInvalidEdit
 	}
 	g := stage.Layout().Info()
 	if g.Width != uint32(view.d.terrain.Width) || g.Height != uint32(view.d.terrain.Height) || g.AuthorOrigin != (cliff.Vec2{view.d.terrain.CenterX, view.d.terrain.CenterY}) {
-		return out, ErrInvalidEdit
+		return ErrInvalidEdit
 	}
 	// 即使Native=nil也由Stage getter读作者页，不向live Doc借用另一个作者根。
 	view.native = stage.NativePoints()
 	if (view.native == nil) != (view.d.nativePoints == nil) {
-		return out, ErrInvalidEdit
+		return ErrInvalidEdit
 	}
 	var palette [16][4]byte
 	n := min(uint32(len(palette)), stage.RuntimeGroundCount())
 	for i := uint32(0); i < n; i++ {
 		r, err := stage.RuntimeGround(i)
 		if err != nil {
-			return out, err
+			return err
 		}
 		palette[i] = [4]byte(r.ID)
 	}
@@ -637,7 +644,8 @@ func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage clif
 		present bool
 		checked bool
 	}
-	// 原矩形核第一坐标在外；反馈比较selector1，不是raw byte或Save3。
+	out.x0, out.y0, out.x1, out.y1 = x0, y0, x1, y1
+	// 原矩形核第一坐标在外；反馈沿用selector1的折叠规则。
 	for x := x0; x < x1; x++ {
 		dx := x - x0
 		for y := y0; y < y1; y++ {
@@ -660,19 +668,16 @@ func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage clif
 				}
 			}
 			if view.err != nil {
-				return out, view.err
+				return view.err
 			}
 			after := before
 			after.layers = before.layers&^uint32(0x3f) | uint32(flags&0x3f)
-			if err := p.set(index, after); err != nil {
-				return out, err
-			}
-			out.VisitedCells++
-			out.Selector1Changed = out.Selector1Changed || pathingMerged(before.layers, 1) != pathingMerged(after.layers, 1)
+			out.cells[out.feedback.VisitedCells] = after
+			out.feedback.VisitedCells++
+			out.feedback.Selector1Changed = out.feedback.Selector1Changed || pathingMerged(before.layers, 1) != pathingMerged(after.layers, 1)
 		}
 	}
-	p.touched = p.touched || out.VisitedCells != 0
-	return out, view.err
+	return view.err
 }
 
 func maintenanceChunkRect(stage cliff.SchedulePathingSource, id cliff.ChunkID, width, height int) (x0, y0, x1, y1 int, err error) {

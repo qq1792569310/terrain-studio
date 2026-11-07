@@ -25,9 +25,16 @@ type SchedulePathingReadExecution struct {
 
 type SchedulePathingReadConsumer func(SchedulePathingReadExecution) (SchedulePathingResult, error)
 
+// 批消费者以同一冻结来源同步完成全部块，按输入块序返回反馈，不得延期。
+type SchedulePathingReadBatchConsumer func(SchedulePathingSource, []ChunkID) ([]SchedulePathingResult, error)
+
 func PrepareScheduleMarkerReadConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, readPathing SchedulePathingReadConsumer) (SchedulePatch, error) {
+	return PrepareScheduleMarkerReadBatchConsumed(before, in, snapshot, limits, consume, readPathing, nil)
+}
+
+func PrepareScheduleMarkerReadBatchConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, readPathing SchedulePathingReadConsumer, batch SchedulePathingReadBatchConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, nil, readPathing, consume == nil, true)
+		return prepareSchedule(before, in, snapshot, limits, consume, nil, readPathing, batch, consume == nil, true)
 	})
 }
 
