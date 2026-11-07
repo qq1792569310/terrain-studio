@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/binary"
+	"encoding/hex"
 	"math"
 	"reflect"
 	"testing"
@@ -76,6 +77,52 @@ func r32RunShore(t *testing.T, owner *ProcessRuntime, family []sceneimport.Shore
 }
 
 func TestR32ShoreSlotsRandomLifecycleAndRecovery(t *testing.T) {
+	t.Run("岸线摘要固定字流", func(t *testing.T) {
+		// 夹具直接给出effectModel的岸线目录字段。摘要由Python struct.pack按旧域与小端字宽独立计算后冻结。
+		// 公共前缀为六个32位字，实例尾为两个64位身份字、两段32字节来源和一个32位序列字。
+		count, families, mask, instances := shoreIdentity(nil)
+		if count != 0 || families != ([3]uint64{}) ||
+			hex.EncodeToString(mask[:]) != "1abfb9365efa7a84f993303df014186b4da3e01194de8d330094ae1e0a80f967" ||
+			hex.EncodeToString(instances[:]) != "a5b22f1a3dd34105c5fed8130eef07a410654a0a01f197b5ee9e4a7461ae4645" {
+			t.Fatalf("空目录岸线摘要偏离冻结值：实例数=%d 各族=%v mask=%x instances=%x", count, families, mask, instances)
+		}
+		fixtureAsset := func(key, source byte) playbackAsset {
+			var asset playbackAsset
+			for i := range asset.key {
+				asset.key[i] = key
+				asset.source[i] = source
+			}
+			return asset
+		}
+		chunks := map[uint32][]effectModel{
+			9: {{
+				selection: water.ShoreCellSelection{CellX: 31, CellY: 4, Mask: 3, Family: water.ShoreOC, Rotation: math.Float32frombits(0xc0100000)},
+				key:       mdx.PRE2ModelKey{ModelInstanceID: 10, Generation: 11},
+				asset:     fixtureAsset(0x55, 0x66),
+				sequence:  12,
+			}},
+			2: {
+				{
+					selection: water.ShoreCellSelection{CellX: 17, CellY: 23, Mask: 5, Family: water.ShoreIC, Rotation: math.Float32frombits(0x80000000)},
+					key:       mdx.PRE2ModelKey{ModelInstanceID: 0x0102030405060708, Generation: 9},
+					asset:     fixtureAsset(0x11, 0x22),
+					sequence:  -1,
+				},
+				{
+					selection: water.ShoreCellSelection{CellX: 0, CellY: 0xffffffff, Mask: 15, Family: water.ShoreS, Rotation: math.Float32frombits(0x3fc00000)},
+					key:       mdx.PRE2ModelKey{ModelInstanceID: 7, Generation: 0x1122334455667788},
+					asset:     fixtureAsset(0x33, 0x44),
+					sequence:  4,
+				},
+			},
+		}
+		count, families, mask, instances = shoreIdentity(chunks)
+		if count != 3 || families != ([3]uint64{1, 1, 1}) ||
+			hex.EncodeToString(mask[:]) != "d65d446a1d35eef7e2881f3968ee7734c790f7dd94cc4fa3e2f2d00a888f40a9" ||
+			hex.EncodeToString(instances[:]) != "6d11e7412e7810dde17d2b089f8c0f86089ffe7d53640c6fa7ec4c38ac170fa9" {
+			t.Fatalf("三模型岸线摘要偏离冻结值：实例数=%d 各族=%v mask=%x instances=%x", count, families, mask, instances)
+		}
+	})
 	t.Run("zero_count_no_draw", func(t *testing.T) {
 		o, p := r32AppOwner(t, 0)
 		prepared := r13EffectPrepared(t, "zero", true, true)

@@ -492,26 +492,31 @@ func shoreIdentity(chunks map[uint32][]effectModel) (uint64, [3]uint64, [32]byte
 	instances.Write([]byte("R13-shore-instance-v1\x00"))
 	var count uint64
 	var families [3]uint64
+	// 每个模型共用前24字节的掩码字段，实例摘要再纳入其余身份和序列字段。
+	var encoded [108]byte
 	for _, index := range orderedShoreChunks(chunks) {
 		for _, model := range chunks[index] {
 			count++
 			families[model.selection.Family]++
-			for _, h := range []interface{ Write([]byte) (int, error) }{mask, instances} {
-				for _, v := range []uint32{index, model.selection.CellX, model.selection.CellY, uint32(model.selection.Mask), uint32(model.selection.Family), math.Float32bits(model.selection.Rotation)} {
-					h.Write(binary.LittleEndian.AppendUint32(nil, v))
-				}
-			}
-			instances.Write(binary.LittleEndian.AppendUint64(nil, model.key.ModelInstanceID))
-			instances.Write(binary.LittleEndian.AppendUint64(nil, model.key.Generation))
-			instances.Write(model.asset.key[:])
-			instances.Write(model.asset.source[:])
-			instances.Write(binary.LittleEndian.AppendUint32(nil, uint32(model.sequence)))
+			binary.LittleEndian.PutUint32(encoded[:4], index)
+			binary.LittleEndian.PutUint32(encoded[4:8], model.selection.CellX)
+			binary.LittleEndian.PutUint32(encoded[8:12], model.selection.CellY)
+			binary.LittleEndian.PutUint32(encoded[12:16], uint32(model.selection.Mask))
+			binary.LittleEndian.PutUint32(encoded[16:20], uint32(model.selection.Family))
+			binary.LittleEndian.PutUint32(encoded[20:24], math.Float32bits(model.selection.Rotation))
+			binary.LittleEndian.PutUint64(encoded[24:32], model.key.ModelInstanceID)
+			binary.LittleEndian.PutUint64(encoded[32:40], model.key.Generation)
+			copy(encoded[40:72], model.asset.key[:])
+			copy(encoded[72:104], model.asset.source[:])
+			binary.LittleEndian.PutUint32(encoded[104:108], uint32(model.sequence))
+			mask.Write(encoded[:24])
+			instances.Write(encoded[:])
 		}
 	}
-	var a, b [32]byte
-	copy(a[:], mask.Sum(nil))
-	copy(b[:], instances.Sum(nil))
-	return count, families, a, b
+	var maskRoot, instanceRoot [32]byte
+	mask.Sum(maskRoot[:0])
+	instances.Sum(instanceRoot[:0])
+	return count, families, maskRoot, instanceRoot
 }
 
 func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render.ModelAsset, modelTime mdx.ClassicTime, camera mdx.ClassicCamera, paused bool) error {
