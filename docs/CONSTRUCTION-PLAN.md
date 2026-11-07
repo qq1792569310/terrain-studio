@@ -6,16 +6,31 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十九批：编辑维护WPM整批并行计算、原序提交。 |
+| 轮次 | 第四十批：普通屏外节点按实际读取生成帧头。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式af2fa5d／perf-pathing-parallel-r38，build-r38 ready。 |
-| 阶段 | 第三十九批实现、定向检查、实图正常和阶段后profile均完成；矩形改善，拖动反向仍保留，整体目标未完成。 |
-| 基线提交 | 施工b42f650，A源b05c813→主线c53c0c7；上一正式bc8068f（产品28a9b67），profile源6251eef。 |
+| 阶段 | 新profile只读复核完成，确认延期路径仍逐帧解析时间和重封节点；整段跳过合同已审定，待A/C实现。 |
+| 基线提交 | 施工从fc39f45（产品c53c0c7）开始；对照正式af2fa5d/profile源2da1579。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批产品封口；根依据profile-r36只读核CPU发布链和屏外结果消费者，形成下一整段施工合同后再授权实现。 |
-| 下一步 | 主要CPU发布仍16.111ms/帧；核普通屏外节点/标量冻结结果是否存在可整段省去的准备。保留拖动作者/到Apply增加事实，不改参数或重复正常/GPU组。 |
+| 本批白名单 | A仅mdx/node_pose.go分离原重封校验；C仅app节点视图/冻结接线/重送与原普通预览测试。详见本批合同。 |
+| 下一步 | A先交零分配校验接口，C复用完成延期不解析Time/不建结果头、冻结视图按读重封；根定向CPU及一次正常build-r39/combined-r39，提交后profile-r37。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 屏外延期仍逐帧准备结果头/遍历目录可能占CPU发布成本，需按实际消费者和现有pprof确认；未授权改Frame/Time/身份语义。 |
-| 最近验证 | 正式af2fa5d正常39.506FPS；profile-r36源2da1579四窗首过，矩形维护317.039→215.571ms（少32.0%）。新并发worker0.16CPU秒独立计，不能由父栈下降推总CPU下降。69新WT已清。 |
+| 待证假设 | 大批未消费结果头可取消其提前分配，减少CPU发布/GC与编辑尾；不能用16.7%分配占比推相同FPS收益。250ms节拍不改，原校验保留。 |
+| 最近验证 | r36旧数据离线复核：NodePoseResult.Reframe分配约2.75GB/16.49GB总量（16.69%），CPU0.57s；resolveAnchoredTime0.40s。未追加产品运行或重复旧测试。 |
+
+## 第四十批普通屏外节点按读生成帧头合同（2026-11-08）
+
+根沿profile-r36主发布16.111ms/帧核实际消费者：prepareOrdinaryNodes在已满足延期条件前仍resolveAnchoredTime，延期后又对每对象Reframe；标量已在deferred时直接复用，普通PRE2也走DeferModelUpdate且不读取该节点Time。source.preview明确排除RIBB、局部灯、EVTS资源、附件与PREM，不存在这些派生消费者依赖延期节点的当前帧头。renderer只对可画模型通过ResolveNodePoseResult读取；入镜前已有强制实际Prepare。已有ScalarObservation也将当前Frame与实际LogicalPoseSerial/Time分开。
+
+已有allocs（不追加采样）显示节点Reframe约2.75GB，占16.49GB总量16.69%；其中静态ReuseStatic约0.23GB，不能把所有重封都当延期。prepareOrdinaryNodes值列约1.09GB，真实矩阵约2.62GB继续保持，不在本批扩大成矩阵算法。CPU Reframe0.57s、resolveAnchoredTime0.40s，普通worker两段合计采样0.95s；包含实际准备所需解析，不能许诺全数省掉。原件profile-{ordinary-allocs,node-alloc-lines,deferred-node-cpu}-r36.txt。此批取消整个未消费的提前工作，不修改250ms/16相位、取样曲线或GPU模拟。
+
+- A新GPT-6.1 Sol/max，tmp/wt/perf-node-reframe-check；白名单仅`internal/war3/mdx/node_pose.go`。新增`(*NodePoseResult).ValidateReframe(stamp RibbonFrameStamp) error`，把原Reframe中的nil/Published/DocID、PosePublishSerial不倒退、SampleSerial严格前进的同一条件和同一错误移入；Reframe先调用该方法，再原样值拷贝换stamp。验证方法不生成结果、不触BodyKey/Info、不分配成功对象。不是新防御门，只保留原候选接纳前的校验；A不扩测试/其它纯核功能。根沿原TestR46NodePoseCommonConsumersAndReframe与TestR46NodePoseHistoryCloneWarmAndFailure两父一次CPU验证。
+- C复用pre2_preview_app（GPT-6.1 Sol/max），tmp/wt/perf-deferred-node-view；白名单`internal/app/{node_runtime.go,effect_frame.go,scalar_runtime.go,ordinary_preview_test.go}`。仅普通节点延期/冻结视图/重送接线与必要旧父断言。依赖A真实提交，不造替身或改mdx。冻结视图增加本次完整RibbonFrameStamp；同帧结果通过现PublishedAt直接返回，旧样本按实际Resolve调用Reframe生成当前头，不写共享缓存、不回写运行态，不保live Doc/clock/状态列。
+- prepareOrdinaryNodes保完整source/anchor/preF/previewDirty、paused/suspended、cull、PRE2播放资格和bucket门。先判断现有延期条件；确实延期者调用ValidateReframe保原失败时点，留原nodeResult/Time/Camera/LastPoseStamp/Body/hint，置本候选deferred后返回，不resolveAnchoredTime、不分配Reframe结果。实际要准备者再沿原resolve/ReuseStatic/batch.Prepare与接受顺序。第一帧、控制/锚/World/Opacity改变或入镜仍真实计算，不把陈旧屏外结果用于可画输入。
+- freezeOrdinaryResults只给冻结节点视图盖本次stamp，结果列继续各自拥有、索引只读共享；唯一生产调用显式传stamp，不加零stamp兼容兜底。重送reframeNodePoses仍按原序核所有非RIBB节点ValidateReframe并保存原指针，视图用重送stamp；RIBB行仍取本次实际publication.NodePose。API返回节点的Info仍带当前完整Frame，实际Time/Camera/LastPoseStamp不伪造；标量观测合同保持，旧输入/旧查询/旧结果一律不写穿。
+- C只在原TestOrdinaryPreviewCadenceAndVisibleCatchup补必要断言：普通/普通PRE2延期时内部原结果指针不替换，实际Resolve返回当前帧头，重送与先前持有结果不变；原父已覆盖相位、入镜、seek/global、暂停、属性变化等，不再造大矩阵。根C CPU一次六父：该父、TestPRE2OffscreenCadenceAndVisibleCatchup、TestOrdinaryPublishReuse、TestR86asFrameResultDirectoryAndRoots、TestPRE2ResidentOrdinaryPublicationAndRecovery、TestR46HostNodeHintAcceptanceAndRecovery。只读视图不增共享写/线程，不额外race；无GPU代码/资源变化，不重复GPU组。
+- 根负责调研/源审/定向验证/串行集成/新WT清理。代理只具体实施、gofmt/静态编译；A接口提交后根带入C。完整后build-r39/combined-r39沿同实图三类HTTP编辑/历史/恢复/保存冷开/三机位；正常提交后profile-r37仍24阶段28替换四窗，比较主发布、分配和拖动反向项，不从隔离的分配下降宣称综合收益。
+
+本批tmp额度2GiB，版本0.17.52和固定FW/libs、Go1.26/遥测off/临时modfile不变。原图/config、用户文件、旧暂停/拒绝清理目标与旧证据保持，不push/tag。
 
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 

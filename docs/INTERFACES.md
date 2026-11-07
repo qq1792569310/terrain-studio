@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+普通屏外节点延期时保实际取样结果，冻结NodePose视图持当前完整帧stamp；Resolve才按需要生成当前帧头。候选准备和重送仍用ValidateReframe核原Doc/发布序号边界，不为成功校验分配结果；真实Time/Camera/LastPoseStamp与hint不变，入镜仍先实际Prepare。普通标量观察沿原Frame/LogicalPoseSerial分列，RIBB和派生消费者保持。
+
 地形维护新增只读批入口PrepareScheduleMarkerReadBatchConsumed：只把早期0100块集合以原ColdChunkOrder和同一冻结Source交给同步batch，全部成功后原序消费返回结果；后续resident/Build仍用其实际source串行消费。原只读/串行API及延期合同保持。批执行不改变作者Revision/Order、保存写集或各块执行键的编码域。
 
 普通PRE2驻留接口由mdx冻结真实身份目录和有序参数更新，render.ModelFrameInput.PRE2Resident传递同候选的完整stamp；驻留实例不再有CPU粒子池，CPU投影显式Resident标记。每更新Serial代表真实一次参数推进，Reframe保原更新，不重放已经提交的GPU模拟。GPU持续状态以独立owner与真实lease/提交完成管理，同Doc同设备恢复接续store；作者输入仍逐flight冻结。GPU统计只从对应完成Token的小型回执取得，与CPU逻辑数量分列。精确接口、白名单及验证范围只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
