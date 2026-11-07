@@ -235,7 +235,7 @@ func (r *Renderer) preparePRE2ResidentPacket(page *modelPacketPage, token uint64
 	if err = dispatch("模拟", s.pipelines[1], p.computes[0], uint32(len(jobs)), 64, nil); err != nil {
 		return nil, err
 	}
-	if err = dispatch("统计", s.pipelines[2], p.computes[1], 1, 1, nil); err != nil {
+	if err = dispatch("统计", s.pipelines[2], p.computes[1], 64, 64, nil); err != nil {
 		return nil, err
 	}
 	if err = dispatch("活动排序", s.pipelines[3], p.computes[2], uint32(len(draws)), 64, nil); err != nil {

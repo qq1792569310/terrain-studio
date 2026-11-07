@@ -295,9 +295,6 @@ func (s *pre2ResidentStore) ensureOwner() error {
 		if i == 0 {
 			push = 4
 		}
-		if i == 2 {
-			local[0] = 1
-		}
 		pipelines[i], err = owner.CreateComputePipeline(rendering.SceneComputePipelineDesc{SPV: code, Bindings: layouts, PushBytes: push, LocalSize: local})
 		if err != nil {
 			break
