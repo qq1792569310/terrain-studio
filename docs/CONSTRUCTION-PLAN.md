@@ -9,13 +9,13 @@
 | 轮次 | 第二十三批：普通非RIBB PRE2屏外错峰低频更新，可见/首次/控制变化立即发布。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式108163e／perf-node-sample-batch-r21，后续仍独立槽。 |
 | 阶段 | 小笔画0.177s、拖动0.779s、矩形0.724s，正常16.631 FPS；冷开10.332s、保存1.818s、稳态Private1456.21MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十二批产品2438125（含764f8c2）、正式108163e；阶段提交6a17893后profile-r19首轮完成，产品未变。 |
+| 基线提交 | 第二十三批产品7595215（含9a6592a），定向CPU通过、待正式实图；上次正式108163e，阶段后r19为本批依据。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：新mdx/pre2_preview.go及直接测试，提供候选上的本帧延期标记；C：app/effect_frame.go、新pre2_preview.go及直接测试，普通非RIBB PRE2接错峰节拍。根文档/组合/实图，不改FW/libs。 |
-| 下一步 | A/C独立WT实施下列合同，四父纯核/五父应用/根两父组合后build-r22/combined-r22；阶段提交后profile-r20。46WT已清，第二十批WT保留。 |
+| 下一步 | A四父/C五父/根两父CPU首过，开始build-r22/combined-r22；阶段提交后profile-r20。48WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r19普通节点均值5.30ms（前8.32），当前主要剩余为PRE2发布和renderer准备；屏外低频可减少无用更新，但补算开销、入镜画面、历史/恢复和实际收益仍待实现验证。 |
-| 最近验证 | 本批定向CPU/race及正式实图通过；提交6a17893后r19稳态/三编辑窗口首轮完成。诊断16.147与正常16.631 FPS分列；用户已明确允许屏外降低更新频率并入镜补算。 |
+| 最近验证 | 第二十三批A四父0.325s、C五父0.475s、根两父0.895s均首过；含错峰/入镜100ms累计、旧根/池与退休、原250ms六/八粒子回归，尚待正常实图。无新race。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -38,6 +38,8 @@
 - C新TestPRE2OffscreenCadenceAndVisibleCatchup沿r13EffectPrepared/effectDoodadCullMap及真实globalStep→publishEffectsForScope夹具，覆盖小于周期的延期、跨桶更新/错峰、首次/暂停/锚变化强制发布、提前入镜累计delta、旧冻结快照和失败重送。原TestPRE2RenderScopeKeepsOffscreenRuntime用250ms步长，仍应周期性持续演化，原6/8粒子expected保持；不为让测试通过改成停止模拟。C CPU一次五父：新父、该旧父、TestPRE2RenderScopeKeepsDerivedShore、TestR13EffectsIntegerClockPauseWarmAndFrozenInput、TestR16ControllerRibbonPostorderTickAndMixedPublication。根组合TestR46HostNodeHintAcceptanceAndRecovery与TestR92eEventSpawnAttachments两父，再单次build-r22/combined-r22，提交后profile-r20。
 
 A/C在tmp/wt/perf-pre2-preview-core、perf-pre2-preview-app具体实施；根先合纯核API后提供C依赖，再串行合接线。独立临时modfile指固定主仓FW，沿Go1.26.0/遥测off/2GiB，不删除占位或建junction；不授权旧暂停WT或任何已拒清理目标。所有近似仅为用户允许的预览节拍，作者保存和实际渲染结果仍要完整验收。
+
+实施与CPU：A源7a4f35c→9a6592a，仅新增延期API和直接测试；C源bf744ef→7595215，仅effect_frame.go（helper直接置于该文件）及新集成父。根核唯一延期写入0x40、原锚检查先行、previousMS只在真实发布推进、可见强制发布先于快照，以及错峰原位型计算。A四父首轮0.325s，C五父首轮0.475s，原250ms六/八粒子expected未改；新C父含slot0/8错峰、540/580ms延期、600ms入镜真实粒子年龄累计100ms、暂停/seek/global改变与重送/旧快照。根7595215的R46恢复/R92e附件两父首轮0.895s（JSON包elapsed0.899s），原件combined23-r0.jsonl及来源/status/go-env。两WT标准Git移除成功，累计48，旧被拒WT不动。没有整包/race或产品预跑；正式实图收益尚待。
 
 ## 第二十二批普通节点帧内共享取样合同（2026-11-07）
 
