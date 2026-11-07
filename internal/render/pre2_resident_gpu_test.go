@@ -141,7 +141,7 @@ func pre2ResidentAssertMotion(t *testing.T, observer *pre2ResidentGPUObserver, w
 	var z []float32
 	for i := 0; i < count; i++ {
 		p := particles[i*32:]
-		x, y := binary.LittleEndian.Uint32(p), binary.LittleEndian.Uint32(p[4:])
+		x, y := math.Float32frombits(binary.LittleEndian.Uint32(p)), math.Float32frombits(binary.LittleEndian.Uint32(p[4:]))
 		if x != 0 || y != 0 {
 			t.Fatal("零宽长/纬度产生侧向运动", i, x, y)
 		}
@@ -175,6 +175,15 @@ func pre2ResidentAssertMotion(t *testing.T, observer *pre2ResidentGPUObserver, w
 func TestPRE2ResidentSimulationGPU(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
 		t.Skip("需根显式执行PRE2驻留真实GPU父")
+	}
+	directory := os.Getenv("TERRAIN_V3_PRE2_RESIDENT_GPU_OUTPUT_DIRECTORY")
+	if directory != "" {
+		if !filepath.IsAbs(directory) {
+			t.Fatal("GPU输出槽必须由根预建绝对路径")
+		}
+		if info, err := os.Stat(directory); err != nil || !info.IsDir() {
+			t.Fatal("GPU输出槽不存在", err)
+		}
 	}
 	scene, rt := v3.R37TestResidentFixture(t, gpuScene())
 	scene.Objects[0].World = [16]float32{0: 1, 6: 1, 9: -1, 12: 17, 13: -23, 14: 31, 15: 1}
@@ -213,6 +222,9 @@ func TestPRE2ResidentSimulationGPU(t *testing.T) {
 	}
 	input = v3.R37TestResidentInput(t, h.renderer, rt, true, .25, nil)
 	capture, last := pre2ResidentGPUCapture(t, h, rt, input, "驻留取消后双步")
+	if directory != "" {
+		r97GPUWritePNG(t, filepath.Join(directory, "resident-visible.png"), capture)
+	}
 	originalState, originalParticles := pre2ResidentAssertMotion(t, observer, []float32{.9375, 1.75})
 	r101GPUControl(t, capture, "驻留材质可见", [2]int{160, 120}, [4]byte{220, 20, 30, 255})
 	// 两包按捕获原序真实提交；第二包仍携带同一迁移和Serial，直接验证GPU幂等门。
@@ -338,14 +350,7 @@ func TestPRE2ResidentSimulationGPU(t *testing.T) {
 	}
 	observer.replay = nil
 	h.host.SetSceneFrameSource(observer)
-	if directory := os.Getenv("TERRAIN_V3_PRE2_RESIDENT_GPU_OUTPUT_DIRECTORY"); directory != "" {
-		if !filepath.IsAbs(directory) {
-			t.Fatal("GPU输出槽必须由根预建绝对路径")
-		}
-		if info, err := os.Stat(directory); err != nil || !info.IsDir() {
-			t.Fatal("GPU输出槽不存在", err)
-		}
-		r97GPUWritePNG(t, filepath.Join(directory, "resident-visible.png"), capture)
+	if directory != "" {
 		r97GPUWritePNG(t, filepath.Join(directory, "resident-recovered.png"), final)
 	}
 	t.Logf("PRE2驻留真实GPU完成：%+v", next.Status().PRE2GPU)
