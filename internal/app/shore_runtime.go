@@ -333,7 +333,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 			}
 		}
-		d.objects = freezeEffectObjects(objects, nil)
+		d.objects = freezeEffectObjects(objects, nil, d.assets)
 		d.attachments, err = r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, d, d.objects, d.chunks, tx)
 		if err != nil {
 			return err
@@ -674,7 +674,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		for index, models := range chunks {
 			proposed.chunks[index] = models
 		}
-		objects := freezeEffectObjects(objectValues, objectIndex)
+		objects := freezeEffectObjects(objectValues, objectIndex, d.assets)
 		proposed.objects = objects
 		attachments, err := r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, &proposed, objects, proposed.chunks, tx)
 		if err != nil {

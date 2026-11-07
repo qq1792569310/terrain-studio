@@ -253,6 +253,15 @@ func prepareScalar(definition *mdx.ClassicDefinition, before *mdx.ClassicScalarS
 // 只累计现有工作量策略，不再建立标量或节点内存根目录。
 func (d *effectDocument) scalarFrameWork() (uint64, error) {
 	var work uint64
+	quote := func(definition *mdx.ClassicDefinition, count [2]uint64) error {
+		q, err := definition.QuoteScalar()
+		if err != nil {
+			return err
+		}
+		info := definition.Info()
+		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(info.GeosetCount) + uint64(info.LayerCount)})
+		return err
+	}
 	counts := make(map[playbackAsset][2]uint64)
 	add := func(asset playbackAsset, cold bool) {
 		c := counts[asset]
@@ -262,9 +271,6 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 			c[0]++
 		}
 		counts[asset] = c
-	}
-	for _, object := range d.scalarObjects.states {
-		add(object.asset, object.state == nil)
 	}
 	for _, models := range d.chunks {
 		for _, model := range models {
@@ -277,17 +283,30 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 	if err := d.visitDerivedChildren(true, func(m effectModel) error { add(m.asset, m.scalarState == nil); return nil }); err != nil {
 		return 0, err
 	}
+	if index := d.scalarObjects.index; index != nil {
+		ordinaryCounts := make([][2]uint64, len(index.sources))
+		for at := range d.scalarObjects.states {
+			count := &ordinaryCounts[index.slots[at].source]
+			if d.scalarObjects.states[at].state == nil {
+				count[1]++
+			} else {
+				count[0]++
+			}
+		}
+		for at, count := range ordinaryCounts {
+			if definition := index.sources[at].scalar; definition != nil {
+				if err := quote(definition, count); err != nil {
+					return 0, err
+				}
+			}
+		}
+	}
 	for asset, count := range counts {
 		definition := gameScalarDefinition(d.assets[asset])
 		if definition == nil {
 			continue
 		}
-		q, err := definition.QuoteScalar()
-		if err != nil {
-			return 0, err
-		}
-		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(definition.Info().GeosetCount) + uint64(definition.Info().LayerCount)})
-		if err != nil {
+		if err := quote(definition, count); err != nil {
 			return 0, err
 		}
 	}

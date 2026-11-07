@@ -384,8 +384,9 @@ func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbon
 		return nil, nil
 	}
 	frame := &attachmentFrame{d: d, system: system, plan: plan, clock: clock, stamp: stamp, camera: camera, frozen: frozen, instances: make(map[attachmentKey]attachmentInstance, len(d.attachments)), derived: derived, samples: make([]AttachmentObservation, 0, min(8, len(d.attachments)))}
-	for at, root := range objects.values {
+	for _, at := range objects.index.attachmentRoots {
 		id := objects.index.ids[at]
+		root := objects.values[at]
 		if err := frame.walk(d.attachments, attachmentParent{ordinary: true, object: id}, root, root.appearance.Opacity != 0, true, false); err != nil {
 			return nil, err
 		}

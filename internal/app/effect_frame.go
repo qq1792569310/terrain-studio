@@ -258,17 +258,34 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				}
 			} else {
 				model.nodeResult = nil
-				ordinary, hasOrdinary := ordinaryStates.slot(id)
-				if hasOrdinary {
-					model.nodeResult = ordinaryStates.states[ordinary].nodeResult
-				}
 				model.currentMS = int32(absolute)
-				modelTime, e := times.ResolveClassicTime(id, model.asset.key)
-				if e != nil {
-					return e
+				var modelTime mdx.ClassicTime
+				var anchor playbackAnchor
+				var anchored, sharedPreview, deferPose bool
+				if at, ok := ordinaryStates.slot(id); ok {
+					state := &ordinaryStates.states[at]
+					source := &ordinaryStates.index.sources[ordinaryStates.index.slots[at].source]
+					model.nodeResult = state.nodeResult
+					if source.node != nil && !source.ribbon && state.nodeResult != nil {
+						if state.asset != model.asset {
+							return errors.New("普通效果与本次节点完整来源不符")
+						}
+						saved := state.anchor
+						anchor = playbackAnchor{asset: state.asset, sequence: saved.sequence, frame: saved.frame, timeline: saved.timeline, hold: saved.hold}
+						anchored, sharedPreview, deferPose = true, source.preview, state.deferred
+						if !deferPose {
+							modelTime = state.nodeResult.ClassicInput(state.opacity).Time
+						}
+					}
+				}
+				if !anchored {
+					modelTime, e = times.ResolveClassicTime(id, model.asset.key)
+					if e != nil {
+						return e
+					}
+					anchor, anchored = clock.objects[id]
 				}
 				asset := d.assets[model.asset]
-				anchor, anchored := clock.objects[id]
 				if asset.PRE2 != nil {
 					if !anchored {
 						return errors.New("PRE2普通对象没有同代播放锚")
@@ -276,10 +293,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					if !pre2PlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) {
 						model.pre2VisibilityF = false
 					}
-					var deferPose bool
-					if hasOrdinary && ordinaryStates.index.sources[ordinaryStates.index.slots[ordinary].source].preview {
-						deferPose = ordinaryStates.states[ordinary].deferred
-					} else {
+					if !sharedPreview {
 						deferPose = !ordinaryPRE2UpdateDue(id, &model, frozen, culled)
 					}
 					if deferPose {

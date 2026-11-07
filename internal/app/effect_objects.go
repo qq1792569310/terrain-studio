@@ -6,11 +6,12 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 )
 
-// 身份布局只在冷构造或作者目录实际增删时重建，不持有模型状态。
+// 身份与附件根布局只在冷构造或作者目录变化时重建，不持有模型状态。
 type effectObjectIndex struct {
-	objects map[render.ObjectID]int
-	ids     []render.ObjectID
-	models  map[uint64]struct{}
+	objects         map[render.ObjectID]int
+	ids             []render.ObjectID
+	models          map[uint64]struct{}
+	attachmentRoots []int
 }
 
 // 每次候选独占值列，冻结索引可与旧候选共享；旧值列不回收复写。
@@ -19,7 +20,7 @@ type effectObjectTable struct {
 	values []effectModel
 }
 
-func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectObjectIndex) effectObjectTable {
+func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectObjectIndex, assets map[playbackAsset]render.ModelAsset) effectObjectTable {
 	if index == nil {
 		index = &effectObjectIndex{objects: make(map[render.ObjectID]int, len(values)), ids: make([]render.ObjectID, 0, len(values)), models: make(map[uint64]struct{}, len(values))}
 		for id, model := range values {
@@ -34,6 +35,10 @@ func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectOb
 		})
 		for at, id := range index.ids {
 			index.objects[id] = at
+			asset := assets[values[id].asset]
+			if asset.Attachments != nil && len(asset.AttachmentModels) != 0 {
+				index.attachmentRoots = append(index.attachmentRoots, at)
+			}
 		}
 	}
 	table := effectObjectTable{index: index, values: make([]effectModel, len(values))}

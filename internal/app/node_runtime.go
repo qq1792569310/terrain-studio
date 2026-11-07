@@ -250,6 +250,15 @@ func (d *effectDocument) reframeNodePoses(objects effectObjectTable, stamp mdx.R
 
 func (d *effectDocument) nodeFrameWork() (uint64, error) {
 	var work uint64
+	quote := func(definition *mdx.NodePoseDefinition, count [2]uint64) error {
+		q, err := definition.Quote()
+		if err != nil {
+			return err
+		}
+		info := definition.Info()
+		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(info.Type0Count) + uint64(info.Type3Count)})
+		return err
+	}
 	counts := make(map[playbackAsset][2]uint64)
 	add := func(asset playbackAsset, cold bool) {
 		c := counts[asset]
@@ -259,9 +268,6 @@ func (d *effectDocument) nodeFrameWork() (uint64, error) {
 			c[0]++
 		}
 		counts[asset] = c
-	}
-	for _, object := range d.scalarObjects.states {
-		add(object.asset, object.nodeState == nil)
 	}
 	for index, models := range d.chunks {
 		if d.schedule != nil && d.schedule.Scheduled() {
@@ -283,18 +289,32 @@ func (d *effectDocument) nodeFrameWork() (uint64, error) {
 	if err := d.visitDerivedChildren(true, func(m effectModel) error { add(m.asset, m.nodeState == nil); return nil }); err != nil {
 		return 0, err
 	}
+	if index := d.scalarObjects.index; index != nil {
+		ordinaryCounts := make([][2]uint64, len(index.sources))
+		for at := range d.scalarObjects.states {
+			count := &ordinaryCounts[index.slots[at].source]
+			if d.scalarObjects.states[at].nodeState == nil {
+				count[1]++
+			} else {
+				count[0]++
+			}
+		}
+		for at, count := range ordinaryCounts {
+			source := &index.sources[at]
+			if source.node != nil && !source.ribbon {
+				if err := quote(source.node, count); err != nil {
+					return 0, err
+				}
+			}
+		}
+	}
 	for key, count := range counts {
 		asset := d.assets[key]
 		definition := gameNodeDefinition(asset)
 		if definition == nil || asset.Ribbon != nil {
 			continue
 		}
-		q, err := definition.Quote()
-		if err != nil {
-			return 0, err
-		}
-		work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{count[0] + count[1], q.WorkStepsUpper}, modelWorkPart{count[1], 1 + uint64(definition.Info().Type0Count) + uint64(definition.Info().Type3Count)})
-		if err != nil {
+		if err := quote(definition, count); err != nil {
 			return 0, err
 		}
 	}

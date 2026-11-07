@@ -259,8 +259,7 @@ func (f *eventFrame) prepareEvents(table scalarObjectTable, chunks map[uint32][]
 }
 
 func (f *eventFrame) published(pose *mdx.NodePoseResult) bool {
-	info := pose.Info()
-	return pose != nil && info.Published && info.SampleSerial == f.stamp.SampleSerial && info.PosePublishSerial == f.stamp.PosePublishSerial
+	return pose.PublishedAt(f.stamp.SampleSerial, f.stamp.PosePublishSerial)
 }
 
 // V3政策：SPN子实例沿自身默认序列播一次；展开时间超过序列跨度（含循环序列）即退休，无序列者只活一帧。
