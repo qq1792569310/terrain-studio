@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十六批：PRE2参数状态改为实际首写时稀疏分离，配合屏外低频预览。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式74a5722／perf-pathing-ramp-r34。 |
-| 阶段 | 第三十五批已提交；第三十六批合同已审定，待A实施与根集中验证。整体编辑与综合优秀未闭合。 |
-| 基线提交 | 产品18f0c5f、正式74a5722、profile源7d1db8f；对照正式5731b63/profile源632d401。 |
+| 阶段 | 第三十六批实现/集中正确性已通过，产品ed93de7；待正常实图与阶段后profile。整体编辑与综合优秀未闭合。 |
+| 基线提交 | 第三十六批产品ed93de7；对照产品18f0c5f、正式74a5722、profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：internal/war3/mdx/pre2_runtime.go、新pre2_sparse_state_test.go及pre2_cow_r113_test.go内旧全量分离断言；根维护当前文档/既有临时工具。 |
-| 下一步 | 新A Sol/max在tmp/wt/perf-pre2-sparse-state实施；根六父CPU、两个app组合、build-r35/combined-r35后提交并更新profile-r33。63WT已清。 |
+| 下一步 | build-r35/combined-r35正常实图后提交，再profile-r33四窗；不重复已过CPU。64WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r32首次PRE2参数写全量分离21349状态，allocs约3GB/20s、18.75%；CPU0.88s。稀疏写能否降低主发布/GC成本待实图，不以分配减少替代FPS/编辑收益。 |
-| 最近验证 | 七父32子CPU、宿主一父两子、combined-r34/r32及窄对照首过。完整正常29.776 FPS；窄组当前31.675/前31.899，CPU45.84/42.76ms每帧；三PNG和保存冷开通过。 |
+| 最近验证 | A源fe9dbf3根集中六父七子CPU首过0.217s；主线ed93de7两个app父首过0.423s，退出0。实图及性能尚待。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -39,6 +39,10 @@ GPU评估已核实际FW：SceneFramePacket支持Compute pass、storage/indirect 
 - 根build-r35/combined-r35沿原实图全流程和三PNG，观察编辑、真实FPS及内存；状态块可能让少量未用后缀随旧引用保留，正常结果如实衡量，不只报分配量。正常结果提交后profile-r33复用24阶段四窗，核首写分配/CPU及主发布，不沿未证收益继续调块大小或追加矩阵。
 
 tmp额度2GiB；Go1.26.0/遥测off、固定FW临时modfile沿用。A只具体实施和格式化，根源审/测试/合并/新WT清理。原图/config/用户文件/旧拒绝清理目标/正式证据保持，不push/tag，不重跑第三十五批窄对照。
+
+实施与组合（2026-11-08）：A源fe9dbf372e046d6c76606311a50f3d2224b84bf6→主线ed93de7，三文件149增/13删。私有freeEmitterStates按首写取槽，用尽置nil；WarmClone仅清新候选游标，源未用后缀不被兄弟借写。根核参数/track写、出生、pool增长、实际积分/释放均有原本e首写门；新构造参数只写新e，没有依赖首次写顺带取得其它e写权的生产修改。唯一旧断言循环改为已写/未触分离，原物理池/旧根断言保留。新127行父用公开构造130个单发射器实例，四支交错跨128槽并保未触状态、旧快照与后续实际池分离。
+
+根在A源六父七子CPU首次全过，包0.217s；主线两个app父首次全过0.423s。stderr空、退出0，无race/全套。原件pre2-sparse-state-cpu-r0.*、combined36-r0.*含source/status/command/go-env。合并仅三白名单文件，新WT干净标准Git移除，累计64；分支/证据与旧拒绝目标保留。采样分配细化为3068.71MB，原件profile-pre2-state-allocs-r32-mb.txt；正式实图及阶段后profile仍待，不先宣称FPS/编辑收益。
 
 ## 第三十五批坡道消费者资格合同（2026-11-08）
 
