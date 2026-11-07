@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十七批：PRE2统一delta输入与节点矩阵双列单块；上一批当前范围已验，整体优化继续。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e40c71b／perf-capacity-lazy-key-r15。后续构建继续用独立槽。 |
-| 阶段 | 最近正常实图16.114 FPS、冷开10.181s、保存1.821s、稳态Private1476.62MiB、小笔画0.381s；综合优秀目标未完成。 |
-| 基线提交 | 第十六批完整产品944a3d7，正式e40c71b；上一正常及最近诊断仍为e5a484a，不能把旧分项计数冒充当前。 |
+| 轮次 | 综合性能第十七批已完成当前范围验证：统一delta和节点双列；分配/内存下降，整机FPS未改善。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a4b3c8f／perf-uniform-matrices-r16。后续构建继续用独立槽。 |
+| 阶段 | 最近正常实图15.091 FPS、冷开11.017s、保存1.926s、稳态Private1466.43MiB、小笔画0.343s；综合优秀目标未完成。 |
+| 基线提交 | 第十七批产品848945a（含3ac6531/7b9ac5d），测试修正aba8d7f；正式及三阶段诊断a4b3c8f，前正常e40c71b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1统一delta3ac6531、A2双列7b9ac5d、C接线848945a及测试计数修正aba8d7f已合入。剩根正式实图、现行文档与一次冷开/稳态/保存诊断，不扩产品能力。 |
-| 下一步 | 正常combined-r16/build-r16后，复用现overlay与握手做一次同来源三阶段profile-r14，补冷开/保存直接热点。41WT已清；不重跑旧基线，被拒临时目录保持。 |
+| 本批白名单 | A1/A2/C和测试修正均已合入并完成本批验证；当前只由根审定新冷开/保存热点的具体合同，不提前授权下一批产品改动。 |
+| 下一步 | 优先处理已定位的PRE2冷目录逐次扩容，再沿地形数值热叶和归档重复读取审定加载/保存优化。41WT已清；不重复profile-r14或旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批FPS/加载/保存/内存较上批改善，小笔画变慢；单次组合结果不证明各模块贡献。下一步可减少delta短期分配及节点双列make，但需核生命周期和allocator取整，不凭少一次make保证收益。 |
-| 最近验证 | 容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115夹具失败，补真实消费者后仅R115通过）；C三父与根三父首过。e40c71b实图编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看。 |
+| 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
+| 最近验证 | A1四父/C三父首过；A2和根组合各一次测试夹具/计数失败，均只复验受影响父通过，分次覆盖。a4b3c8f正常HTTP编辑/历史/恢复/保存审计/新PID冷开/两次128项查询通过，三图已看；同源三阶段profile-r14首轮完成。 |
 
 ## 综合性能第十七批实施合同（2026-11-07）
 
@@ -40,6 +40,18 @@
 本批追加一次诊断的必要性：此前诊断只覆盖稳态，最近两批已改变容量、摘要与分配链，尚无当前冷开/保存热点证据。沿已验generate_overlay.py的当前20阶段定义与文件握手，仅在tmp工具xfsj-load-save-profile.py前后增load/save窗口：新PID实际开图至可呈现→热身10秒→稳态20秒→原中心81×81偏移命令一次→SaveAs。复用common.launch/author/save和既有客户端，不重做三类循环、审计或再次冷开；这些功能由此前正常实图覆盖。相较重复全验收约80秒，新工具约45秒并一次得到三个缺项，只有窗口与结果采集改动；仍同原图只读，SaveAs留独立bin槽，采样结果不覆盖正常计时。诊断不加新产品接口/预算/常驻代码，工具保存sourceSHA与失败原件。
 
 旧r13样本继续只作路线依据：spawn累计0.57s，其中math.sin/cos合计0.14s，现粒子积分已无big.Float；暂不另开Sincos微调矩阵，不据此认定其无效。map控制字匹配2.59s分布于多条链，getEmitter仅0.19s、getModel0.21s，不把总map成本归到某一个索引或先造稀疏表。原件profile-spawn-cpu-r13.txt、profile-maps-cpu-r13.txt；本轮没有为这些旧样本重跑产品。
+
+正常实图：a4b3c8f正式perf-uniform-matrices-r16，原xfsj-cost.py单次combined-r16，两个10秒窗合计302 Present、15.091 FPS、CPU99.86ms/帧，冷开11.017s、稳态Private1466.425MiB。小笔画/Undo/Redo中位0.343/0.294/0.353s、保存1.926s、编辑后累计PeakPrivate1599.33MiB。较上批FPS低6.35%、冷开多0.837s、CPU多6.01ms/帧、保存多0.105s；稳态少10.19MiB、峰值少83.95MiB、小笔画少0.038s。分配和内存方向有收益，整机FPS没有改善证据；不能凭本次下降归因或认定单项无效。同图/机位、新PID、热身10秒、无并行编译/测试、未清OS缓存，单次观察不作统计结论。
+
+三类HTTP编辑/历史/恢复/新帧、保存审计及新PID冷开通过；矩形9927点、仅doo/w3e/wpm变化、3110成员无增删/内部变化，前缀与写集保全，冷开全点相同。计时后返回/冷开各128项Scalar查询通过，sample790/24、revision35/1。默认→广角→返回29→292→29发射器，默认/返回19批、广角23批；稳态完整系统21349发射器/356753存活/429332实际槽。根已看三PNG，未见明显新增缺失，仍不冒全视角或原机像素等价，独立GPU时间未测。原件profile/xfsj-combined-r16/result.json、save-audit.json、build-r16/build-result.json、normal-summary.json。
+
+三阶段诊断：同a4b3c8f，profile-overlay-r14沿20阶段25替换，xfsj-load-save-profile.py合法HTTP冷开/一次矩形/SaveAs首轮完成。含采样冷开10.836s、进程CPU17.469s，稳态20.135s/305 Present/15.147 FPS/CPU101.79ms每帧，保存2.021s/进程CPU5.078s；这些数值不覆盖正常15.091 FPS等结果。稳态MemStats分配15960386632字节/20094041次，49.905MiB/65882次每帧，30自然GC/0强制GC；上一诊断r13是57.284MiB/73936次，不是同源对照。新采样publishEffectModel平铺对象0、下游累计1745074对象；节点prepare平铺5279104对象、池约4.90GiB。CPU NodePose.prepare累计5.26s，前r13为7.30s；新每帧inclusive Tick62.351ms、publishEffects46.338ms、普通节点7.841ms、scalar1.768ms、事件3.007ms、Renderer.Prepare14.350ms，父子不相加。按需摘要等分项减少并未解释整机波动。
+
+冷开新线索：CPU样本18.10s，地形调度prepareSchedule4.07s、prepareTopologyWithSealNative3.34s、pathing冷重建2.14s、sceneimport.prepare2.80s，各有包含关系。分配样本reserveDirectory762.16MiB、math/big.nat.make384.03MiB、water.nativeNumber319.01MiB、cliff.number243.51MiB；MemStats冷开共5965054104字节/49368254次、35自然GC。根核pre2_runtime.go:292每次不足即按len+extra精确分配，逐模型构造重复复制；p2copyDirectory:263暖克隆保原cap，下一批须同时考虑增长与热克隆的未用预留，而非照搬粒子容量规则。地形实际热叶仍需按消费者审定Go浮点替换，不直接全包改类型。
+
+保存新线索：CPU样本4.63s，SaveAs1.88s、saveArchive1.58s、saveChecked1.36s，后者fileSHA256累计0.78s；同时renderer宿主1.64s，不能将总进程CPU当保存独占成本。源码save_checks.go:239入口、:250复制核验和:322发布前多次读取保存基底摘要，复制核验还读目标，另有最终发布摘要。下一步可评估合并复制与验证的重复读取，须保持实际来源、原图保护、原子发布/Revision门与输出字节身份；未授权删门。原件profile-{load-cum,load-alloc,save-cum,save-alloc,save-mpq}-r14.txt、profile-{cum,alloc,objects,delta-objects}-r14.txt及profile/xfsj-profile-r14；诊断分配仍含同期渲染，不冒保存独占量。
+
+本批四WT/junction均清理，累计41WT；正式/诊断EXE、截图、SaveAs及原始证据保留，新构建/环境槽沿前述策略边界保留、未重试拒绝类型。主线仅两用户未跟踪文件；整体目标继续，不把本批范围闭合表述成综合优秀完成。
 
 ## 综合性能第十六批实施合同（2026-11-07）
 
