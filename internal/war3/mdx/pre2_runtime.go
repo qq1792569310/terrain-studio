@@ -77,6 +77,7 @@ type PRE2System struct {
 	modelIndex            *pre2ModelIndex
 	emitters              []*pre2Emitter
 	emitterIndex          *pre2EmitterIndex
+	freeEmitterStates     []pre2EmitterState
 	held, active, retired []uint64
 	sums                  pre2BudgetSums
 }
@@ -204,6 +205,8 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 		return nil, p2err("系统未构造")
 	}
 	out := *s
+	// 已占用槽仍按首写分离；未用后缀只供源根分配。
+	out.freeEmitterStates = nil
 	out.held = p2copyDirectory(s.held)
 	out.active = p2copyDirectory(s.active)
 	out.retired = p2copyDirectory(s.retired)
@@ -230,22 +233,26 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	return &out, nil
 }
 
-// 首次参数写连续分离本系统的状态头；旧根与兄弟仍持有原正文和池。
+// 首次参数写只分离当前发射器的状态；粒子和槽目录延迟到实际写入。
 func (s *PRE2System) detachEmitterState(e *pre2Emitter) {
 	if !e.stateShared {
 		return
 	}
-	states := make([]pre2EmitterState, len(s.emitters))
-	i := 0
-	for _, current := range s.emitters {
-		states[i] = *current.pre2EmitterState
-		if current.stateShared && (current.particles != nil || current.slots != nil) {
-			states[i].poolShared = true
-		}
-		current.pre2EmitterState = &states[i]
-		current.stateShared = false
-		i++
+	if len(s.freeEmitterStates) == 0 {
+		s.freeEmitterStates = make([]pre2EmitterState, min(128, len(s.emitters)))
 	}
+	state := &s.freeEmitterStates[0]
+	if len(s.freeEmitterStates) == 1 {
+		s.freeEmitterStates = nil
+	} else {
+		s.freeEmitterStates = s.freeEmitterStates[1:]
+	}
+	*state = *e.pre2EmitterState
+	if state.particles != nil || state.slots != nil {
+		state.poolShared = true
+	}
+	e.pre2EmitterState = state
+	e.stateShared = false
 }
 
 // 首次写共享池时只复制粒子和槽目录，保留实际容量与live前缀。

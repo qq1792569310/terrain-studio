@@ -112,8 +112,10 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		}
 		for _, current := range first.emitters {
 			emitterID := current.id
-			if current.stateShared || current.pre2EmitterState == source.getEmitter(emitterID).pre2EmitterState {
-				t.Fatal("首次参数写没有一次分离本候选全部状态头", emitterID)
+			sharedState := current.pre2EmitterState == source.getEmitter(emitterID).pre2EmitterState
+			wantShared := emitterID != id
+			if current.stateShared != wantShared || sharedState != wantShared {
+				t.Fatal("首次参数写未分离已写状态或保留未触共享", emitterID)
 			}
 		}
 		ownedState := first.getEmitter(id).pre2EmitterState
