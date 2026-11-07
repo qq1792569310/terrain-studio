@@ -9,13 +9,13 @@
 | 轮次 | 综合性能第九批：冷纹理地图正文借用补线、节点摘要批量写入、标量状态按实际变化分离。第八批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c3c8d46／perf-observe-r7。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.227 FPS、冷开11.908s、保存1.907s、稳态Private1485MiB、小笔画0.368s；综合优秀目标未完成。 |
-| 基线提交 | 第八批产品b15275f（含4980e2f、98d3d6d），正式实图c3c8d46；上批对照f387e25保原来源。 |
+| 基线提交 | 第九批产品2ed008a（含8829e67、daac25e）已合入；正常对照仍第八批c3c8d46。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：sceneimport/cliff_textures.go、special_resources.go及既有直接测试；A1：mdx/node_pose.go、node_pose_sample.go及直接摘要测试；A2：mdx/classic_scalar.go及R34/R36直接测试。不改公开HTTP字段、FW或保存算法。 |
-| 下一步 | 根已完成r8稳态及冷加载各一次剖析；按下列合同三WT实施，再根组合与正常实图。前19WT已清，不重复正常基线。 |
+| 下一步 | 三路已合入并通过根五父组合；构建perf-state-share-r8，跑一次正常同图流程。三新WT已清，本目标共22个，不重复正常基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 冷路径绕过现Doc纹理借用，重复复制约8.2GiB；节点摘要小段写入和标量未变状态分配有组合优化空间。以成功完整帧和真实地图评估，不能把累计分配量当常驻内存。 |
-| 最近验证 | 第八批A1两父、C五父、A2四父／七子分源首轮通过；根b15275f组合五父通过。c3c8d46正式实图编辑／历史／恢复／保存审计／新PID冷开通过，返回及冷开各128项实际标量查询通过，三图已看。 |
+| 最近验证 | 第九批C三父14子、A1五父44子、A2两父22子分源首轮通过；根2ed008a的app两父/render三父组合通过，未跑整包/race。本批正式实图待验，正常最近仍c3c8d46。 |
 
 ## 综合性能第九批实施合同（2026-11-07）
 
@@ -30,6 +30,10 @@
 - A2最小CPU沿TestR34ClassicGameScalarExecution、TestR36ClassicGameLocalScalarCursor两父，补未变共享、仅hint变化、单列变化、opacity、旧根与失败隔离；固定私有sizeof／去重账断言按新布局更新并注明来源，原数值／cursor／publication断言不放宽。根组合时再跑app标量所有权与render直接消费者。
 
 三WT为tmp/wt/perf-cold-texture-view、perf-node-hash-buffer、perf-scalar-state-share，证据仍tmp/perf-20261107及2GiB范围；代理只具体实施和上述最小CPU，不做调研／归档／实图。根源审、串行合入及时清WT，随后一次正常同图流程；不重复整仓或旧基线。首次复用现测试必须确认新增分支真实到达。
+
+实施检查点：C 3190907→8829e67（3父14子）、A1 6927ef0→daac25e（5父44子）、A2 5912e5b→2ed008a（2父22子），均首轮通过、实际遥测off。根复核产品diff、具体Doc/wrapper边界、只读scratch隔离、摘要字流及标量首写所有权；2ed008a执行app的R34/R36与render的R34/R36/R46五父组合通过（combined9-r0.jsonl）。对应原件cold-texture-cpu-r0、node-hash-cpu-r0、scalar-state-cpu-r0.jsonl；没有产品或CPU失败。三WT/junction已清，分支保留；r8诊断EXE/DLL/许可副本与第八批空验证槽已清，提取锁照既有约束保留。
+
+后续线索只复用现有r8原件：profile-map-r8显示普通node/scalar的clock对象查询与renderer可见性查询仍有成本；load-ground-view-r8显示GroundView.Project约2.16CPU秒（包含ProjectAuthor约1.59秒），load-topology-r8中的准备约3.32CPU秒。它们尚无新实施合同，不据源码局部慢点直接删来源/未知字段语义；无需再跑同一剖析来重新定位。
 
 ## 综合性能第八批实施合同（2026-11-07）
 
