@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
 | 轮次 | 第二十四批：renderer稳定对象/来源/可见工作列表复用，合并多消费者的全目录重复扫描。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式14cd38f／perf-pre2-preview-r22，后续仍独立槽。 |
-| 阶段 | 小笔画0.186s、拖动0.520s、矩形0.718s，正常20.007 FPS；冷开10.052s、保存1.713s、稳态Private1460.48MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），定向CPU/组合通过；上一正常来源仍14cd38f，profile-r20已完成。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式95960ef／perf-render-workset-r23，后续仍独立槽。 |
+| 阶段 | 本批功能实图通过，正常21.869 FPS；小笔画0.248s、拖动0.651s、矩形0.810s较前回退，综合性能未收口，整体优秀目标未完成。 |
+| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），正式95960ef，combined-r23功能首轮通过；提交结果后采profile-r21。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B：render/renderer.go、doodad_visibility.go、model_sample.go、model_sample_parallel.go、ribbon_frame.go、pre2_frame.go、local_light.go、新model_scene_workset.go及直接测试；model_snapshot.go仅摘要原字流写入复用所需。根文档/组合/实图，不改app/纯核/FW/libs。 |
-| 下一步 | 根单次build-r23与combined-r23；正常阶段结果提交后再profile-r21。49WT已清，第二十批WT保留。 |
+| 下一步 | 提交本阶段完整结果后profile-r21，重点定位编辑apply回退和渲染准备变化；不以FPS增长宣布综合优化成功。49WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常FPS高20.30%、拖动apply少0.260s；新profile的效果发布34.49ms、renderer准备14.37ms。稳定目录重复扫描已成为较大剩余成本；后续收益待实现，未称全部动画分级或GPU迁移完成。 |
-| 最近验证 | 本批B五父r0通过、两父夹具修正后r1通过；根R16/R46两父0.785s首过。新正常实图待执行，未将局部CPU当性能结论。 |
+| 待证假设 | 本批FPS高9.30%、CPU少7.97ms/帧，但三类apply慢0.061/0.131/0.092s；因果待profile定位，不能归为确定波动，也不据单次回退否定整段复用。 |
+| 最近验证 | B七父分两轮通过，根R16/R46首过；95960ef编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。编辑延迟回退待处理。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -43,6 +43,10 @@ B由新Sol/max代理在tmp/wt/perf-render-workset实施，不承担调研/归档
 定向CPU r0七父：五父通过，新父生命周期子通过；新父完整FX子与R116三个子在合法入口前报“PRE2提交目录内没有实际模型消费者”。根核当前未改的appendObjectPRE2与finishPRE2Frame，以及ecf788e原提交：自第三批起屏外普通PRE2不再伪收集，完整Snapshot可保留，但PRE2DrawModels必须是实际消费者；旧R116仍把屏外实例列为eligible，未适配既有合同。不是本批工作列表改变产品准入。授权B保完整Snapshot/Bindings，DrawModels改明确空或仅102，Collected按已生效成功消费者从1/2改0/1；原Stage/年龄/绑定错误与旧包断言保持。晚过滤合成前缀子仍用独立候选eligible表注入101/102，保原2消费者及不回填expected，不写穿旧frame浅拷贝map。只复验新父/R116两父，保render-workset-cpu-r0.jsonl失败原件，不修改产品门或重跑旧基线。
 
 实施与组合检查：B源f67d3f1→主线25b81ec，十二个render文件；私有modelWorkset统一拥有selection/有序collect/RIBB/visible/hidden与原可见性字流，无外部选择回链。主收集和plans只分配实际工作行；纯PRE2缺快照资格、RIBB本帧映射、当前World/地形LUT/光槽与原失败/退休保持。r0包0.585s为含夹具失败原件，五父通过；r1只新父/R116两父通过0.509s，产品无改。根25b81ec的R16混合发布/R46恢复两父首轮0.785s，combined24-r0.jsonl及source/status/go-env已留。无全包/race或额外GPU矩阵。新WT标准Git移除成功，累计49；旧被拒WT/正式产物与证据保持。正常实图尚待，不将CPU局部检查称性能收益。
+
+正常实图：95960ef正式perf-render-workset-r23，combined-r23功能流程首轮通过。438次Present/21.869 FPS（前20.007，高9.30%），CPU69.53ms/帧（前77.50，少7.97ms）；稳态Private1457.535MiB（少2.940），最终/峰值1626.97MiB（峰值少61.15）。但小笔画apply/Undo/Redo中位0.248/0.280/0.183s，前0.186/0.185/0.145；拖动0.651/0.264/0.248s，前0.520/0.325/0.280；矩形0.810/0.722/0.787s，前0.718/0.668/0.700。三类apply分别慢0.061/0.131/0.092s，只有拖动Undo/Redo分别少0.061/0.032s。冷开10.801s（多0.749）、保存1.854s（多0.141）。按编辑≥渲染优先级，本批不能称综合优化成功；先提交原样结果，profile-r21定位等待/准备/维护，再决定是否具体修复或补一次必要定向观察。不重复无关基线，不先将回退归为波动。仍同图同机位、新PID、暖10秒/两窗10秒，无并行编译/测试，未清OS缓存。
+
+功能边界：9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，保存新PID冷开全点相同。返回/冷开各128项Scalar查询，sample1082/35。默认/广角/返回29/292/29发射器、19/26/19绘制，可见存活5968/4727/4664；完整稳态21349发射器/6710模型/311008存活/429764槽。三PNG根已看，无明显新增缺失，非全视角/原机像素/独立GPU时间证据。原件profile/xfsj-combined-r23/result.json、save-audit.json、build-r23/build-result.json及normal-summary.json；正式产品来源95960ef不能用后续维护HEAD替代。
 
 ## 第二十三批普通PRE2屏外低频合同（2026-11-07）
 
