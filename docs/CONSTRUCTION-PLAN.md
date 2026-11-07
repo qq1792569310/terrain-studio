@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十三批：PRE2固定发射器身份与可变小头分离、模型身份索引共享；第十二批已验。 |
+| 轮次 | 综合性能第十三批：PRE2固定身份/模型索引共享，普通效果实例存活索引复用；第十二批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f2404a2／perf-hint-author-r11。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.102 FPS、冷开10.215s、保存1.803s、稳态Private1500.37MiB、小笔画0.394s；综合优秀目标未完成。 |
 | 基线提交 | 第十二批产品b9ce7be（含f3f9ed0、178dd67），正式f2404a2；上批a2d2b81保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配。不改app、HTTP、shader、保存、随机或数值。 |
-| 下一步 | 独立WT实施下列PRE2布局合同；根源审、集中混合消费与正常同图验收，合入后及时清理。此前29WT已清，不重复r11剖析或旧基线。 |
+| 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配；C：app/effect_objects.go、effect_frame.go和直接测试。不改HTTP、shader、保存、随机或数值。 |
+| 下一步 | 两独立WT实施下列布局合同；根源审、集中混合消费与正常同图验收，合入后及时清理。此前29WT已清，不重复r11剖析或旧基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r11的未变WarmClone中emitterHeads942.18MiB、model map222.62MiB、modelHeads208.21MiB。只复制可变字段并共享未变模型索引可减流量；实际FPS/内存/编辑收益待测，不从单次波动判模块无效。 |
 | 最近验证 | A六父、普通作者头C六父、岸线C一父及根混合两父首轮通过；f2404a2正式HTTP编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时。 |
@@ -27,7 +27,13 @@
 - 只改私有表示和直接调用；SnapshotForRenderModels及完整Snapshot的来源、同代选择、旧快照冻结、发布F/域绑定/失败语义不变。引用model map的私有测试可机械改为getter，不削弱数值、错误、随机和旧根断言；引用新身份头须注明源码来源，不在测试中改写共享头。
 - 定向CPU六父：TestR13PRE2ConstructorCloneHeldAndSharedCRT、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR86anPRE2WarmCloneImmutableDirectories，以及精简的新TestPRE2ModelIndexSharedMutation。新父覆盖共享索引、候选和源/兄弟首次插删各自分离、换槽与反向键一致、完整身份区分；旧父补固定身份共享但域/flags独立、旧冻结根不变。其它测试仅编译适配，不跑整包/race。
 
-独立tmp/wt/perf-pre2-model-heads由新A具体实施，证据pre2-heads-cpu-r0.jsonl及pre2-heads-go-env-r0.json，继续tmp/perf-20261107和2GiB范围。根串行合入后以R13 FIFO和R16混合发布两父作app消费组合，再一次正常同图；不为该私有布局重跑原机调研或旧性能基线。
+根进一步沿同一r11未变publishEffectsForScope前部核currentModels构造，map分配约221MiB且普通对象逐项插入约90.5MiB；该集合只用于保留binding。普通effectModel的实例key只由construct新建，热帧及属性更新不改；源替换/成员插删均使effectObjectIndex失效。故可以把普通实例成员集跟随已有冻结索引建立，逐帧currentModels只收派生实例。
+
+- C给effectObjectIndex增加只含ModelInstanceID的冻结成员集，建立现身份索引时一并从真实values构造，clone/不变作者目录复用；零表仍返回空成员语义。不回指effectModel或PRE2状态，不另设generation/失效缓存。源替换与Undo/Redo的新实例必须随原索引重建，不能漏旧实例移除。
+- publishEffectsForScope只移除把ordinary对象逐帧插入currentModels的循环；保留binding条件改为“普通冻结成员存在，或本帧派生成员存在，或PRE2模型真实引用仍在”。岸线、附件、PREM（含死槽）、事件绑定添加及退休尾判断保持，不根据draw/可见性删运行绑定，不改binding来源验证/实际接纳点或renderer接口。
+- C定向四父：TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort、TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments。在既有目录/作者断言补冻结实例集共享、源/成员变更换集、旧根和真实Undo新实例；保全部原数值/缺项/失败/退休expected，不新增基准框架。
+
+独立tmp/wt/perf-pre2-model-heads由新A具体实施，证据pre2-heads-cpu-r0.jsonl及pre2-heads-go-env-r0.json；tmp/wt/perf-effect-instance-set复用C实施，证据effect-instance-cpu-r0.jsonl及effect-instance-go-env-r0.json，继续tmp/perf-20261107和2GiB范围。根串行合入后以R13 FIFO和R16混合发布两父作app消费组合，再一次正常同图；不为私有布局重跑原机调研或旧性能基线。另已确认r11的NodePoseResult.Reframe分配1271MiB全部来自ReuseStatic，不把它误当普通重送热点；本批不扩该结果头布局。
 
 ## 综合性能第十二批实施合同（2026-11-07）
 
