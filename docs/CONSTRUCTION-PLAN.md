@@ -6,16 +6,30 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第八批已验：按查询生成标量观测、EVTS时钟按值读取、PRE2借用已准备节点矩阵。 |
+| 轮次 | 综合性能第九批：冷纹理地图正文借用补线、节点摘要批量写入、标量状态按实际变化分离。第八批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c3c8d46／perf-observe-r7。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.227 FPS、冷开11.908s、保存1.907s、稳态Private1485MiB、小笔画0.368s；综合优秀目标未完成。 |
 | 基线提交 | 第八批产品b15275f（含4980e2f、98d3d6d），正式实图c3c8d46；上批对照f387e25保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go及直接测试；A1：mdx/events.go、app/event_runtime.go及R84直接测试；A2：mdx/pre2_sample.go和私有sampleNodes直接消费者测试。公开HTTP字段不改。 |
-| 下一步 | 实图和两次非空播放查询通过，三WT已清。第六至八批已改变旧r5热点，根复用20个粗阶段工具各采一次稳态和冷加载，随后确认下一批实现；不重复正常基线。 |
+| 本批白名单 | C：sceneimport/cliff_textures.go、special_resources.go及既有直接测试；A1：mdx/node_pose.go、node_pose_sample.go及直接摘要测试；A2：mdx/classic_scalar.go及R34/R36直接测试。不改公开HTTP字段、FW或保存算法。 |
+| 下一步 | 根已完成r8稳态及冷加载各一次剖析；按下列合同三WT实施，再根组合与正常实图。前19WT已清，不重复正常基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批CPU每帧与稳态Private降低，FPS接近而编辑后峰值增加；不据单次数据归因。粒子池COW和逐实例准备仍可能是主要成本，需以当前产品剖析确定优先级。 |
+| 待证假设 | 冷路径绕过现Doc纹理借用，重复复制约8.2GiB；节点摘要小段写入和标量未变状态分配有组合优化空间。以成功完整帧和真实地图评估，不能把累计分配量当常驻内存。 |
 | 最近验证 | 第八批A1两父、C五父、A2四父／七子分源首轮通过；根b15275f组合五父通过。c3c8d46正式实图编辑／历史／恢复／保存审计／新PID冷开通过，返回及冷开各128项实际标量查询通过，三图已看。 |
+
+## 综合性能第九批实施合同（2026-11-07）
+
+根的r8剖析产品仍c3c8d46：稳态20.165秒／225帧，含采样11.158 FPS；分配16,346,993,472字节（69.288MiB／呈现帧）、29自然GC／0强制GC。ordinary scalar阶段均值2.650ms、events1.033ms，旧r5分别8.027／2.954ms，证明热分配结构已改变，不能直接归因帧率。冷开12.111s、CPU样本21.05s、分配14,893,282,728字节／89自然GC。原件profile/xfsj-profile-r8、xfsj-load-r8及profile-cum/alloc/objects-r8、load-cum/alloc-r8；这些均不替代正常FPS。
+
+- C：load-member-callers-r8与load-special-r8定位specialReadUsing→cliffBuilder.texture约8365MiB分配。真实Client＋prewarmBase＋fixedInputs＋非ground分支只传客户端scratch读取器，地图仍走ReadOriginalMember复制，绕过已有cliffTextureRead的具体Doc只读通道。补该分支对具体`*editdoc.Document`使用`ReadOriginalTextureView`；泛接口／fake／嵌入wrapper仍独立读取。保Presence／Size／选源／错误、SHA记录、缓存命中与TGA/BLP/sidecar顺序；地图正文绝不写入或充当客户端scratch，不扩Doc公开接口、缓存额度或跳源检查。可最小调整已有私有读helper，不能新建通用缓存。
+- C最小CPU沿TestMemOwnerCliffTextureReadSharesDocumentBody、TestR15SceneImportSpecialClassifiedUniverseAndSources、TestSpecialReadyFailuresPreserveResources三父；在既有真实Doc／Client用例补固定池非ground命中、两次读共享Doc正文、后续Client写scratch不改地图正文／已发布像素的必要断言。原缺席／坏读／源漂移与wrapper边界保留。
+- A1：profile-sha-r8中NodePoseResult.bodyKey的SHA Write累计1.14CPU秒，nodePoseSampleKey0.70秒。两函数只改为局部固定缓冲批量送SHA-256，建议512字节；矩阵仍每元素f32位型／小端，正文顺序为InstanceWorld→stacks→worlds，采样仍T→S→Q→rotationWrite的44字节记录。不改变摘要字流、算法、来源门、时间／hint推进和已存在相同输入复用；不使用unsafe直接读内存或跨帧缓存。保Sum写入已有32字节结果，空输入和尾块正确。
+- A1最小CPU沿TestR115NodePoseBodyKeyAndAllocationVisit与四个TestNodePoseSampleInputReuse父；在现摘要测试补跨缓冲边界及空／尾块对原小端字流的对照，expected由事前旧编码独立生成，不从新函数回填。不扩节点求值／矩阵布局。
+- A2：profile-result-objects-r8显示PrepareScalar约733万次自身分配，其中状态及两列约558万次；静态资格目前含全部模型轨道，动态节点即使标量未变也走该路径。本批保全部实际标量采样和错误顺序，逐槽在局部值更新raw／packed／left后比较原状态；raw按Float32bits比较，保正负零和hint。没有实际差异复用原不可变状态；第一次真正状态变化才复制小头，geos／layers各自首次变更才分离对应整列，不原地写旧列、不池化旧正文。
+- A2在冻结状态内保存现输出BodyKey，NewScalarState完整填值后生成；仅raw位型或packed变化才重算，只有opacity／left历史变化可沿用摘要（原摘要本来不含二者）。每次Prepare仍生成本次Time／PreF／Publication等结果头；不缓存调用错误，不跨定义共享，不持before／旧结果链。Quote／allocation visitor按实际头与共享列更新，不加额度。可同步把本文件两个Sum(nil)改写现有32字节输出，摘要内容不变。
+- A2最小CPU沿TestR34ClassicGameScalarExecution、TestR36ClassicGameLocalScalarCursor两父，补未变共享、仅hint变化、单列变化、opacity、旧根与失败隔离；固定私有sizeof／去重账断言按新布局更新并注明来源，原数值／cursor／publication断言不放宽。根组合时再跑app标量所有权与render直接消费者。
+
+三WT为tmp/wt/perf-cold-texture-view、perf-node-hash-buffer、perf-scalar-state-share，证据仍tmp/perf-20261107及2GiB范围；代理只具体实施和上述最小CPU，不做调研／归档／实图。根源审、串行合入及时清WT，随后一次正常同图流程；不重复整仓或旧基线。首次复用现测试必须确认新增分支真实到达。
 
 ## 综合性能第八批实施合同（2026-11-07）
 
