@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十二批：作者与预览随机流分离，作者事务脱离FX进程FIFO。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e031319／perf-model-result-r30。 |
-| 阶段 | 第三十二批A/C已合入，定向CPU/race与根暖恢复组合首过；正常实图待运行。综合优秀未完成。 |
-| 基线提交 | 产品a2d9f69+45f0deb；上一正常e031319、profile源12f7716。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式3585011／perf-author-preview-r31。 |
+| 阶段 | 第三十二批正常实图首过：29.185 FPS，服务端拖动/矩形apply少51/41ms，客户端及部分历史操作未同向；待阶段后profile。综合优秀未完成。 |
+| 基线提交 | 产品a2d9f69+45f0deb；正常3585011，上一profile源12f7716。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：kkwerand/process.go及新process_fork_test.go；C：app/process_runtime.go、controller.go、brush_stroke.go及本文明确的测试，sceneimport/capabilities.go仅注释。根合同/集中验收。 |
-| 下一步 | 根build-r31/combined-r31，提交正常结果后23阶段profile-r29，核整体等待和编辑收益。60WT已清。 |
+| 下一步 | 提交正常结果后23阶段profile-r29，核所有宿主等待与CPU竞争，再决定下一主要瓶颈。60WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 分离实际随机流及作者执行后，FX等待应消除，但CPU并行竞争仍可能限制编辑/帧率；净收益须正常实图及新profile证明。 |
-| 最近验证 | A CPU三父/race一父、C CPU八父11子/race三父、根R34/R46暖恢复两父首过；仅局部正确性，不预称并行收益。 |
+| 最近验证 | A/C定向CPU/race、根R34/R46及build-r31/combined-r31首过；实图编辑/历史/恢复/保存冷开/三PNG通过，正常与后续诊断分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -44,6 +44,10 @@ r28已经证明只去掉modelFrameResult队列会把等待移到天气/时钟：
 A接入：源1ea679f→a2d9f69，Fork按现Process mutex读取已提交state，不复制锁或抽词；只改同文件必要注释，新增77行测试。固定41/18467/6334向量核在途事务后的分叉、父子独立Commit/Abort及单次SeedSource。CPU三父首过0.188s，race新一父1.232s，退出0、stderr空；原件preview-random-fork-{cpu,race}-r0.*含实际源/状态/命令/环境。A新WT已干净标准Git移除，累计59，分支/证据保留；C接入同依赖后继续，尚无应用或性能结论。根另核Tick仅读原子State、Capture沿renderer旧接纳帧，原renderReserved/strokeFeeding门保护worker边界刷新，未加新busy机制。
 
 C接入与组合：源1cdef6e→45f0deb，三个应用生产文件接线及一处政策注释，新增163行隔离用例、六个旧测试文件作合同指定适配。根核首次Fork在原byRandom复用检查之后，authorRandom绑定未替换Options.Random，runAuthor只接原两作者闭包，真正FX入口不动。新父真实FX安装回调占着FIFO和随机事务时，Controller的荒芜笔刷提交地形尾而不标呈现；真实预览发布不推进作者、作者推进不改变FX，复用/暖恢复及取消/关闭保原门。整笔Noise用例在两stamp间真实publishEffects且State仍为旧已发布版本，完整提交/取消的地形WPM、历史与尾收口不变。R13/R29/R32只换FX观察流，原数值未改。C CPU八父11子首过0.664s、race三父1.851s；根45f0deb的R34标量所有权恢复/R46节点接纳恢复两父首过0.997s。原件author-preview-separation-{cpu,race}-r0.*、combined32-r0.*及源/状态/命令/环境，未扩全套。C干净新WT标准Git移除，累计60；本批build-r31/combined-r31尚待。
+
+正常实图：3585011正式perf-author-preview-r31，combined-r31一次通过。585次Present/20.045s，29.185 FPS（前28.967，高0.75%）、CPU51.07ms/帧（前51.92）。小笔画apply/Undo/Redo中位0.151/0.244/0.185s，拖动0.401/0.157/0.261s，矩形0.483/0.390/0.484s。服务端apply小笔画0.0925s基本同前0.0926；拖动0.3064→0.2549s少51.45ms（16.79%）、矩形0.4175→0.3764s少41.07ms（9.84%）。拖动呈现尾0.1107→0.0789s、矩形0.1841→0.1023s；矩形作者0.2074→0.2177s、作者至Apply0.0260→0.0565s反向。drag/rect客户端多41.83/28.96ms，作业区间外多93.28/70.03ms，包含原轮询/状态检查但不能全归轮询；小笔画Undo客户端多90.73ms、服务端多27.93ms，拖动Redo服务端多18.01ms，不能称全部编辑改善。
+
+冷开9.984s（多0.102）、保存1.786s（少0.099）、稳态Private1461.31MiB（少14.725）、最终/峰值1598.22MiB（少18.75）；rect末1473.29、recover后1598.22。没有额外池/分配优化，不把内存波动全归给本批，恢复峰值根因仍未证。同图/机位、新PID、暖10秒/两窗10秒、原计时、无并行构建测试且未清OS缓存，单次观测不作统计显著/全因果结论。HTTP三类编辑/历史/恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar，sample1444/40、revision35/1。默认/广角/返回29/292/29发射器、19/27/19绘制、存活5980/4850/4779；完整稳态21349发射器/6710模型/311279存活/430022槽。三PNG根已看未见明显新增缺失，非全视角/持续长笔画/原机像素/独立GPU计时保证。原件profile/xfsj-combined-r31/result.json、save-audit.json、build-r31/build-result.json与normal-summary.json。先提交结果再23阶段profile-r29，不先凭正常呈现尾改善宣布消除等待。
 
 ## 第三十一批宿主结果确认合同（2026-11-07）
 
