@@ -6,6 +6,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -98,23 +99,26 @@ func (r *terrainPolicyRead) cell(x, y int, height bool) error {
 	if x < 0 || y < 0 || x >= r.m.width-1 || y >= r.m.height-1 {
 		return nil
 	}
+	var shoreWet [2]bool
 	for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
 		before, after, err := r.view.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
 		if err != nil {
 			return err
 		}
+		shoreWet[0] = shoreWet[0] || before[4]&w3e.WaterFlag != 0
+		shoreWet[1] = shoreWet[1] || after[4]&w3e.WaterFlag != 0
 		if (before[4]|after[4])&0x20 != 0 && (height || !r.m.blightReady) {
 			return fmt.Errorf("%w：地块%d,%d：荒芜作者消费者未闭或资源未准备", editdoc.ErrUnsupported, x, y)
 		}
-		if (before[4]|after[4])&0x40 != 0 && (r.legacyHeight || !r.m.waterHeightReady) {
+		if (before[4]|after[4])&w3e.WaterFlag != 0 && (r.legacyHeight || !r.m.waterHeightReady) {
 			return fmt.Errorf("%w：地块%d,%d水/岸浪完整消费者未准备", editdoc.ErrUnsupported, x, y)
 		}
 	}
-	return r.m.checkShoreSelection(r.view, x, y)
+	return r.m.checkShoreSelection(r.view, x, y, shoreWet)
 }
 
-// 冷目录完整性、当前实际所需族和干图无依赖是三层；只按实时作者View读取真正H7 stencil。
-func (m *CapabilityManifest) checkShoreSelection(view terrainQualificationView, x, y int, plans ...*editdoc.TerrainPlan) error {
+// wet依次记录Before、After资格投影中的湿角，岸浪基础目录门先于阶段选择。
+func (m *CapabilityManifest) checkShoreSelection(view terrainQualificationView, x, y int, wet [2]bool, plans ...*editdoc.TerrainPlan) error {
 	s := m.shore
 	if s == nil {
 		return nil
@@ -137,13 +141,13 @@ func (m *CapabilityManifest) checkShoreSelection(view terrainQualificationView, 
 	if !s.BaseReady() {
 		return fmt.Errorf("%w：岸浪基础目录未准备", editdoc.ErrUnsupported)
 	}
-	for _, after := range []bool{false, true} {
+	for phase, after := range [2]bool{false, true} {
 		phaseRules := rules
 		phaseRules.TypeCreated = beforeCreated
 		if after {
 			phaseRules.TypeCreated = afterCreated
 		}
-		if !phaseRules.TypeCreated {
+		if !phaseRules.TypeCreated || !wet[phase] {
 			continue
 		}
 		ground := water.GroundView{Width: uint32(m.width), Height: uint32(m.height), Deformation: water.GroundDeformationInactive}

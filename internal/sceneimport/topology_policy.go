@@ -134,11 +134,14 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			return fail("静态消费者未闭：" + m.heightReasons[index])
 		}
 		x, y := index%(m.width-1), index/(m.width-1)
+		var shoreWet [2]bool
 		for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
 			a, b, e := in.View.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
 			if e != nil {
 				return e
 			}
+			shoreWet[0] = shoreWet[0] || a[4]&w3e.WaterFlag != 0
+			shoreWet[1] = shoreWet[1] || b[4]&w3e.WaterFlag != 0
 			if (a[4]|b[4])&w3e.WaterFlag != 0 && (legacyHeight || !m.waterHeightReady || !ramp && cliffAuthor && !waterAuthor) {
 				return fail("水/岸浪消费者未准备或缺少完整cliff水尾来源")
 			}
@@ -147,7 +150,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			}
 			// 荒芜格高度：调度维护按高度dirty重建荒芜独立几何（ScheduleHeight→BlightChunks），材质与寻路不随高度变化，不再拒绝。
 		}
-		if err := m.checkShoreSelection(in.View, x, y, p); err != nil {
+		if err := m.checkShoreSelection(in.View, x, y, shoreWet, p); err != nil {
 			return err
 		}
 		checkedCells[word] |= bit
@@ -404,14 +407,15 @@ func (m *CapabilityManifest) checkCompositePrefix(plan *editdoc.TerrainPlan, vie
 		}
 		x, y := index%(m.width-1), index/(m.width-1)
 		ramp := source == editdoc.TerrainCompositeRamp
-		waterPresent := false
+		var shoreWet [2]bool
 		for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
 			a, b, err := view.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70})
 			if err != nil {
 				return err
 			}
 			ramp = ramp || (a[4]|b[4])&w3e.RampFlag != 0
-			waterPresent = waterPresent || (a[4]|b[4])&w3e.WaterFlag != 0
+			shoreWet[0] = shoreWet[0] || a[4]&w3e.WaterFlag != 0
+			shoreWet[1] = shoreWet[1] || b[4]&w3e.WaterFlag != 0
 		}
 		if ramp {
 			if index >= len(m.rampAllowed) || !m.rampAllowed[index] || m.materials == nil || !m.waterReady {
@@ -420,10 +424,10 @@ func (m *CapabilityManifest) checkCompositePrefix(plan *editdoc.TerrainPlan, vie
 		} else if !m.heightAllowed[index] {
 			return fail("组合静态消费者未闭：" + m.heightReasons[index])
 		}
-		if waterPresent && !m.waterHeightReady {
+		if (shoreWet[0] || shoreWet[1]) && !m.waterHeightReady {
 			return fail("组合真实水/岸浪消费者未准备")
 		}
-		if err := m.checkShoreSelection(view, x, y, plan); err != nil {
+		if err := m.checkShoreSelection(view, x, y, shoreWet, plan); err != nil {
 			return err
 		}
 		checkedCells[word] |= bit
