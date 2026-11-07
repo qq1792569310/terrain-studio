@@ -1,4 +1,4 @@
-// Package kkwerand 持有编辑器进程共享的MSVCRT整数随机流。
+// Package kkwerand 提供作者与预览使用的MSVCRT整数随机流。
 package kkwerand
 
 import (
@@ -15,10 +15,10 @@ var (
 	ErrRange         = errors.New("kkwerand: 整数随机范围超出已证调用域")
 )
 
-// SeedSource只在进程启动时调用一次；产品由宿主提供真实GetTickCount DWORD。
+// SeedSource由NewProcess在启动时调用一次。产品由宿主提供真实GetTickCount DWORD。
 type SeedSource func() (uint32, error)
 
-// Process只按指针共享；没有重播种、恢复或文档私有默认流。
+// Process只按指针持有，随机状态随所属运行域延续。
 type Process struct {
 	mu    sync.Mutex
 	ready bool
@@ -39,8 +39,20 @@ func NewProcess(source SeedSource) (*Process, error) {
 // Ready只读取构造后不再改变的身份，不等待正在进行的随机事务。
 func (p *Process) Ready() bool { return p != nil && p.ready }
 
-// Begin由共同逻辑owner串行借用；作者仍先持文档写锁，FX构造不伪造文档锁。
-// 事务中不能执行I/O、等待GPU或重入另一笔同进程随机事务。
+// Fork等待当前事务结束，从已提交状态创建独立的就绪随机流。
+// 宿主在首次构造预览运行域时调用一次。
+func (p *Process) Fork() (*Process, error) {
+	if !p.Ready() {
+		return nil, ErrUninitialized
+	}
+	p.mu.Lock()
+	state := p.state
+	p.mu.Unlock()
+	return &Process{ready: true, state: state}, nil
+}
+
+// Begin串行借用所属运行域的随机流。作者在借用前先持文档写锁。
+// 事务中不能执行I/O、等待GPU或重入同一随机流。
 func (p *Process) Begin() (*Transaction, error) {
 	if !p.Ready() {
 		return nil, ErrUninitialized
