@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十五批：按真实坡道标记省去R/S消费者不需要的非坡道邻域分类。 |
+| 轮次 | 第三十六批：PRE2参数状态改为实际首写时稀疏分离，配合屏外低频预览。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式74a5722／perf-pathing-ramp-r34。 |
-| 阶段 | 第三十五批代码/正确性/正常/profile及窄对照完成：矩形维护少9.59%，窄组FPS差异缩至0.70%，CPU每帧仍反向，整体编辑与综合优秀未闭合。 |
+| 阶段 | 第三十五批已提交；第三十六批合同已审定，待A实施与根集中验证。整体编辑与综合优秀未闭合。 |
 | 基线提交 | 产品18f0c5f、正式74a5722、profile源7d1db8f；对照正式5731b63/profile源632d401。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第三十五批实现与验证已收口；根核主发布的实际计算/重复准备与CPU-GPU消费者，新产品白名单待审定。 |
-| 下一步 | 按r32优先处理每帧22.648ms主发布，评估整段工作与GPU驻留收益；不沿WPM残余微调或重复本批对照。63WT已清。 |
+| 本批白名单 | A：internal/war3/mdx/pre2_runtime.go、新pre2_sparse_state_test.go及pre2_cow_r113_test.go内旧全量分离断言；根维护当前文档/既有临时工具。 |
+| 下一步 | 新A Sol/max在tmp/wt/perf-pre2-sparse-state实施；根六父CPU、两个app组合、build-r35/combined-r35后提交并更新profile-r33。63WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 主发布仍主导稳态及编辑帧准备；需按实际CPU消费者/上传与读回决定共享或GPU方案，不能再仅凭GPU名称/单个hash作选择。FPS窄对照不能证明完全无回退。 |
+| 待证假设 | r32首次PRE2参数写全量分离21349状态，allocs约3GB/20s、18.75%；CPU0.88s。稀疏写能否降低主发布/GC成本待实图，不以分配减少替代FPS/编辑收益。 |
 | 最近验证 | 七父32子CPU、宿主一父两子、combined-r34/r32及窄对照首过。完整正常29.776 FPS；窄组当前31.675/前31.899，CPU45.84/42.76ms每帧；三PNG和保存冷开通过。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -24,6 +24,21 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十六批PRE2稀疏状态首写合同（2026-11-08）
+
+根复用r32：主发布22.648ms，CPU主发布10.16秒、PRE2 publishParams3.18秒，其中detachEmitterState0.88秒；allocs差分中该函数约3GB，占15.98GB采样总量18.75%。源码pre2_runtime.go当前第一次参数写会分配len(s.emitters)个状态并逐个复制，未实际更新的屏外发射器也被分离。WarmClone已隔离可写小头，粒子池/快照有独立COW与冻结边界；本批把整目录首写改为实际状态首写，不改物理模拟。原件profile-publish-lines-r32.txt、profile-pre2-publish-r32.txt、profile-pre2-state-allocs-r32.txt。
+
+GPU评估已核实际FW：SceneFramePacket支持Compute pass、storage/indirect buffer、buffer readback、submission/completion lease，SceneBufferDesc.PerFlight=false可持GPU持续状态，固定FW无需先升级。当前CPU PRE2仍负责birth/free/live/TTL、随机、pool容量、后续快照/排序和跨renderer暖恢复；只迁运动公式会留下这些CPU消费者及逐帧回读，收益未证。完整驻留需要同时闭合出生/回收/积分、可见压缩/quad/间接绘制、真实退休与暖恢复状态转移；不能将局部compute编译通过冒完整迁移。本批先消除已测全量复制，完整GPU路径仍可用，后续按新profile排序，未判定GPU无效。
+
+- 新A GPT-6.1 Sol/max在tmp/wt/perf-pre2-sparse-state、codex/perf-pre2-sparse-state实施。pre2_runtime.go的detachEmitterState仅分离传入且stateShared为true的那一项：复制完整旧状态、保留原随机/参数/track cache/累积/world/排序及所有池视图，已有particle/slot backing仍标poolShared，由原detachPool真正首写分离。其它emitters保持旧状态指针和共享位，不能重置其模拟或时钟。
+- 实际写入用系统私有的空闲状态片段分批分配，每块至多128项（小系统不超过当前emitter数），按本次首写顺序取独占槽；这是分配粒度，不是新的额度或固定实例上限。用完换新块，不回收复写旧槽，不引入全局池、unsafe、sync.Pool或额外并发。新候选WarmClone必须清空自己的可写片段，不能继承另一根的写游标；源根已有未使用后缀可继续独占使用，已发布前缀只随原首写门分离。
+- 保WarmClone模型/发射器小头独占、固定身份/索引共享及原预算、全局0x40跳过、微小delta、真实退休、旧系统兄弟分支与快照不可变。参数分离不能改变粒子池容量或live/free顺序；失败候选不触原根。不得把共享状态直接改成可写、跳过完整帧接纳或删除身份/lease检查。
+- 旧TestR113PRE2WarmCloneFirstWriteIsolation目前强制首次写分离整个候选目录，是旧分配策略断言；仅该循环改为检查真实写入项已分离、未触项仍共享，其余物理池/旧快照/再次clone断言原样。新精简TestPRE2SparseStateWrites覆盖多实例稀疏更新、跨分配块、源/兄弟/再clone交错写、未触状态和旧快照保持、后续真池首写；从公开构造/发布获得数据，不从got回填expected或造归档依赖。
+- 根集中mdx六父一次：新父、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR86anPRE2WarmCloneImmutableDirectories、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2AuxGlobalAcrossDocumentsAndSnapshotsAreReadOnly。主线app两父TestPRE2OffscreenCadenceAndVisibleCatchup、TestR3ControllerModelRecoveryPreservesClockAndWholeTail。无新并发/race/全套；首错保留，打回A修因后按受影响范围复验。
+- 根build-r35/combined-r35沿原实图全流程和三PNG，观察编辑、真实FPS及内存；状态块可能让少量未用后缀随旧引用保留，正常结果如实衡量，不只报分配量。正常结果提交后profile-r33复用24阶段四窗，核首写分配/CPU及主发布，不沿未证收益继续调块大小或追加矩阵。
+
+tmp额度2GiB；Go1.26.0/遥测off、固定FW临时modfile沿用。A只具体实施和格式化，根源审/测试/合并/新WT清理。原图/config/用户文件/旧拒绝清理目标/正式证据保持，不push/tag，不重跑第三十五批窄对照。
 
 ## 第三十五批坡道消费者资格合同（2026-11-08）
 
