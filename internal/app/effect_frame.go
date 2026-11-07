@@ -473,7 +473,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			}
 		}
 		// 所有候选、目录和快照完整成功后才一次接纳。
-		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects)
+		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects, ribbonStamp(stamp))
 		r.system = candidate
 		r.poseSerial++
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor

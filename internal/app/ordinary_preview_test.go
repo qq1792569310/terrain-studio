@@ -106,9 +106,12 @@ func TestOrdinaryPreviewCadenceAndVisibleCatchup(t *testing.T) {
 			node, scalar := check(short, initial, first, 0, 0, 0)
 			check(short, initial, staggered, 0, 0, 0)
 			state := doc.scalarObjects.get(first.ID)
+			at, _ := doc.scalarObjects.slot(first.ID)
+			shortInfo := node.Info()
 			wantInfo := oldInfo
-			wantInfo.RibbonFrameStamp = node.Info().RibbonFrameStamp
-			if node.Info() != wantInfo || scalar != oldScalar || state.state != oldState.state || state.nodeState != oldState.nodeState {
+			wantInfo.RibbonFrameStamp = shortInfo.RibbonFrameStamp
+			// node_runtime.go的冻结列保原取样指针，只有Resolve返回重封结果。
+			if state.nodeResult != oldState.nodeResult || short.NodePoses.(frozenNodePoseView).results[at] != oldState.nodeResult || node == state.nodeResult || shortInfo != wantInfo || scalar != oldScalar || state.state != oldState.state || state.nodeState != oldState.nodeState {
 				t.Fatal("短间隔延期改写了取样Time/Camera/矩阵或历史")
 			}
 			if err := owner.modelFrameResult(ctx, doc, short, render.ErrConflict); err != nil {
@@ -120,7 +123,8 @@ func TestOrdinaryPreviewCadenceAndVisibleCatchup(t *testing.T) {
 			}
 			retryNode, retryScalar := check(retry, initial, first, 0, 0, 0)
 			wantInfo.RibbonFrameStamp = retryNode.Info().RibbonFrameStamp
-			if retryNode.Info() != wantInfo || retryScalar != oldScalar {
+			keptNode, err := short.NodePoses.ResolveNodePoseResult(first.ID, first.Asset, first.ModelSourceKey)
+			if err != nil || retry.NodePoses.(frozenNodePoseView).results[at] != oldState.nodeResult || retryNode.Info() != wantInfo || retryScalar != oldScalar || keptNode.Info() != shortInfo || node.Info() != shortInfo {
 				t.Fatal("重送丢失旧取样身份或正文")
 			}
 			if err := owner.modelFrameResult(ctx, doc, retry, nil); err != nil {

@@ -338,8 +338,8 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if !r86asHoldsResult(clock.scalarPublished, oldScalar) || r86asHoldsResult(clock.scalarPublished, oldNode) || r86asHoldsResult(clock.scalarPublished, state.nodeState) {
 			t.Fatal("查询头缺scalar强引用，或暗持node结果／hint根")
 		}
-		if !r86asHoldsResult(old.NodePoses, oldNode) || r86asHoldsResult(retry.ScalarResults, oldNode) || r86asHoldsResult(retry.NodePoses, oldNode) {
-			t.Fatal("Scalar暗持旧Node列或旧frame丢根")
+		if !r86asHoldsResult(old.NodePoses, oldNode) || r86asHoldsResult(retry.ScalarResults, oldNode) || !r86asHoldsResult(retry.NodePoses, oldNode) {
+			t.Fatal("旧帧或重送节点视图缺原取样结果，或标量视图暗持节点")
 		}
 		if err = owner.modelFrameResult(context.Background(), doc, retry, nil); err != nil {
 			t.Fatal(err)

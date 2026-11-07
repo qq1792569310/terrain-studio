@@ -88,12 +88,17 @@ func (d *effectDocument) scalarTableFor(values map[render.ObjectID]scalarObjectS
 type frozenNodePoseView struct {
 	index   *ordinaryResultIndex
 	results []*mdx.NodePoseResult
+	stamp   mdx.RibbonFrameStamp
 }
 
 func (v frozenNodePoseView) ResolveNodePoseResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.NodePoseResult, error) {
 	if v.index != nil {
 		if at, ok := v.index.objects[id]; ok && v.index.sources[v.index.slots[at].source].asset == (playbackAsset{asset, source}) && v.results[at] != nil {
-			return v.results[at], nil
+			result := v.results[at]
+			if result.PublishedAt(v.stamp.SampleSerial, v.stamp.PosePublishSerial) {
+				return result, nil
+			}
+			return result.Reframe(v.stamp)
 		}
 	}
 	return nil, errors.New("节点结果对象代次或完整来源已过期")
@@ -144,10 +149,6 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 				return errors.New("普通节点目录与同代播放来源不符")
 			}
 			anchor := row.anchor
-			modelTime, err := times.resolveAnchoredTime(anchor)
-			if err != nil {
-				return err
-			}
 			historyAnchor := ordinaryAnchorFor(anchor)
 			sameClock := before.anchor == historyAnchor && before.globalRevision == clock.ribbonGlobalRevision
 			preF := before.nodeF && sameClock
@@ -161,14 +162,18 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 					}
 				}
 				if deferPose {
-					before.nodeResult, err = before.nodeResult.Reframe(stamp)
-					if err != nil {
+					if err := before.nodeResult.ValidateReframe(stamp); err != nil {
 						return err
 					}
+					// 延期保实际采样结果，冻结视图按读取生成当前帧头。
 					before.deferred = true
 					out.states[i] = before
 					return nil
 				}
+			}
+			modelTime, err := times.resolveAnchoredTime(anchor)
+			if err != nil {
+				return err
 			}
 			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
@@ -214,11 +219,11 @@ func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.C
 	return err
 }
 
-func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNodePoseView) {
+func freezeOrdinaryResults(table scalarObjectTable, stamp mdx.RibbonFrameStamp) (frozenScalarView, frozenNodePoseView) {
 	// 身份索引只在作者提交后重建；每帧两列独立冻结，不持有可写状态或彼此的结果。
 	index := table.index
 	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(table.states)), poseSerials: make([]uint64, len(table.states))}
-	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(table.states))}
+	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(table.states)), stamp: stamp}
 	for at, state := range table.states {
 		if index.sources[index.slots[at].source].scalar != nil {
 			scalars.results[at] = state.result
@@ -231,7 +236,7 @@ func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNod
 
 func (d *effectDocument) reframeNodePoses(objects effectObjectTable, stamp mdx.RibbonFrameStamp) (frozenNodePoseView, error) {
 	index := d.scalarObjects.index
-	results := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(d.scalarObjects.states))}
+	results := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(d.scalarObjects.states)), stamp: stamp}
 	for at, state := range d.scalarObjects.states {
 		if state.nodeResult == nil {
 			continue
@@ -240,12 +245,8 @@ func (d *effectDocument) reframeNodePoses(objects effectObjectTable, stamp mdx.R
 		slot := index.slots[at]
 		if index.sources[slot.source].ribbon {
 			result = objects.get(slot.id).publication.NodePose()
-		} else {
-			var err error
-			result, err = result.Reframe(stamp)
-			if err != nil {
-				return frozenNodePoseView{}, err
-			}
+		} else if err := result.ValidateReframe(stamp); err != nil {
+			return frozenNodePoseView{}, err
 		}
 		results.results[at] = result
 	}
