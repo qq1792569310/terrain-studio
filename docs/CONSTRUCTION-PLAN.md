@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十六批：整笔brush.stroke作者段一次进入进程FIFO，保逐点取消及原渲染尾交付。 |
+| 轮次 | 第二十七批：无其它逐帧CPU消费者的普通节点/标量/PRE2共享屏外250ms节拍，入镜前完整更新。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d1212f7／perf-brush-runtime-batch-r25，后续仍独立槽。 |
 | 阶段 | 本批正常实图通过，22.639 FPS；小笔画0.168s、拖动0.514s、矩形0.657s；拖动作者/服务端时间下降，峰值多111MiB待新profile对照，整体优秀目标未完成。 |
-| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87）、正式d1212f7，combined-r25首轮通过；结果c703a79提交后profile-r23已完成。 |
+| 基线提交 | 675c3bb维护检查点；产品3a3d2ff、正式d1212f7，结果c703a79提交后profile-r23已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：internal/app/brush_stroke.go及新brush_stroke_runtime_test.go，必要时同文件旧直接测试适配；不改ProcessRuntime.run、纯核、render、FW/libs。根文档/组合/实图。 |
-| 下一步 | 转向每帧34.785ms效果发布，先核普通动画准备及GPU/CPU消费者路径，再落下一合同；恢复峰值保留待办。51WT已清，无新施工代理运行，第二十批WT保留。 |
+| 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、effect_frame.go、attachment_runtime.go、新ordinary_preview_test.go；必要直接私有调用测试适配。根文档/一次单帧诊断/组合/实图。纯核/render/FW/libs不改。 |
+| 下一步 | 复用PRE2预览C代理在tmp/wt/perf-ordinary-preview实施，根源审/三个实际CPU消费者组合/build-r26与combined-r26；提交结果后profile-r24。51WT已清，恢复峰值与第二十批保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | profile已确认整笔375→253ms，但drag最大Tick152→202ms；额外峰值位于recover，编辑末Private相当，恢复峰值根因仍未证，不能用本次四窗口profile排除。 |
+| 待证假设 | 单帧6618普通动态节点中5648无其它CPU消费者，包含3565 PRE2及2083无PRE2；同步节拍可省大批重复准备，实际收益待验。恢复峰值原因仍未证。 |
 | 最近验证 | C五父CPU/两父race/根R13首过；d1212f7编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首过，客户端与服务端分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -24,6 +24,22 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十七批普通动画共同预览节拍合同（2026-11-07）
+
+r23效果发布34.785ms/帧，普通节点worker6.45CPU秒（prepare4.03s）、标量worker2.16s；PRE2已经屏外低频，但其节点/标量和无PRE2的普通动画仍逐帧。根基于675c3bb做一次新单帧消费者诊断，overlay仅在第64帧读实际目录、不编辑原图：17234普通状态、6653动态节点（含35 RIBB，因此普通实际逐帧6618），5648无其它逐帧CPU消费者，其中3565带PRE2/2083无PRE2；带PRE2者3559屏外，当帧2878未到原更新节拍。独立分类有16附件绑定、140光源、847有效事件资源、35 RIBB，可能重叠不能相加。1081只有附件定义却没有实际子模型。原件tmp/perf-20261107/ordinary-preview-census-r0（source/status/env/overlay/result/run日志），诊断EXE在bin verification，首轮构建/开图取数后退出，无存盘/旧profile重跑。
+
+GPU分工已核当前源：render/assets/model.vert按samplePage矩阵在GPU处理位置/法线，model_pages.go只给实际绘制记录打包调色板。把所有屏外节点求值再搬GPU仍会保留大量无消费者工作，PRE2/附件/灯又需要CPU矩阵。先以视野和实际消费者减少重复求值，再由阶段后profile判断剩余GPU候选；不以“GPU化”名称断言收益。
+
+- C在ordinaryResultSource冷布局中冻结预览资格：有Game节点、无RIBB、Lights为nil、没有有效EventResources消费者、AttachmentModels为空、没有实际PREMModels消费者。资格不持完整可写ModelAsset；来源/成员成功变化沿原布局重建。只有renderer当前DoodadCullSelection.Contains为true的对象才降频；nil/可见、其它域/消费者仍逐帧。无PRE2的2083对象也纳入，不只挑易接的PRE2子集。
+- 与现PRE2相同250ms/16相位整数桶，按uint32原位型计算。普通状态保本实例上次实际准备毫秒及本候选deferred，作者World/Opacity等头实际变化标记dirty，成功准备后清除；不改现hint F含义。首次/无旧节点结果、同代播放锚或globalRevision改变、暂停/挂起/poseSuspended、dirty、入镜及跨桶都完整准备。带PRE2资格对象还核其first/原visibilityF/完整ribbonAnchor/global状态，任何强制发布原因都使共同准备到期。原clock来源及resolveAnchoredTime校验先行，不因降频跳过坏来源。
+- 复用原NodePoseResult.Reframe(stamp)，只换当前Frame头，保实际Time/Camera/LastPoseStamp/矩阵/globals与hint根，不伪造当前取样Time。deferred槽的标量保原result/state/poseSerial，不调用曲线或静态换时头；完整源key检查仍在跳过前执行。下一次实际准备照旧batch.Prepare/ReuseStatic和原PrepareScalar，使用累计后的当前时钟/hint，不逐帧重演；屏外取样相位允许近似，入镜在renderer冻结可画输入前完成真实准备。纯核接口和原无剔除路径不改。
+- 冻结Scalar视图同时保每槽实际poseSerial，观测Frame仍为当前发布，LogicalPoseSerial来自该槽实际准备、Result.Time保真实旧取样时间；重送只换Frame，不让低频值冒本帧新求值。索引、结果与实际pose列只读共享，不能回指可写运行态/hint/作者头；旧结果不被改写，不增加公开协议字段或GUI控件。
+- 将现nativeAnchor/absolute/frozen计算移至普通节点准备之前，保原单调时钟门，不另造计时器。合格PRE2与节点使用同一个已决定的deferred：延期只调用原DeferModelUpdate，实际节点更新则同次原publishEffectModel；不可出现PRE2到期却借旧节点Time。其余PRE2保持现独立节拍，RIBB/岸浪/PREM/灯/事件和真正附件树继续原路径。attachmentFrame.walk在没有AttachmentModels时不再做无人消费的Attachments.Sample；该分支没有子模型/观测输出，真实有绑定的树与纯核附件入口不变。
+- 新TestOrdinaryPreviewCadenceAndVisibleCatchup沿r46HostPrepared的plain/plain_pre2/mixed及既有effectDoodadCullMap，覆盖无PRE2和混合PRE2的延期/跨桶/错峰、入镜完整结果、旧hint/结果/观测隔离、真实LogicalPoseSerial/Time、作者World/Opacity与seek/global/pause强制、失败重送，以及RIBB不降频。完整准备预期用原纯核入口/已有独立字面，不能从新got回填。依现真实fixtures补必要冷资格断言即可，不建设新大矩阵或复制框架。
+- C CPU一次六父：新父、TestPRE2OffscreenCadenceAndVisibleCatchup、TestR46HostNodeHintAcceptanceAndRecovery、TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirectoryAndRoots、TestR46HostNodeHintHistoryAndConsumers。无新增线程/锁，不额外race。根组合TestR80LocalLightRuntimeSampling、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments三个父；再单次build-r26/combined-r26，提交后profile-r24。保首轮失败，修实际原因后只复验受影响项，不改旧正常路径expected。
+
+复用pre2_preview_app代理，在新tmp/wt/perf-ordinary-preview独立施工；Go1.26.0/遥测off、2GiB、固定FW临时modfile沿旧环境，不删占位/建junction。根串行合并并清新WT，旧已拒目标/config/原图/用户文件保持。此合同落实已有用户“屏外低频、入镜补算”许可，不另请求许可，也不称全部动画分级完成。
 
 ## 第二十六批整笔作者FIFO合同（2026-11-07）
 
