@@ -38,6 +38,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 普通效果身份索引可持ModelInstanceID冻结成员集，随原作者目录/来源变化重建，热候选共享。binding保留由该普通集合、本次完整派生集合和真实PRE2退休尾引用共同决定；不从draw集合推存活，事件/附件/PREM绑定及接纳时机保持。
 
+第十四批NodePoseResult公开Info保持完整原字段，私有头可从已有冻结definition读取定义元数据、从矩阵body读取InstanceWorld与BodyKey，避免逐帧重复保存。实例/域与帧状态仍独占，旧头/旧正文不写，摘要字流和来源验证保持。普通非Ribbon节点成功准备后，同一帧标量阶段可复用已核clock来源、锚变化结果和新节点Time；无节点/Ribbon仍走原完整路径，不增时间缓存或放宽外部身份门。
+
 
 
 

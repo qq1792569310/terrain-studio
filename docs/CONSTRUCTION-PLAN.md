@@ -6,16 +6,35 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十三批两路已合入，定向/混合CPU、正常实图及新稳态剖析完成；继续整体优化。 |
+| 轮次 | 综合性能第十四批：节点结果头去重复数据，普通节点/标量共用同候选已核时钟；第十三批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式13259f3／perf-pre2-heads-r12。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图14.987 FPS、冷开10.511s、保存1.829s、稳态Private1499.10MiB、小笔画0.308s；综合优秀目标未完成。 |
 | 基线提交 | 第十三批产品89160b1（含7e952c5），正式及诊断13259f3；上批f2404a2保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配；C：app/effect_objects.go、effect_frame.go和直接测试。不改HTTP、shader、保存、随机或数值。 |
-| 下一步 | 累计31WT已清。依新r12优先核普通clock同候选重复查询及静态节点结果头共享，确认边界后再授权实施；不重复当前剖析/旧基线。临时构建与诊断清理被策略拒绝，按下文保留，不重试。 |
+| 本批白名单 | A：mdx/node_pose.go及attachment.go、events.go、prem.go、model_publication.go的直接字段读取适配、直接私有测试；C：app/node_runtime.go、scalar_runtime.go及直接测试。公开Info/HTTP/shader/保存/数值不改。 |
+| 下一步 | 两独立WT按下列合同实施；根源审、混合消费与一次正常实图，合入后清WT。此前31WT已清，既有被拒临时构建/诊断目录保留，不重试清理。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r12分配58.901MiB/帧、每帧79303次，较两批前r11降低11.6%/29.9%；当前普通FPS基本持平、编辑后峰值升高。继续组合优化，不由分配量直接推FPS或常驻内存，不凭单次波动判模块无效。 |
+| 待证假设 | r12静态NodePose重封分配1272.5MiB，结果头重复定义元数据和正文输入；标量map查询0.56s且重复解同锚。减少头复制与同候选重复查询应减流量/计算，实际综合收益待测。 |
 | 最近验证 | A六父九子、C四父、根R13/R16两父首轮通过；13259f3正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看；r12新稳态剖析20秒一次。未跑整包/race/独立GPU计时。 |
+
+## 综合性能第十四批实施合同（2026-11-07）
+
+根核NodePoseResult：当前结果内联完整公开Info，DefinitionKey/SourceSHA/Format/Target均来自已持有的definition；InstanceWorld及BodyKey和矩阵正文同寿命。静态ReuseStatic经Reframe复制整个头，r12约1272.5MiB/320万次分配。可把重复数据归回既有只读所有者，不另建每次Prepare的共享metadata分配。
+
+- A保持公开NodePoseResultInfo逐字段及Info/ClassicInput语义，私有结果头只保真正帧/实例字段。DefinitionKey/SourceSHA/Format/Target从既有definition只读组装；InstanceWorld和BodyKey移入已有nodePoseBody，和矩阵同寿命。Key/Ordinary/NodeDomain、当前及LastPose stamp、Time/Camera/PreF/Published仍逐结果独占；不把实例key移入可能跨结果共享的正文，不增加旧结果回链、新缓存或每Prepare额外metadata对象。
+- 新建body时写本次World；实际矩阵未变的动态输入复用仍新建本次globals/body壳，并复制旧BodyKey；静态整body复用不得对旧body再写相同值。BodyKey仍原World加两矩阵列的小端SHA-256字流，算法/标签不变。Reframe只改本头stamp，ReuseStatic仍真实更新Time/Camera/PreF/LastPoseStamp，旧头与旧正文保持；既有reuse资格、T/S/R及错误顺序不另改。
+- validateNodePose仍核完整定义key/source/format/target、域、真实Time/World/Camera和矩阵长度；现在从结果所持定义读取来源，并对无定义结果按原错误边界拒绝。公开零值/空结果Info维持原零值语义；直接受信消费者可只改必要字段位置，不层层加nil防御。attachment/events/PREM引用的World及ModelPublication写入的定义key字节保持。Ribbon CloneNative/重封保原语义，若无需适配不改其文件。
+- Quote/两类allocation visitor继续按真实sizeof覆盖结果与body，移动字段后不漏账或重复计借定义；单根身份个数不变，不加字节准入。私有测试若要制造坏来源/World，复制实际定义头或body后再损坏，不修改共享原件；保原数值/摘要/错误expected。
+- A七父一次：TestR86axStaticNodeBodyReuseAndConsumers、TestR86axStaticNodeBodyFallback、TestR46NodePoseCommonConsumersAndReframe、TestR46NodePoseBudgetAndAllocationOwnership、TestNodePoseSampleInputReuseTRSAndHistory、TestNodePoseSampleInputReuseGlobalsAndAllocations、TestR73DNCGame。只补公开Info完整性、静态/动态复用旧World与摘要、零值读面和真实归账的必要断言；其它直接测试仅机械编译适配。
+
+根核普通帧入口：prepareOrdinaryNodes先建独占候选列，只对source.node非nil且非Ribbon对象验证完整clock来源并求Time；prepareOrdinaryScalars在同一FIFO闭包后再次查同一锚。中间没有clock.objects写入，publication只由Ribbon路径产生；节点与标量仍在原阶段求值，不移动标量/EVTS求值顺序。
+
+- C对已有普通非Ribbon节点分支，在实际节点成功后把本次紧凑anchor/globalRevision接入同一候选槽；sameClock为旧anchor与global比较值，node preF仍按旧nodeF计算，sameClock=false才清plainF，未首帧的false不能被置true。节点失败不返回候选，标量后失败仍不接纳整列。
+- 标量对该分支直接使用本槽新nodeResult.Info().Time，复用上述已核来源和锚变化结果，不再查clock.objects/冷asset或再求一次同锚时间；不增加每对象时间缓存、临时数组或新公共Time getter。scalar完整fullKey检查、publication分支、实际PrepareScalar/ReuseStaticScalar、poseSerial与最终接纳保持。普通无节点及全部Ribbon对象仍走原完整clock检查/求时/锚更新路径，保混合publication真实Time覆盖与原错误边界。
+- 只复用同次私有候选已验证输入，不删外部Doc/Revision/代次/完整来源门；不让未来或旧结果充当本帧时间。已有nodeResult必为本阶段成功Prepare/ReuseStatic所得，不用nil回退掩盖错误。作者source更新、seek/global/hold、冷首帧、暖重送、零SEQS及纯node/纯scalar保持。
+- C六父一次：TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR16ControllerRibbonPostorderTickAndMixedPublication。补动态/静态节点时间与scalar同源、seek/global/首帧F及失败旧根必要断言；原缺项/fullKey/数值/随机expected不放宽。
+
+复用A/C实施tmp/wt/perf-node-result-head和perf-ordinary-clock-once，基于本批计划提交；证据node-result-head-cpu-r0.jsonl、ordinary-clock-cpu-r0.jsonl及各go-env-r0.json，继续tmp/perf-20261107/2GiB。根组合预算为R84事件、R79 PREM和R92e事件附件三个app父，再一次正常同图；不重复当前r12剖析或旧基线。
 
 ## 综合性能第十三批实施合同（2026-11-07）
 
