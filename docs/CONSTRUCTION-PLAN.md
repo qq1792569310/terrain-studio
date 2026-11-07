@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第二十九批：普通效果发布复用同帧已准备数据与冻结源目录，去掉无消费者工作。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bacb592／perf-edit-batch-r27，后续仍独立槽。 |
-| 阶段 | r25已收口，普通发布仍29.002ms/帧；本批合同审定，A/C独立实施，性能尚待。 |
-| 基线提交 | 8b2fba3，产品1dcfec5；正常bacb592、当前profile源0ebdec4。 |
+| 阶段 | 本批A/C产品已合入，定向与根组合首过；正式实图性能尚待，不预填收益。 |
+| 基线提交 | 本批0583c32（A源6e7c2ec）＋4691b68（C源fa2c1dc）；上一正常bacb592、profile源0ebdec4。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：war3/mdx/node_pose.go及新node_pose_publication_test.go。C：app/effect_frame.go、effect_objects.go、shore_runtime.go、node_runtime.go、scalar_runtime.go、attachment_runtime.go、event_runtime.go及新ordinary_publish_reuse_test.go；必要直接私有调用适配。根文档/集中实图；render/FW/libs不改。 |
-| 下一步 | A新增节点发布序号读面；C整批复用已核时钟/每源工作计数/真实附件根并接入A。根审/串行合并→两父组合→build-r28/combined-r28→提交→profile-r26。 |
+| 下一步 | build-r28/combined-r28；提交正常结果后profile-r26。两个新WT已清，累计56，旧保留目标不动。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r25事件发布头Info约0.95CPU秒，附件遍历0.79、工作量预报0.90、普通效果重复时钟0.52；共同压缩发布链可改善帧和编辑尾，实际收益待验。 |
-| 最近验证 | 上一批定向/实图/profile已收口；本批尚未实施，不新增全套/race/旧基线重跑。 |
+| 最近验证 | A三父0.251s、C五父0.836s首过；根R46/R34两父组合首过。无race/全套/旧基线重跑，正常实图尚待。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -40,6 +40,8 @@ GPU边界依r25和当前源：PRE2 stepEmitter含出生/TTL/free/积分合计1.2
 - 根组合仅TestR46HostNodeHintAcceptanceAndRecovery与TestR34HostScalarOwnershipAndRecovery两父；正式build-r28/combined-r28沿原实图三编辑/历史/恢复/保存冷开/三图。提交结果后profile-r26再选下一主热点。不改原正常计时口径、不重跑旧基线、不把局部CPU通过当实际收益。
 
 本轮tmp额度2GiB，Go1.26.0/遥测off、固定FW临时modfile沿原环境；不动third_party占位/链接。A/C两个独立WT施工，根源审/测试/串行合并并清新WT；已有被拒WT、其它拒绝清理目标、config/原图/用户文件及正式证据保持。未新增线程、跨帧缓存、公开HTTP字段或渲染行为政策。
+
+实施与组合：A源6e7c2ec→0583c32，5行发布头读面与40行实际Prepare/Reframe测试；C以0583c32为依赖，源fa2c1dc→4691b68，七个生产app文件加146行新父。根核Game非RIBB成功候选的完整asset/真实锚复用、延期不带旧Time执行PRE2、无节点原解析保留；普通预算按冻结源的当前warm/cold计数，派生沿原map与checked算式；附件冷槽以Attachments非nil且实际绑定非空冻结，不从Game scalar表筛根。唯一prepareAttachments生产调用都在installEffects完成freeze空/非空对象表之后，不添加无实际路径的nil兜底。A三父首过0.251s；C五父首过0.836s，新父实际Game/Legacy并存核seek/global、延期/入镜及缺Legacy时钟后的候选零接纳；另同AssetKey不同SourceKey的ATCH根替换核槽序/DFS与旧索引，原R86f计数未改expected。根4691b68的R46节点接纳恢复/R34标量所有权恢复两父首过，包0.908s。原件node-publication-readout-cpu-r0.*、ordinary-publish-reuse-cpu-r0.*、combined29-r0.*与source/status/go-env，无额外race/全套。两个干净新WT标准Git移除，累计56；分支/证据及旧拒绝目标保持。正式build-r28/combined-r28尚待，不把未触发摘要等同实际FPS收益。
 
 ## 第二十八批作者与维护整批复用合同（2026-11-07）
 
