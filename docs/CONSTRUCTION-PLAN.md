@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十三批两路已合入，定向及混合消费CPU通过，待正常实图；第十二批已验。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f2404a2／perf-hint-author-r11。后续构建继续用独立槽。 |
-| 阶段 | 最近正常实图15.102 FPS、冷开10.215s、保存1.803s、稳态Private1500.37MiB、小笔画0.394s；综合优秀目标未完成。 |
-| 基线提交 | 本批产品89160b1（含7e952c5），最近正式实图f2404a2；上批a2d2b81保原来源。 |
+| 轮次 | 综合性能第十三批两路已合入，定向/混合CPU、正常实图及新稳态剖析完成；继续整体优化。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式13259f3／perf-pre2-heads-r12。后续构建继续用独立槽。 |
+| 阶段 | 最近正常实图14.987 FPS、冷开10.511s、保存1.829s、稳态Private1499.10MiB、小笔画0.308s；综合优秀目标未完成。 |
+| 基线提交 | 第十三批产品89160b1（含7e952c5），正式及诊断13259f3；上批f2404a2保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配；C：app/effect_objects.go、effect_frame.go和直接测试。不改HTTP、shader、保存、随机或数值。 |
-| 下一步 | 源审、合入及两WT清理完成，累计31WT已清；正式独立槽构建并沿原工具跑combined-r12正常实图，不重复旧基线。 |
+| 下一步 | 累计31WT已清。依新r12优先核普通clock同候选重复查询及静态节点结果头共享，确认边界后再授权实施；不重复当前剖析/旧基线。临时构建与诊断清理被策略拒绝，按下文保留，不重试。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r11的未变WarmClone中emitterHeads942.18MiB、model map222.62MiB、modelHeads208.21MiB。只复制可变字段并共享未变模型索引可减流量；实际FPS/内存/编辑收益待测，不从单次波动判模块无效。 |
-| 最近验证 | 本批A六父九子0.201s、C四父0.657s、根89160b1的R13 FIFO/R16混合两父0.511s首轮通过，无失败重跑；本批产品性能与HTTP实图待测，未跑整包/race。 |
+| 待证假设 | r12分配58.901MiB/帧、每帧79303次，较两批前r11降低11.6%/29.9%；当前普通FPS基本持平、编辑后峰值升高。继续组合优化，不由分配量直接推FPS或常驻内存，不凭单次波动判模块无效。 |
+| 最近验证 | A六父九子、C四父、根R13/R16两父首轮通过；13259f3正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看；r12新稳态剖析20秒一次。未跑整包/race/独立GPU计时。 |
 
 ## 综合性能第十三批实施合同（2026-11-07）
 
@@ -36,6 +36,16 @@
 独立tmp/wt/perf-pre2-model-heads由新A具体实施，证据pre2-heads-cpu-r0.jsonl及pre2-heads-go-env-r0.json；tmp/wt/perf-effect-instance-set复用C实施，证据effect-instance-cpu-r0.jsonl及effect-instance-go-env-r0.json，继续tmp/perf-20261107和2GiB范围。根串行合入后以R13 FIFO和R16混合发布两父作app消费组合，再一次正常同图；不为私有布局重跑原机调研或旧性能基线。另已确认r11的NodePoseResult.Reframe分配1271MiB全部来自ReuseStatic，不把它误当普通重送热点；本批不扩该结果头布局。
 
 实施与CPU记录：A源399810ac→7e952c5，C源4d96cb1→89160b1；根检查所有产品diff及新增实质断言，无需打回修正。A/C按上述六父/四父以`go test -json -count=1`首轮通过；根在89160b1以`-run '^(TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort|TestR16ControllerRibbonPostorderTickAndMixedPublication)$'`组合，原件combined13-r0.jsonl及同名source/status记录，只有本计划清理补记未提交和用户两个未跟踪文件，产品源码干净。三份实际环境均Go1.26.0、遥测off及既有项目telemetry目录，各*-go-env-r0.json保原件。两WT/junction已清，累计31WT、分支保留。这里仅是源码CPU范围，尚不代替正式产品实图。
+
+正常实图：正式13259f3／perf-pre2-heads-r12，运行原xfsj-cost.py的combined-r12。实际Present14.987 FPS、冷开10.511s、CPU106.78ms/帧、稳态Private1499.10MiB；小笔画/Undo/Redo中位0.308/0.296/0.283s、保存1.829s、编辑后PeakPrivate1738.41MiB。较上批FPS低0.76%、稳态少1.265MiB、小笔画少0.086s；冷开多0.296s、保存多0.026s、峰值多83.80MiB，不能表述为全面改善。新PID同图、热身10秒加两窗10秒，无并行编译/测试，未清OS缓存，单次结果不作统计或单模块归因。
+
+三类HTTP编辑、历史、恢复与新帧通过；矩形9927点，仅doo/w3e/wpm变化，3110成员无增删、前缀和写集保全，新PID冷开全点相同。返回/冷开Scalar查询各128项，sample817/25。默认→广角→返回冻结发射器29→292→29、默认/返回19批绘制，稳态完整系统21349发射器/358798存活粒子；三图未见明显缺失，不冒原机逐像素或全视角结论。原件在tmp/perf-20261107/profile/xfsj-combined-r12/result.json、save-audit.json和build-r12/build-result.json，正常汇总已追加。
+
+两批后仅追加一次新产品稳态profile-r12：同13259f3、原overlay生成器适配20入口/25替换，manifest在profile-overlay-r12；20.075秒/307帧、含采样15.293 FPS，不替代正常14.987。MemStats分配18960882856字节，即58.9007MiB/帧，malloc24346140次即79303/帧、34自然GC/0强制GC；两批前r11为66.6473MiB及113113次/帧。普通状态列采样分配1488.57→453.47MiB，WarmClone1477.46→739.85MiB，hint变化分离约94MiB，整体复制缩减已见证据，但不能据此宣称本批FPS收益。
+
+新阶段inclusive均值：Tick61.748ms、prepareModel60.241ms、publishEffects46.711ms、普通节点10.098ms、scalar1.976ms、globalStep1.467ms、Renderer.Prepare13.435ms、Capture0.824ms；父子不相加，窗口边界使各count为306–308。CPU样本30.20s中普通节点worker累计8.23s、NodePose.prepare6.92s、PublishParams5.08s、renderer3.81s；bodyKey1.98s、sampleKey0.87s。mapaccess2_fast64共2.44s，其中普通节点0.70s、标量0.56s、getEmitter0.39s，不把整个map热点归给PRE2索引。主要分配仍是粒子池6690.27MiB、节点Prepare3551.38MiB、emitter状态1607.42MiB、静态Reframe1272.50MiB及effectObjectTable.clone793.48MiB。原件profile/xfsj-profile-r12/steady.profile.json及profile-{cum,alloc,objects,detail}-r12.txt；不重采冷加载或旧正常基线，不直接授权改摘要字流或原地复写旧池。
+
+清理边界：本批两WT/junction清理成功。第十二批正式临时槽perf-hint-author-r11的删除被拒后，本批独立诊断槽perf-profile-r12的EXE/四DLL/许可副本与五个空环境槽清理也被自动审批审核以`blocked by policy`拒绝，没有进一步原因；两条命令均未执行。以上目录与新正式构建临时槽perf-pre2-heads-r12保留，不重试；所有提取锁、旧保留占位、正式产物及证据保持。这不影响已完成的产品验收。
 
 ## 综合性能第十二批实施合同（2026-11-07）
 
