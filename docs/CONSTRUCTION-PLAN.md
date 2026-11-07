@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十三批：PRE2固定身份/模型索引共享，普通效果实例存活索引复用；第十二批已验。 |
+| 轮次 | 综合性能第十三批两路已合入，定向及混合消费CPU通过，待正常实图；第十二批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f2404a2／perf-hint-author-r11。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.102 FPS、冷开10.215s、保存1.803s、稳态Private1500.37MiB、小笔画0.394s；综合优秀目标未完成。 |
-| 基线提交 | 第十二批产品b9ce7be（含f3f9ed0、178dd67），正式f2404a2；上批a2d2b81保原来源。 |
+| 基线提交 | 本批产品89160b1（含7e952c5），最近正式实图f2404a2；上批a2d2b81保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/pre2_runtime.go、pre2_sample.go、pre2_publication.go、pre2_snapshot.go、必要私有模型索引文件与直接私有测试机械适配；C：app/effect_objects.go、effect_frame.go和直接测试。不改HTTP、shader、保存、随机或数值。 |
-| 下一步 | 两独立WT实施下列布局合同；根源审、集中混合消费与正常同图验收，合入后及时清理。此前29WT已清，不重复r11剖析或旧基线。 |
+| 下一步 | 源审、合入及两WT清理完成，累计31WT已清；正式独立槽构建并沿原工具跑combined-r12正常实图，不重复旧基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r11的未变WarmClone中emitterHeads942.18MiB、model map222.62MiB、modelHeads208.21MiB。只复制可变字段并共享未变模型索引可减流量；实际FPS/内存/编辑收益待测，不从单次波动判模块无效。 |
-| 最近验证 | A六父、普通作者头C六父、岸线C一父及根混合两父首轮通过；f2404a2正式HTTP编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时。 |
+| 最近验证 | 本批A六父九子0.201s、C四父0.657s、根89160b1的R13 FIFO/R16混合两父0.511s首轮通过，无失败重跑；本批产品性能与HTTP实图待测，未跑整包/race。 |
 
 ## 综合性能第十三批实施合同（2026-11-07）
 
@@ -34,6 +34,8 @@
 - C定向四父：TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort、TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments。在既有目录/作者断言补冻结实例集共享、源/成员变更换集、旧根和真实Undo新实例；保全部原数值/缺项/失败/退休expected，不新增基准框架。
 
 独立tmp/wt/perf-pre2-model-heads由新A具体实施，证据pre2-heads-cpu-r0.jsonl及pre2-heads-go-env-r0.json；tmp/wt/perf-effect-instance-set复用C实施，证据effect-instance-cpu-r0.jsonl及effect-instance-go-env-r0.json，继续tmp/perf-20261107和2GiB范围。根串行合入后以R13 FIFO和R16混合发布两父作app消费组合，再一次正常同图；不为私有布局重跑原机调研或旧性能基线。另已确认r11的NodePoseResult.Reframe分配1271MiB全部来自ReuseStatic，不把它误当普通重送热点；本批不扩该结果头布局。
+
+实施与CPU记录：A源399810ac→7e952c5，C源4d96cb1→89160b1；根检查所有产品diff及新增实质断言，无需打回修正。A/C按上述六父/四父以`go test -json -count=1`首轮通过；根在89160b1以`-run '^(TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort|TestR16ControllerRibbonPostorderTickAndMixedPublication)$'`组合，原件combined13-r0.jsonl及同名source/status记录，只有本计划清理补记未提交和用户两个未跟踪文件，产品源码干净。三份实际环境均Go1.26.0、遥测off及既有项目telemetry目录，各*-go-env-r0.json保原件。两WT/junction已清，累计31WT、分支保留。这里仅是源码CPU范围，尚不代替正式产品实图。
 
 ## 综合性能第十二批实施合同（2026-11-07）
 
@@ -62,6 +64,8 @@ WT为tmp/wt/perf-node-hint-cow、perf-ordinary-author-head和perf-shore-hash，A
 正常实图记录：f2404a2正式独立槽perf-hint-author-r11，沿原xfsj-cost.py运行combined-r11；实际Present15.102 FPS、冷开10.215s、CPU107.83ms/帧、稳态Private1500.37MiB，小笔画/Undo/Redo中位0.394/0.347/0.305s，保存1.803s，编辑后累计PeakPrivate1654.61MiB。较上一批FPS约+3.9%、稳态少12.645MiB、峰值少72.64MiB；冷开多0.158s、保存多0.035s、小笔画多0.082s，不能宣称全面改善。无并行编译/测试，未清OS缓存，仍是新PID同场景单次观察。
 
 三类HTTP编辑、历史、恢复与新帧通过；矩形实改9927点，仅doo/w3e/wpm变化，3110成员无增删、前缀保全、写集一致，新PID冷开全点相同。两次Scalar查询各128项，返回/冷开sample801/25；默认→广角→返回冻结发射器29→292→29，默认/返回19批绘制，稳态完整系统21349发射器/358118存活粒子。三图已看，未见明显缺失，不冒原机逐像素/全视角验收。原件见tmp/perf-20261107/profile/xfsj-combined-r11/result.json、save-audit.json、build-r11/build-result.json及normal-summary.json；正式EXE/PNG/SaveAs保留。本批不再重采profile；既有r11的未变WarmClone行级分配为emitterHeads942.18MiB、model map222.62MiB、modelHeads208.21MiB，记录在profile-pre2-warm-r11.txt，仅作为下一步源审依据。
+
+清理补记：第十二批六个空环境验证槽已清；随后删除bin/0.17.52/verification/perf-hint-author-r11临时构建槽的命令被自动审批审核以`blocked by policy`拒绝，没有更具体原因。整条命令未执行，临时主包、compiled.exe及go-work保留，不重试或换方式删除；正式产物与验收证据不受影响。
 
 ## 综合性能第十一批实施合同（2026-11-07）
 
