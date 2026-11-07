@@ -4,18 +4,18 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-11-07） |
+| 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十一批：模型准备结果由原宿主直接确认，解除呈现前无计算的作者FIFO等待。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；上一正式bf6bc68，本批build-r30独立槽。 |
-| 阶段 | 第三十批已收口；wait-profile-r1定位结果回写最长185ms，第三十一批合同已审定、待实施。综合优秀未完成。 |
-| 基线提交 | 产品f880073；正常bf6bc68、profile源9819419、窄诊断08eebc7。 |
+| 阶段 | 第三十一批宿主确认已合入，C定向CPU/race与根帧回执组合首过，正常实图待运行。综合优秀未完成。 |
+| 基线提交 | 产品7292fc5；上批正常bf6bc68、profile源9819419、窄诊断08eebc7。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C复用pre2_preview_app：app/ribbon_runtime.go及新model_frame_result_owner_test.go。根文档/集中组合/实图；不改ProcessRuntime.run、其它入口、render/纯核/FW/libs。 |
-| 下一步 | C独立WT实现并定向CPU/race；根源审与两项组合，再build-r30/combined-r30，提交后更新23阶段profile-r28。57WT已清。 |
+| 下一步 | 根build-r30/combined-r30；提交正常结果后更新23阶段profile-r28。58WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | modelFrameResult同宿主只写bundle.pending，不消费CRT/模拟；解除等待能否缩短编辑呈现尾、等待是否迁至下一轮时钟/发布，须正常实图和新profile判定。 |
-| 最近验证 | wait-profile-r0为标签顺序工具失败，0命令；同EXE修入口后r1拖动/矩形7命令及23阶段通过。未改产品或重跑旧收益。 |
+| 最近验证 | C CPU三父18子、race新一父，根两项组合首过；仅局部正确性，尚无本批性能结论。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -38,6 +38,8 @@
 - 根build-r30/combined-r30沿原正常实图、编辑/历史/恢复/保存冷开及三机位；提交正常结果后profile-r28沿原四窗并保留新增三个计时入口。重点比较编辑呈现尾与Tick，不能只凭回写耗时归零宣称解决交互长帧，若等待迁到其它入口应如实记录并重新排序下一热点。
 
 本批针对已测CPU同步等待，移到GPU不会消除这个队列；GPU粒子驻留/quad仍保下一计算路径候选，不据此否定GPU方案。tmp额度2GiB，Go1.26.0/遥测off及固定FW临时modfile保持；新WT不动占位/链接，根合并后清理。旧拒绝目标/config/原图/用户文件/正式证据保留，不push/tag。
+
+实施与组合（2026-11-08）：C源9cb2a02→主线7292fc5，仅ribbon_runtime.go共14增/5删及116行新测试。根核同宿主直接确认、原sample/simulation谓词与ctx/closed检查次序；nil runtime仍直接执行，不新取票或推进实际模拟。新用例从实际发布获得新版bundle，真实r.run通道占用期间完成失败/成功确认，检查旧序号、取消、nil语义与原快照未改，退出释放并等待事件；关闭沿retireEffects→Close。CPU三父18子首过、包JSON耗时0.743s；race仅新父首过1.539s，退出0，无DATA RACE。根在7292fc5的两个帧回执组合首过0.477s。原件model-frame-result-owner-{cpu,race}-r0.*、combined31-r0.*及source/status/command/go-env，未扩全套。新WT已干净标准Git移除，累计58，分支/证据保留。正式build-r30/combined-r30尚待，不把局部无排队当作实际呈现收益。
 
 ## 第三十批岸浪资格湿角复用合同（2026-11-07）
 
