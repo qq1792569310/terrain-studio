@@ -259,6 +259,11 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		doc, clock, cold := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		id := object.ID
+		// 第十二批scalar_runtime.go紧凑锚；零初锚仍以实际首帧F0开始。
+		coldValue := doc.scalarObjects.get(id)
+		if coldValue.scalarObjectAuthor == nil || coldValue.anchor != (ordinaryPlaybackAnchor{}) || coldValue.result.Info().PreF {
+			t.Fatal("零历史锚误作已成立的首帧F")
+		}
 		r36HostValues(t, doc.scalarObjects.get(id).result, false, 0)
 		rng := r8AppPeek(t, owner.random)
 		r36HostStep(t, owner, tick, doc, clock, 1500)
@@ -296,13 +301,21 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		}
 		input := r36HostStep(t, owner, tick, doc, clock, 2750)
 		r36HostValues(t, doc.scalarObjects.get(id).result, false, 750)
-		if doc.scalarObjects.get(id).result.Info().PreF {
+		seekValue := doc.scalarObjects.get(id)
+		if seekValue.anchor != (ordinaryPlaybackAnchor{sequence: 0, frame: 750, timeline: 2750}) || seekValue.scalarObjectAuthor != coldValue.scalarObjectAuthor || coldValue.anchor != (ordinaryPlaybackAnchor{}) {
+			t.Fatal("seek未记录紧凑实际锚、重建作者头或改写旧历史")
+		}
+		if seekValue.result.Info().PreF {
 			t.Fatal("真正seek没有给local F0")
 		}
 		global := uint32(17)
 		r36HostControl(t, clock, PlaybackControl{GlobalElapsedMS: &global})
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		if doc.scalarObjects.get(id).result.Info().PreF {
+		globalValue := doc.scalarObjects.get(id)
+		if globalValue.anchor != seekValue.anchor || globalValue.globalRevision != clock.ribbonGlobalRevision || globalValue.globalRevision == seekValue.globalRevision || globalValue.scalarObjectAuthor != coldValue.scalarObjectAuthor {
+			t.Fatal("global控制改写实际锚或没有单独更新global历史")
+		}
+		if globalValue.result.Info().PreF {
 			t.Fatal("显式global锚控制丢了原F0兼容")
 		}
 		controller := &Controller{doc: document, playback: clock, mirrorRevision: p.Scene.Revision}

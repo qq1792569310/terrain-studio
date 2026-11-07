@@ -286,6 +286,8 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		oldNode, _ := old.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
 		oldScalar, _ := old.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
 		oldInfo := oldNode.Info()
+		// 第十二批scalar_runtime.go作者头只由运行列共享，不进入冻结结果／查询索引。
+		oldAuthor := *state.scalarObjectAuthor
 		oldTable, oldObserved := doc.scalarObjects, clock.scalarPublished
 		oldValues := append([]scalarObjectState(nil), oldTable.states...)
 		oldObservation, _, err := oldObserved.lookup(id)
@@ -328,6 +330,14 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if &doc.scalarObjects.states[0] == &oldTable.states[0] || !reflect.DeepEqual(oldTable.states, oldValues) || r86asHoldsResult(fresh.NodePoses, state.nodeState) || r86asHoldsResult(fresh.ScalarResults, state.nodeState) {
 			t.Fatal("新帧复写旧状态列，或renderer结果视图持有hint根")
 		}
+		for at, previous := range oldTable.states {
+			if doc.scalarObjects.states[at].scalarObjectAuthor != previous.scalarObjectAuthor {
+				t.Fatal("热候选重建了未变作者头")
+			}
+		}
+		if *state.scalarObjectAuthor != oldAuthor || r86asHoldsResult(fresh.NodePoses, state.scalarObjectAuthor) || r86asHoldsResult(fresh.ScalarResults, state.scalarObjectAuthor) || r86asHoldsResult(clock.scalarPublished, state.scalarObjectAuthor) {
+			t.Fatal("热发布改写作者头或冻结读面持有作者根")
+		}
 		oldAgain, _, err = oldObserved.lookup(id)
 		if err != nil || oldAgain != oldObservation || fresh.Times.(frozenModelTimes).clock.scalarPublished.scalars.index != nil {
 			t.Fatal("新帧改写旧查询头，或Times回指旧帧scalar结果", err)
@@ -358,6 +368,30 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if len(added.states) != 3 || added.index == initial.index || added.index.slots[2].id != object.ID || len(initial.states) != 2 {
 			t.Fatal("作者新增未形成新排序布局，或改变了旧表")
 		}
+		for at, previous := range initial.states {
+			if added.states[at].scalarObjectAuthor != previous.scalarObjectAuthor {
+				t.Fatal("新增对象重建了未变对象的作者头")
+			}
+		}
+		originalAuthor := added.get(object.ID).scalarObjectAuthor
+		originalBody := *originalAuthor
+		apply(render.ChangeSet{Updated: []render.ObjectUpdate{{Before: object, After: object, ChangeMask: render.ObjectChangePosition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}})
+		if doc.scalarObjects.index != added.index || doc.scalarObjects.get(object.ID).scalarObjectAuthor != originalAuthor {
+			t.Fatal("无实际属性变化重建了作者头或布局")
+		}
+		signed := object
+		signed.World[12] = math.Float32frombits(0x80000000)
+		apply(render.ChangeSet{Updated: []render.ObjectUpdate{{Before: object, After: signed, ChangeMask: render.ObjectChangePosition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}})
+		signedState := doc.scalarObjects.get(object.ID)
+		if doc.scalarObjects.index != added.index || signedState.scalarObjectAuthor == originalAuthor || math.Float32bits(signedState.world[12]) != 0x80000000 || *originalAuthor != originalBody || math.Float32bits(originalAuthor.world[12]) != 0 {
+			t.Fatal("正负零变化未只替换本对象作者头，或覆盖旧头")
+		}
+		for at, previous := range initial.states {
+			if doc.scalarObjects.states[at].scalarObjectAuthor != previous.scalarObjectAuthor {
+				t.Fatal("单对象变换替换了其它作者头")
+			}
+		}
+		object = signed
 		// 用原已编译资源形成另一完整逻辑来源，不修改定义或伪造运行结果。
 		asset := doc.assets[key]
 		asset.SourceKey[31]++
@@ -369,6 +403,10 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		changed := doc.scalarObjects
 		if changed.index == added.index || changed.get(object.ID).asset != nextKey || added.get(object.ID).asset != key {
 			t.Fatal("完整来源变化未换布局，或改写了旧来源列")
+		}
+		changedState := changed.get(object.ID)
+		if changedState.scalarObjectAuthor == signedState.scalarObjectAuthor || changedState.state == signedState.state || changedState.nodeState == signedState.nodeState || changedState.result.Info().PreF || *originalAuthor != originalBody {
+			t.Fatal("来源变化未清旧运行历史、替换作者头或覆盖旧根")
 		}
 		if _, err := sourceFrame.NodePoses.ResolveNodePoseResult(object.ID, key.key, key.source); err == nil {
 			t.Fatal("来源更新后仍接受旧完整来源")
@@ -420,9 +458,11 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 		}
 		id := render.ObjectID{Slot: 0, Generation: 3}
 		changed := doc.scalarObjects.get(id)
-		changed.fullKey[31]++
+		author := *changed.scalarObjectAuthor
+		author.fullKey[31]++
+		changed.scalarObjectAuthor = &author
 		doc.scalarObjects.states[doc.scalarObjects.index.objects[id]] = changed
-		// scalar_runtime.go的值列由候选独占；故意损坏fullKey仍须拒绝且保原活表／布局。
+		// 第十二批scalar_runtime.go作者头冻结；只在新头故意损坏fullKey，仍须拒绝且保原活表／布局。
 		before := doc.scalarObjects
 		beforeValues := append([]scalarObjectState(nil), before.states...)
 		bundle, system, pose, serial, random := doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)

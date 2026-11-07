@@ -103,7 +103,7 @@ PivotPoints 1 { {0,0,0}, }`
 	next := r36HostStep(t, owner, tick, doc, clock, 80)
 	fresh := check(next, 80, wantFirst)
 	after := doc.scalarObjects.get(object.ID)
-	if after.nodeState != before.nodeState || after.state == before.state {
+	if after.nodeState != before.nodeState || after.state == before.state || after.scalarObjectAuthor != before.scalarObjectAuthor {
 		t.Fatal("静态节点未跳过Prepare，或动态标量错误复用")
 	}
 	if doc.scalarObjects.index != index || next.NodePoses.(frozenNodePoseView).index != index || next.ScalarResults.(frozenScalarView).index != index {
@@ -122,6 +122,11 @@ PivotPoints 1 { {0,0,0}, }`
 	change := render.ChangeSet{DocID: doc.docID, BaseRevision: doc.revision, Revision: doc.revision + 1, Updated: []render.ObjectUpdate{{Before: object, After: movedObject, ChangeMask: render.ObjectChangePosition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}}
 	if err = owner.maintainEffects(context.Background(), doc, change); err != nil {
 		t.Fatal(err)
+	}
+	// 第十二批作者头只有真实World变化才替换；静态资格原有清F规则仍在作者边界执行。
+	authored := doc.scalarObjects.get(object.ID)
+	if authored.scalarObjectAuthor == after.scalarObjectAuthor || authored.nodeF || authored.plainF {
+		t.Fatal("真实作者变化未换自身头或未清静态F")
 	}
 	if doc.scalarObjects.index != index || &doc.scalarObjects.states[0] == &previousTable.states[0] || previousTable.get(object.ID).world[12] != object.World[12] || first.NodePoses.(frozenNodePoseView).index != index {
 		t.Fatal("纯World更新重建了布局，或改写了旧状态列")

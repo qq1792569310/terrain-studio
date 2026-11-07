@@ -62,11 +62,11 @@ func TestR80LocalLightRuntimeSampling(t *testing.T) {
 			d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: {Key: key.key, SourceKey: key.source, Lights: defs.Lights, NodePose: defs.NodePose}}}
 			shown, hidden := render.ObjectID{Slot: 2, Generation: 1}, render.ObjectID{Slot: 1, Generation: 1}
 			states := map[render.ObjectID]scalarObjectState{
-				shown:  {asset: key, opacity: 255, nodeResult: pose},
-				hidden: {asset: key, opacity: 0, nodeResult: pose},
+				shown:  {scalarObjectAuthor: &scalarObjectAuthor{asset: key, opacity: 255}, nodeResult: pose},
+				hidden: {scalarObjectAuthor: &scalarObjectAuthor{asset: key, opacity: 0}, nodeResult: pose},
 			}
 			derived := []render.DerivedModelFrame{{Asset: key.key, SourceKey: key.source, Appearance: render.ModelAppearance{Opacity: 255}, NodePose: pose}}
-			// 由原公开pose状态按node_runtime.go形成排序后的连续列，采样数值保持。
+			// 由原公开pose状态按node_runtime.go形成连续列；固定字段沿第十二批scalar_runtime.go作者头，采样数值保持。
 			table := d.scalarTableFor(states)
 			lights, err := d.sampleLocalLights(table, derived)
 			if err != nil {

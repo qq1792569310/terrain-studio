@@ -8,22 +8,39 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
+// 作者头仅在冷构造或属性实际变化时新建；热候选只读共享，不进入结果索引。
+type scalarObjectAuthor struct {
+	asset        playbackAsset
+	fullKey      mdx.ClassicDefinitionKey
+	world        [16]float32
+	opacity      uint8
+	scalarStatic bool
+	nodeStatic   bool
+}
+
+// 当前clock仍验证完整来源；本状态的历史锚只需保留实际播放字段。
+type ordinaryPlaybackAnchor struct {
+	sequence int32
+	frame    int32
+	timeline int64
+	hold     bool
+}
+
+func ordinaryAnchorFor(anchor playbackAnchor) ordinaryPlaybackAnchor {
+	return ordinaryPlaybackAnchor{sequence: anchor.sequence, frame: anchor.frame, timeline: anchor.timeline, hold: anchor.hold}
+}
+
 // 运行正文只由逻辑候选持有；查询副本和renderer都不能推进它。
 type scalarObjectState struct {
-	asset          playbackAsset
-	fullKey        mdx.ClassicDefinitionKey
+	*scalarObjectAuthor
 	state          *mdx.ClassicScalarState
 	result         *mdx.ClassicScalarResult
-	opacity        uint8
-	scalarStatic   bool
-	nodeStatic     bool
-	plainF         bool
-	anchor         playbackAnchor
+	anchor         ordinaryPlaybackAnchor
 	globalRevision uint64
 	poseSerial     uint64
-	world          [16]float32
 	nodeState      *mdx.NodeHintState
 	nodeResult     *mdx.NodePoseResult
+	plainF         bool
 	nodeF          bool
 }
 
@@ -136,25 +153,27 @@ func scalarObjectFor(asset render.ModelAsset, object render.Object, before scala
 	if definition != nil {
 		fullKey = definition.Info().Key
 	}
-	if before.asset != key || before.fullKey != fullKey {
-		before = scalarObjectState{asset: key, fullKey: fullKey}
+	if before.scalarObjectAuthor == nil || before.asset != key || before.fullKey != fullKey {
+		before = scalarObjectState{}
 	}
 	// RIBB借共同publication；其余效果不改变独立节点或标量正文的静态资格。
 	scalarStatic := asset.Ribbon == nil && definition != nil && definition.StaticPose()
 	nodeStatic := asset.Ribbon == nil && nodeDefinition.StaticBody()
 	world := war3ModelWorld(object.World)
-	if scalarStatic || nodeStatic {
-		changed := before.opacity != object.Appearance.Opacity
+	author := before.scalarObjectAuthor
+	changed := author == nil
+	if author != nil {
+		changed = author.opacity != object.Appearance.Opacity
 		for i, value := range world {
-			changed = changed || math.Float32bits(value) != math.Float32bits(before.world[i])
-		}
-		if changed {
-			before.plainF, before.nodeF = false, false
+			changed = changed || math.Float32bits(value) != math.Float32bits(author.world[i])
 		}
 	}
-	before.scalarStatic, before.nodeStatic = scalarStatic, nodeStatic
-	before.opacity = object.Appearance.Opacity
-	before.world = world
+	if changed && (scalarStatic || nodeStatic) {
+		before.plainF, before.nodeF = false, false
+	}
+	if changed || author.scalarStatic != scalarStatic || author.nodeStatic != nodeStatic {
+		before.scalarObjectAuthor = &scalarObjectAuthor{asset: key, fullKey: fullKey, world: world, opacity: object.Appearance.Opacity, scalarStatic: scalarStatic, nodeStatic: nodeStatic}
+	}
 	return before, true
 }
 
@@ -329,6 +348,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		if err != nil {
 			return err
 		}
+		historyAnchor := ordinaryAnchorFor(anchor)
 		pub := objects.get(id).publication
 		if source.ribbon && pub == nil {
 			return errors.New("混合标量缺少本次实际publication")
@@ -341,10 +361,10 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 					return errors.New("混合模型缺少本次共同节点结果")
 				}
 			}
-		} else if before.anchor != anchor || before.globalRevision != clock.ribbonGlobalRevision {
+		} else if before.anchor != historyAnchor || before.globalRevision != clock.ribbonGlobalRevision {
 			before.plainF = false
 		}
-		before.anchor, before.globalRevision = anchor, clock.ribbonGlobalRevision
+		before.anchor, before.globalRevision = historyAnchor, clock.ribbonGlobalRevision
 		if definition == nil {
 			return nil
 		}

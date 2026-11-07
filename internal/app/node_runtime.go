@@ -142,7 +142,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if err != nil {
 				return err
 			}
-			preF := before.nodeF && before.anchor == anchor && before.globalRevision == clock.ribbonGlobalRevision
+			preF := before.nodeF && before.anchor == ordinaryAnchorFor(anchor) && before.globalRevision == clock.ribbonGlobalRevision
 			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
