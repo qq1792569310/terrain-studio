@@ -9,10 +9,10 @@
 | 轮次 | 第二十一批：按r17编辑等待链，在窗口owner进入重帧准备前非阻塞交付已完成GPU回执。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式dee640c／perf-pathing-source-r19，后续仍独立槽。 |
 | 阶段 | 小笔画0.284s、拖动0.731s、矩形0.855s，正常16.011 FPS；冷开10.381s、保存1.835s、稳态Private1467.80MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十批产品96c198b、正式dee640c；阶段提交25df9d6后profile-r17已更新，正常实图仍沿combined-r19。 |
+| 基线提交 | 第二十一批产品6d65501，CPU支撑通过、待实图；上次正式dee640c，阶段提交25df9d6后profile-r17已更新。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：仅nativehost/host_windows.go的原owner帧Tick接线，既有PollSceneCompletions提前调用；无新接口/并发/等待，FW/libs不改。根维护计划和接口说明。 |
-| 下一步 | 新C在独立WT实施早轮询，原owner两父及根完成/新帧四父定向验证，再build-r20/combined-r20；验收提交后profile-r18。43WT已清，第二十批WT按拒绝边界保留。 |
+| 下一步 | 本批owner两父及根完成/新帧四父首过，开始build-r20/combined-r20；验收提交后profile-r18。44WT已清，第二十批WT按拒绝边界保留。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r17矩形维护降至0.57CPU秒/599.66ms三次墙钟；正常Present至完成回执中位57–65ms，现FW在重Tick之后才非等待轮询。提前轮询可能少等一帧，但不假定此时fence已完成；实际收益待实图。 |
 | 最近验证 | 第二十批CPU与正式实图通过；阶段提交25df9d6后r17稳态/三编辑窗口首轮完成。效果发布49.65ms、Renderer.Prepare15.39ms仍突出；GPU时间与持续驻留收益尚未实测。 |
@@ -37,6 +37,8 @@
 - 不为这段顺序接线另造可注入框架或映射实现的测试。C仅跑nativehost的TestNativeUIOwnerFramesStaySerialAfterLoadFailure与TestNativeUIOwnerFramesRejectRealWorkerThread一次；根集中render的TestR96ReadbackCompletionLeaseRetirement、TestR96RecoverRequiredStickyUntilReplacement，以及app的TestControllerFrameErrorNeedsCurrentSuccessfulReceipt、TestR3ControllerFrameGoalsBindSimulationAndFreshSample。上述为支撑合同，真正早轮询由单次build-r20/combined-r20验收，并比较Present至完成回执；不跑整包/race。阶段提交后更新profile-r18再选下一批。
 
 新C在tmp/wt/perf-owner-completions实施，仅产品接线。继续2GiB、Go1.26.0/遥测off和固定FW；从创建时就使用独立临时modfile指向主仓框架，不删除空占位或建立junction。根源审/测试/串行合并；本阶段是编辑等待关键链优化，不把代码行数少当作收益小，也不预填“一帧必省”。
+
+实施与CPU：C源5266ed2→主线6d65501，仅host_windows.go一文件+8/-2；根核早poll→无条件一次Tick→优先poll错误的现UI路径，原FW尾轮询/非等待/真实完成语义未动。owner两父首过0.349s；主线render两父0.783s、app两父0.381s均首过，原件owner-completions-cpu-r0.jsonl、combined21-r0.jsonl及来源/status/go-env；未跑整包/race或改变测试。新WT以原Git工作树移除方式成功清理，已清44个；第二十批被拒目录及其WT未动，正式与环境证据保留。尚待正式回执时序与编辑收益验证。
 
 GPU方向的本轮取舍：r17的NodePose.prepare5.11CPU秒、PRE2 publishParams5.05s（含step2.40s、detachPool1.12s）仍是成组迁移候选；不能只搬积分后逐帧回读全状态。现renderer已有静态几何/UV存储与GPU矩阵调色板蒙皮（model_pages.go约550–580），当前可见模型sampleModel仅0.21CPU秒、PRE2几何投影0.65s，先重做它们无法覆盖主要发布成本。work68的war3现代化优化.md中静态驻留/实例化/减少CPU流式拷贝仅作方向参考；54.89MB、300FPS等推算不是本图实测，“无视锥剔除”等已被后续资料修正，不采为事实。屏外停模拟/单次dt快进建议本批不采用；原tmp建议的字节准入也已被现行用户规则和接口替代。后续继续根据新profile审定节点/粒子持续驻留的完整CPU消费者、上传与同步方案，不提前授予GPU产品写入。
 
