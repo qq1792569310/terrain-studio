@@ -19,7 +19,7 @@ func TestPRE2SlotDirectoryLegacySequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := candidate.models[key].emitters[0]
+	id := candidate.getModel(key).emitters[0]
 	e := candidate.getEmitter(id)
 	// 原R13公开输入固定生成18槽、17..14四个live；参考继续保留旧双目录算法。
 	live := []uint32{17, 16, 15, 14}

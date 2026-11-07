@@ -288,7 +288,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	if s == nil {
 		return p2err("系统未构造")
 	}
-	m := s.models[key]
+	m := s.getModel(key)
 	if m == nil || m.retired {
 		return p2err("发布模型不在实际目录")
 	}

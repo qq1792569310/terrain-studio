@@ -40,7 +40,7 @@ func TestR81bPRE2BadParameterDisablesOnlyThatEmitter(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			ids := s.models[key].emitters
+			ids := s.getModel(key).emitters
 			good, bad := s.getEmitter(ids[0]), s.getEmitter(ids[1])
 			if len(good.live) == 0 || len(bad.live) != 0 || bad.particles != nil {
 				t.Fatal("停用发射器仍建池/发射，或正常发射器被连带停用", len(good.live), len(bad.live), len(bad.particles))

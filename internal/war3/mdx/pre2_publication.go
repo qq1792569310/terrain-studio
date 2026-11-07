@@ -13,7 +13,7 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if s.stamp.DocID != node.info.DocID || s.stamp.Revision != node.info.Revision || s.stamp.TerrainOrder != node.info.TerrainOrder || s.stamp.SimulationRevision != node.info.SimulationRevision || s.stamp.SampleSerial != node.info.SampleSerial || s.stamp.CameraRevision != node.info.CameraRevision {
 		return p2err("单node不是PRE2候选的共同事件")
 	}
-	m := s.models[key]
+	m := s.getModel(key)
 	if m == nil || m.retired || m.definition.info.SourceSHA != node.info.SourceSHA || m.definition.info.Format != node.definition.info.Format || m.definition.info.Target != node.definition.info.Target {
 		return p2err("单node源或实例不符")
 	}

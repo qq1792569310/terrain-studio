@@ -57,7 +57,7 @@ func TestPRE2EmitterIndexSharedMutation(t *testing.T) {
 	}
 	column := candidate.emitters
 	last := column[len(column)-1]
-	removed := source.models[firstKey].emitters
+	removed := source.getModel(firstKey).emitters
 	middleSlot := index.slots[removed[0]]
 	if err = candidate.RetireInstance(firstKey); err != nil {
 		t.Fatal(err)
@@ -90,7 +90,7 @@ func TestPRE2EmitterIndexSharedMutation(t *testing.T) {
 	newKey := PRE2ModelKey{"doc", 3, 1}
 	privateIndex := candidate.emitterIndex
 	insert(candidate, newKey)
-	newID := candidate.models[newKey].emitters[0]
+	newID := candidate.getModel(newKey).emitters[0]
 	if candidate.emitterIndex != privateIndex || source.getEmitter(newID) != nil || sibling.getEmitter(newID) != nil {
 		t.Fatal("独占索引重复分离或新插入写回旧根")
 	}

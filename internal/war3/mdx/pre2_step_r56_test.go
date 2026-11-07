@@ -43,7 +43,7 @@ func r56StepSystem(t testing.TB, life float32, squirt bool, rateTrack string) (*
 
 func r56StepEmitter(t testing.TB, s *PRE2System, key PRE2ModelKey) *pre2Emitter {
 	t.Helper()
-	m := s.models[key]
+	m := s.getModel(key)
 	if m == nil || len(m.emitters) != 1 || s.getEmitter(m.emitters[0]) == nil {
 		t.Fatal("R56真实模型发射器目录缺失")
 	}

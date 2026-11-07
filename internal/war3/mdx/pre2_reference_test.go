@@ -233,7 +233,7 @@ func TestR13PRE2SourceColorLineHeadTailAndZeroLife(t *testing.T) {
 			s := r13System(t)
 			key := PRE2ModelKey{"doc", 1, 1}
 			r13Construct(t, s, d, key)
-			e := s.getEmitter(s.models[key].emitters[0])
+			e := s.getEmitter(s.getModel(key).emitters[0])
 			if line && e.parameters.longitude != 0 || !line && math.Float32bits(e.parameters.longitude) != 0x40c90fdb {
 				t.Fatal("LineEmitter仍沿整周发射", e.parameters)
 			}

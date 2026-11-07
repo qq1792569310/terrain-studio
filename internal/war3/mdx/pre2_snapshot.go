@@ -147,7 +147,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 		h.raw(e.definition.info.Key[:])
 		h.u32(e.ordinal)
 		h.u32(uint32(e.nodeDomain))
-		if m := s.models[e.model]; m != nil && m.nodeDomainBound {
+		if m := s.getModel(e.model); m != nil && m.nodeDomainBound {
 			h.u32(1)
 			h.u32(uint32(m.nodeDomain))
 		} else {
@@ -156,7 +156,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 		if e.visibilityDomain == PRE2VisibilityGame {
 			h.text(pre2VisibilityTag)
 			h.u32(uint32(e.visibilityDomain))
-			m := s.models[e.model]
+			m := s.getModel(e.model)
 			if m != nil && m.visibilityDomainBound {
 				h.u32(1)
 			} else {
@@ -170,7 +170,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 			h.u32(uint32(e.modelTrackCache[7]))
 		}
 		// 公共参数仅为已实际绑定且有编译轨的模型保32位续态，不把冷原型或无效hint入账。
-		if m := s.models[e.model]; m != nil && m.nodeDomainBound && m.visibilityDomainBound {
+		if m := s.getModel(e.model); m != nil && m.nodeDomainBound && m.visibilityDomainBound {
 			if t := e.definition.emitters[e.ordinal].tracks[3]; t != nil && t.compiledCount > 0 {
 				h.text("pre2-gravity-hint/1\x00")
 				h.u32(uint32(e.modelTrackCache[3]))
@@ -258,7 +258,7 @@ func (s *PRE2System) SnapshotForRenderModels(input PRE2SnapshotInput, models []P
 			return nil, p2err("渲染选择包含重复模型")
 		}
 		seen[key] = struct{}{}
-		m := s.models[key]
+		m := s.getModel(key)
 		if m == nil || m.retired {
 			return nil, p2err("渲染选择模型不存在、代不符或已退休")
 		}
@@ -267,7 +267,7 @@ func (s *PRE2System) SnapshotForRenderModels(input PRE2SnapshotInput, models []P
 	ids := make([]uint64, 0, emitterCount)
 	liveCount := 0
 	for _, key := range models {
-		for _, id := range s.models[key].emitters {
+		for _, id := range s.getModel(key).emitters {
 			e := s.getEmitter(id)
 			if s.omitPristineRenderEmitter(e) {
 				continue
@@ -318,7 +318,7 @@ func (s *PRE2RenderSnapshot) renderDigest(stamp PRE2ClockStamp) [32]byte {
 }
 
 func (s *PRE2System) omitPristineRenderEmitter(e *pre2Emitter) bool {
-	m := s.models[e.model]
+	m := s.getModel(e.model)
 	return m != nil && !m.published && !m.nodeDomainBound && !m.visibilityDomainBound && !m.retired &&
 		e.flags&0x900 == 0 && len(e.live) == 0 && int(e.ordinal) < len(m.emitters) && m.emitters[e.ordinal] == e.id
 }

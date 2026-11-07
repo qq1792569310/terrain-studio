@@ -69,7 +69,7 @@ func TestR88cGameLockZCylindricalBillboard(t *testing.T) {
 			t.Fatal("实际GEOS组没有消费", err)
 		}
 		r51Near(t, sample.Groups[0], want)
-		model := ps.models[PRE2ModelKey{"r16", 1, 1}]
+		model := ps.getModel(PRE2ModelKey{"r16", 1, 1})
 		emitter := ps.getEmitter(model.emitters[0])
 		if len(emitter.live) != 4 {
 			t.Fatal("有限祖先下PRE2出生数不符", len(emitter.live))

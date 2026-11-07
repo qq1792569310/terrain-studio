@@ -545,7 +545,7 @@ func TestR65PRE2VelocityBirth(t *testing.T) {
 			t.Fatal(err)
 		}
 		tx.Commit()
-		cold := f.system.getEmitter(f.system.models[coldKey].emitters[0])
+		cold := f.system.getEmitter(f.system.getModel(coldKey).emitters[0])
 		if cold.parameters.speed != 2 || cold.modelTrackCache[0] != 0 || cold.modelTrackCache[1] != 0 || cold.modelTrackCache[2] != 0 || len(cold.live) != 0 {
 			t.Fatal("冷clone没有复制prototype静态/冷hint", cold.parameters, cold.modelTrackCache)
 		}
@@ -573,8 +573,8 @@ func TestR65PRE2VelocityBirth(t *testing.T) {
 		if err = next.PublishParams(g.key, pub); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("未触发真实后置pool失败", err)
 		}
-		failed := next.getEmitter(next.models[g.key].emitters[0])
-		if next.models[g.key].published || !next.models[g.key].nodeDomainBound || !next.models[g.key].visibilityDomainBound || failed.modelTrackCache[0] != 2 || failed.modelTrackCache[1] != 2 || failed.modelTrackCache[2] != 2 {
+		failed := next.getEmitter(next.getModel(g.key).emitters[0])
+		if next.getModel(g.key).published || !next.getModel(g.key).nodeDomainBound || !next.getModel(g.key).visibilityDomainBound || failed.modelTrackCache[0] != 2 || failed.modelTrackCache[1] != 2 || failed.modelTrackCache[2] != 2 {
 			t.Fatal("速度半候选真实边界不同", failed.modelTrackCache)
 		}
 		before := next.digest(next.stamp, []uint64{1, 2})

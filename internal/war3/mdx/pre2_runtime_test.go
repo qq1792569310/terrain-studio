@@ -70,7 +70,13 @@ func TestR13PRE2ConstructorCloneHeldAndSharedCRT(t *testing.T) {
 	key := PRE2ModelKey{"doc", 10, 1}
 	process := r13Construct(t, s, d, key)
 	proto := s.getEmitter(s.prototypes[1].emitters[0])
-	clone := s.getEmitter(s.models[key].emitters[0])
+	clone := s.getEmitter(s.getModel(key).emitters[0])
+	// 私有身份头来源于pre2_runtime.go的newEmitter；原型与实例分别完整冷建。
+	if proto.pre2EmitterIdentity == nil || clone.pre2EmitterIdentity == nil || proto.pre2EmitterIdentity == clone.pre2EmitterIdentity ||
+		proto.id != 1 || proto.definition != d || proto.ordinal != 0 || proto.model != (PRE2ModelKey{}) || proto.prototype != 1 ||
+		clone.id != 2 || clone.definition != d || clone.ordinal != 0 || clone.model != key || clone.prototype != 0 {
+		t.Fatal("构造未保原两项固定身份或借用了另一发射器身份头")
+	}
 	if proto.random.value != 0x00294823 || clone.random.value != 0x18be6784 || len(s.held) != 2 || len(s.active) != 0 || len(clone.live) != 0 {
 		t.Fatal("构造两词/clone私有流/目录不符", proto, clone)
 	}
@@ -104,7 +110,7 @@ func TestR13PRE2PublicationPostorderAndNativeGlobalSkip(t *testing.T) {
 	d := r13PRE2Definition(t, 3, "", "", []int{-1, 0, 0})
 	key := PRE2ModelKey{"doc", 1, 1}
 	process := r13Construct(t, s, d, key)
-	ids := s.models[key].emitters
+	ids := s.getModel(key).emitters
 	if !reflect.DeepEqual(d.publicationOrder, []uint32{1, 2, 0}) {
 		t.Fatal("原children正序/父后发布不符", d.publicationOrder)
 	}
@@ -150,7 +156,7 @@ func TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL(t *testing.T) {
 	d := r13PRE2Definition(t, 1, "ModelSpace,", "", nil)
 	key := PRE2ModelKey{"doc", 1, 1}
 	r13Construct(t, s, d, key)
-	e := s.getEmitter(s.models[key].emitters[0])
+	e := s.getEmitter(s.getModel(key).emitters[0])
 	e.flags |= 1
 	if err := s.ensurePool(e); err != nil {
 		t.Fatal(err)
@@ -290,7 +296,7 @@ func TestR13PRE2PoolGrowthPreservesCapacity(t *testing.T) {
 	d := r13PRE2Definition(t, 1, "", "", nil)
 	key := PRE2ModelKey{"doc", 1, 1}
 	r13Construct(t, s, d, key)
-	e := s.getEmitter(s.models[key].emitters[0])
+	e := s.getEmitter(s.getModel(key).emitters[0])
 	if err := s.ensurePool(e); err != nil {
 		t.Fatal(err)
 	}

@@ -218,7 +218,7 @@ func TestR51GameNodeNormalizationAndConsumers(t *testing.T) {
 				t.Fatal("真实GEOS组未消费", err)
 			}
 			r49Class(t, sample.Groups[0], tc.want)
-			model := ps.models[PRE2ModelKey{"r16", 1, 1}]
+			model := ps.getModel(PRE2ModelKey{"r16", 1, 1})
 			emitter := ps.getEmitter(model.emitters[0])
 			if emitter.parameters.rate != 8 || state.controller.pre2Delta != .5 || len(emitter.live) != 4 {
 				t.Fatal("原rate8与delta出生方程不符", emitter.parameters.rate, state.controller.pre2Delta, len(emitter.live))

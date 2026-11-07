@@ -12,15 +12,20 @@ type pre2Parameters struct {
 }
 type pre2Emitter struct {
 	*pre2EmitterState
-	id               uint64
-	definition       *PRE2Definition
-	ordinal          uint32
+	*pre2EmitterIdentity
 	nodeDomain       ClassicNodeDomain
 	visibilityDomain PRE2VisibilityDomain
-	model            PRE2ModelKey
-	prototype        PRE2PrototypeID
 	flags            uint32
 	stateShared      bool
+}
+
+// 固定身份由newEmitter完整构造后只读，暖候选仅复制上面的可变小头。
+type pre2EmitterIdentity struct {
+	id         uint64
+	definition *PRE2Definition
+	ordinal    uint32
+	model      PRE2ModelKey
+	prototype  PRE2PrototypeID
 }
 
 type pre2EmitterState struct {
@@ -68,7 +73,8 @@ type PRE2System struct {
 	nextID                uint64
 	aux                   pre2Random
 	prototypes            map[PRE2PrototypeID]*pre2Prototype
-	models                map[PRE2ModelKey]*pre2Model
+	models                []*pre2Model
+	modelIndex            *pre2ModelIndex
 	emitters              []*pre2Emitter
 	emitterIndex          *pre2EmitterIndex
 	held, active, retired []uint64
@@ -92,7 +98,7 @@ func NewPRE2System(options PRE2SystemOptions) (*PRE2System, error) {
 	if !p2finite(options.Density) || options.Density < 0 {
 		return nil, p2err("密度必须为有限非负值")
 	}
-	return &PRE2System{options: options, configuredBudget: options.Budget, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, models: map[PRE2ModelKey]*pre2Model{}, emitterIndex: &pre2EmitterIndex{slots: map[uint64]int{}}}, nil
+	return &PRE2System{options: options, configuredBudget: options.Budget, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, modelIndex: &pre2ModelIndex{slots: map[PRE2ModelKey]int{}}, emitterIndex: &pre2EmitterIndex{slots: map[uint64]int{}}}, nil
 }
 
 func (s *PRE2System) getEmitter(id uint64) *pre2Emitter {
@@ -205,13 +211,12 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	for id, p := range s.prototypes {
 		out.prototypes[id] = p
 	}
-	out.models = make(map[PRE2ModelKey]*pre2Model, len(s.models))
+	s.modelIndex.shared = true
+	out.models = make([]*pre2Model, len(s.models))
 	modelHeads := make([]pre2Model, len(s.models))
-	i := 0
-	for key, m := range s.models {
+	for i, m := range s.models {
 		modelHeads[i] = *m
-		out.models[key] = &modelHeads[i]
-		i++
+		out.models[i] = &modelHeads[i]
 	}
 	s.emitterIndex.shared = true
 	out.emitters = make([]*pre2Emitter, len(s.emitters))
@@ -321,7 +326,7 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 	if d.plan.nodes[d.plan.groups[ordinal][0]].flags&0x20000 == 0 {
 		parameters.longitude = p2store(p2add(p2f(math.Float32frombits(0x40490fdb)), p2f(math.Float32frombits(0x40490fdb))))
 	}
-	e := &pre2Emitter{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype, flags: source.public.NativeFlags, pre2EmitterState: &pre2EmitterState{random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}}
+	e := &pre2Emitter{pre2EmitterIdentity: &pre2EmitterIdentity{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype}, flags: source.public.NativeFlags, pre2EmitterState: &pre2EmitterState{random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}}
 	// M18每节点cursor冷初始化未闭；显式sentinel保既有冷F1公开兼容边界。
 	e.modelTrackCache[7] = -1
 	s.insertEmitter(e)
@@ -373,7 +378,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 	if !ok {
 		return p2err("原型未实际构造")
 	}
-	if _, ok = s.models[key]; ok {
+	if s.getModel(key) != nil {
 		return p2err("模型身份已存在")
 	}
 	count := uint64(len(p.emitters))
@@ -398,7 +403,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 		e.flags = source.flags & 0x79f
 		m.emitters = append(m.emitters, e.id)
 	}
-	s.models[key] = m
+	s.insertModel(key, m)
 
 	return nil
 }
@@ -433,8 +438,8 @@ func (s *PRE2System) RetireInstance(key PRE2ModelKey) error {
 	if s == nil {
 		return p2err("系统未构造")
 	}
-	m, ok := s.models[key]
-	if !ok {
+	m := s.getModel(key)
+	if m == nil {
 		return p2err("模型不存在")
 	}
 	if m.retired {
@@ -475,7 +480,7 @@ func (s *PRE2System) ModelReferences(key PRE2ModelKey) uint64 {
 	if s == nil {
 		return 0
 	}
-	m := s.models[key]
+	m := s.getModel(key)
 	if m == nil {
 		return 0
 	}
@@ -488,11 +493,13 @@ func (s *PRE2System) ModelReferences(key PRE2ModelKey) uint64 {
 	return count
 }
 func (s *PRE2System) dropReleasedModels() {
-	for key, m := range s.models {
-		if m.retired && s.ModelReferences(key) == 0 {
-
-			delete(s.models, key)
+	for slot := 0; slot < len(s.models); {
+		m := s.models[slot]
+		if m.retired && s.ModelReferences(s.modelIndex.keys[slot]) == 0 {
+			s.removeModel(slot)
+			continue
 		}
+		slot++
 	}
 }
 

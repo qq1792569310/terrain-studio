@@ -228,7 +228,7 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 			t.Fatal("实际GEOS组没有消费", err)
 		}
 		r49Class(t, sample.Groups[0], "NNNNNN001NNN")
-		model := ps.models[PRE2ModelKey{"r16", 1, 1}]
+		model := ps.getModel(PRE2ModelKey{"r16", 1, 1})
 		emitter := ps.getEmitter(model.emitters[0])
 		if emitter.parameters.rate != 8 || state.controller.pre2Delta != .5 {
 			t.Fatal("夹具原发射率或实际delta漂移", emitter.parameters.rate, state.controller.pre2Delta)

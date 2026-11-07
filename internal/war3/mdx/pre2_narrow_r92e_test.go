@@ -47,7 +47,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	before := *candidate
 	draws := tx.Draws()
 	held, active, retired := slices.Clone(candidate.held), slices.Clone(candidate.active), slices.Clone(candidate.retired)
-	model := candidate.models[second]
+	model := candidate.getModel(second)
 	emitter := candidate.getEmitter(model.emitters[0])
 	if len(candidate.held) == 0 || len(candidate.active) == 0 || len(emitter.particles) == 0 || len(emitter.live) == 0 {
 		t.Fatal("夹具未形成可观察的目录和新实例真实粒子池")
@@ -78,7 +78,7 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 		if candidate.options.Budget != budget || candidate.options.Density != before.options.Density || candidate.configuredBudget != before.configuredBudget || candidate.stamp != before.stamp || candidate.nextID != before.nextID || candidate.aux != before.aux || candidate.sums != before.sums || candidate.Cost() != cost || tx.Draws() != draws {
 			t.Fatal("收窄改写了预算以外的候选值或随机事务")
 		}
-		if candidate.models[second] != model || candidate.getEmitter(model.emitters[0]) != emitter || &emitter.particles[0] != pool || &candidate.held[0] != heldRef || &candidate.active[0] != activeRef || !slices.Equal(candidate.held, held) || !slices.Equal(candidate.active, active) || !slices.Equal(candidate.retired, retired) {
+		if candidate.getModel(second) != model || candidate.getEmitter(model.emitters[0]) != emitter || &emitter.particles[0] != pool || &candidate.held[0] != heldRef || &candidate.active[0] != activeRef || !slices.Equal(candidate.held, held) || !slices.Equal(candidate.active, active) || !slices.Equal(candidate.retired, retired) {
 			t.Fatal("收窄复制或改写了目录、模型、发射器或池引用")
 		}
 		for id, value := range emitterValues {
