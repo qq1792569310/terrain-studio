@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十九批：编辑维护WPM整批并行计算、原序提交。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
-| 阶段 | WPM早期批并行已合入c53c0c7，根六CPU父、新并发race与宿主维护父首次全过；综合实图尚待。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式af2fa5d／perf-pathing-parallel-r38，build-r38 ready。 |
+| 阶段 | WPM批并行已通过定向检查和实图正常组；矩形改善但拖动apply反向，待新profile定位，不冒综合成功。 |
 | 基线提交 | 施工b42f650，A源b05c813→主线c53c0c7；上一正式bc8068f（产品28a9b67），profile源6251eef。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品与定向检查已合入；根build-r38/combined-r38与现行文档，正常结果提交后profile-r36。 |
-| 下一步 | 正式build-r38/combined-r38比较编辑服务端、呈现FPS及线程竞争；69个新WT已清，无施工WT。正常结果提交后更新profile-r36，不重跑未变GPU。 |
+| 本批白名单 | 产品与正常验收收口；根profile-r36四窗和现行文档。不额外改产品，不重复GPU。 |
+| 下一步 | 正常结果提交后profile-r36比较WPM关键路径/拖动作者与呈现尾，再决定下一施工；69新WT已清，无施工WT。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 同冻源的WPM六许可与执行键可并行，减少矩形维护关键路径；实际线程竞争/编辑收益待测，不按核数保证加速。不改FPS其它路径。 |
-| 最近验证 | A源b05c813：cliff两父0.353s/editdoc四父0.603s首过；新并发父race包1.904s、宿主维护两子包0.627s首过，exit0且stderr空；实图待。 |
+| 待证假设 | 矩形服务端333→299ms、Undo297→242ms，但拖动196→246ms；需新profile解释计算与等待分布，不先归因线程竞争或波动。 |
+| 最近验证 | 正式af2fa5d实图首过，795Present/39.506FPS；9927点、保存审计/恢复/新PID冷开通过，三图已看。CPU/race来源仍A b05c813。 |
 
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 
@@ -37,6 +37,10 @@ WPM许可/四层/计数与selector反馈需在作者维护提交前由CPU消费�
 集中CPU首次全过：cliff新批原序/晚Native根父与原只读来源父，包0.353s；editdoc新并行父、原四象限/特殊像素复用、低六位/selector、真实高度维护失败原子性共四父，包0.603s。新父实际GOMAXPROCS=2，Native=false/true、多块/裁边、独立六许可/四层计数、执行键、旧页/旧源，以及两个真实未知位的原序首错和PlanMaintenance零发布；不同RGB逐像素复用本轮旧父覆盖，不另复制夹具。只对新editdoc父跑race首过（父0.50s/包1.904s）；宿主TestR21ControllerPathingMaintenanceAndWarmTail的Native两子首过（父0.14s/包0.627s）。全部exit0/stderr空，无整仓/FW全套/GPU重复。原件tmp/perf-20261107/pathing-parallel-{cpu,race,app}-r0.*，均记录原A源/工作区/命令和Go1.26实际遥测off；编译modfile只将固定FW路径改为主仓绝对路径。
 
 根串行合入后按已核绝对目标标准Git移除干净新WT，累计69，分支/证据保持。当前仅定向correctness通过，正式实图编辑/保存冷开/性能仍待build-r38/combined-r38；不把并行线程数或CPU夹具通过当性能结论。
+
+正常实图（2026-11-08）：正式源af2fa5d677d5762903eb7d5f9a11b107e24b508c、产品c53c0c7；build-r38 ready/source preserved。combined-r38首过，795Present/20.1237s=39.5057FPS（前39.2524，约+0.65%），CPU37.6965ms/帧（前37.8728）。矩形apply/Undo/Redo服务端332.90/296.86/297.53→298.89/241.69/283.67ms，呈现尾108.73/117.87/113.33→58.26/58.16/64.80ms；客户端386.29/411.22/386.99→370.09/389.30/348.28ms。但拖动apply服务端195.63→246.46ms，作者99.70→110.66、作者至Apply32.56→56.03、呈现尾63.37→79.77；小笔画三个服务端也反向。只报矩形会掩盖回退，综合结论保持开放，随后profile-r36定位，不重复正常组归为波动。
+
+冷开10.0611s/SaveAs1.7457s；稳态Private1518.695MiB（少19.47），编辑/恢复后1711.12（少83.02），累计峰值1826.03（多31.89、稳态前已达此峰）。实图三类HTTP编辑/Undo/Redo、同版新帧、暖恢复、独立保存审计及新PID冷开全部通过；9927点、仅doo/w3e/wpm变化，3110成员无增删/内部改动、前缀/写集保全和全点冷开一致；返回/冷开各128项Scalar，sample1887/39。根已看默认/广角/返回PNG，未见明显新增失真，限此三机位。全部LastError空；GPU沿未改路径实际16672项，默认/广角/返回19/21/19draw。原件profile/xfsj-combined-r38、build-r38及normal-summary/verification-summary。无并行构建/测试、未清OS缓存/强制GC；单次观察不作统计显著、模块独占因果或全视角结论。
 
 ## 第三十八批GPU统计并行归约合同（2026-11-08）
 
@@ -1505,7 +1509,7 @@ R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-RO
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式af2fa5d／perf-pathing-parallel-r38，build-r38 ready。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
