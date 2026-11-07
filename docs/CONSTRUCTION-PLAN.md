@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十五批：按真实坡道标记省去R/S消费者不需要的非坡道邻域分类。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式5731b63／perf-effect-maintenance-r33。 |
-| 阶段 | 第三十四批已提交；第三十五批合同已审定，待A实施与根集中验证。整体编辑与综合优秀未闭合。 |
-| 基线提交 | 产品ec2696a、正式5731b63；profile源632d401，比较正常246175d/profile源b9c93eb。 |
+| 阶段 | 第三十五批实现与集中正确性已通过，产品18f0c5f；待正常实图与阶段后profile。整体编辑与综合优秀未闭合。 |
+| 基线提交 | 第三十五批产品18f0c5f；对照产品ec2696a、正式5731b63、profile源632d401。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：internal/editdoc/pathing_terrain.go与新pathing_ramp_gate_test.go；根维护计划/接口/D-01/D-02/实图报告及既有临时工具。 |
-| 下一步 | 新A Sol/max在tmp/wt/perf-pathing-ramp-gate实施；根七父CPU、一个宿主组合、build-r34/combined-r34，再提交并更新profile-r32。62WT已清。 |
+| 下一步 | build-r34/combined-r34正常实图；结果提交后profile-r32四窗，不重复已过CPU。63WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r31的rampClass110ms采样全部落在非坡道角的highRampPoint；R/S汇总无需A/B分类。省整段邻域读取的实图收益待测，不能据代码行数判成小热点。 |
-| 最近验证 | 五父七子CPU/两父组合、combined-r33与r31四窗首过。正常31.101 FPS；拖动FX维护CPU0.07→0.01s、分配183.09→30.15MB，Apply127.95→62.67ms；非全部编辑无退化。 |
+| 最近验证 | 根在A源3e081fc七父32子CPU首过0.599s；主线18f0c5f宿主维护/暖尾一父两子首过0.617s，退出0。新实图收益待测。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -38,6 +38,10 @@
 - 根正式build-r34/combined-r34沿既有实图、三类HTTP编辑/历史/恢复/保存冷开与三机位；重点比较作者PlanMaintenance、服务端编辑与正常FPS。正常结果提交后profile-r32复用24阶段/28替换四窗，核非坡道邻域退出CPU栈与下一大头，不先开展下一个微优化。
 
 GPU判断：现调度每块同步消费VisitedCells/Selector1Changed再决定脏位，Stage也逐执行冻结。直接逐块GPU读回会引入宿主同步；本批删除实际无消费者的分类，CPU收益先实测。整体GPU批处理需另立作者反馈/来源与读回合同，当前不据静态推测断言无收益。tmp额度2GiB；Go1.26.0/遥测off及固定FW临时modfile沿用。A只施工/格式化，根测试/合并/清理；config/原图/用户文件/旧拒绝清理目标与正式证据保持，不push/tag。
+
+实施与组合（2026-11-08）：A源3e081fc7304fecc4a2c7c9a08a6d508983bd38ce→主线18f0c5f，仅isRampTile七行差异与115行新父。根核四角原序/完整point投影及原R/S计分；无缓存/类算法/其它入口变更。新夹具用真实Native与冻结Stage、独立r2参考，声明混合S/R/B、单S与最大边界单R；同一未知ramp位分别放在无消费者邻点、真实坡道必要邻点及本格四角，核不读/拒绝和旧Stage保持。根七父32子CPU首次全过0.599s；主线宿主维护/暖尾Native false/true两子首次全过，包0.617s。stderr空、退出0，无race/全套。
+
+原件pathing-ramp-gate-cpu-r0.*、combined35-r0.*含实际source/status/command/go-env。暂存仅两白名单文件，合并后新WT干净标准Git移除，累计63；分支/证据/旧拒绝清理目标保持。正式build-r34/combined-r34及profile-r32尚待，不以源码省工或局部CPU通过代替实图收益。
 
 ## 第三十四批稳定效果维护合同（2026-11-08）
 
