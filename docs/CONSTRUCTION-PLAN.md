@@ -6,12 +6,12 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十九批：依据已更新r15，优先优化大矩形编辑的高度资格区域并集；GPU路线按实际数据依赖评估。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式ff4e4b2／perf-directory-growth-r17，后续仍独立槽。 |
-| 阶段 | 小笔画0.282s、拖动0.854s、矩形1.136s，正常15.525 FPS；冷开10.444s、保存1.923s、稳态Private1463.70MiB，整体优秀目标未完成。 |
-| 基线提交 | 第十八批产品57e93d0、正式ff4e4b2；阶段提交05d4967之后更新profile-r15，产品未变。 |
+| 轮次 | 综合性能第十九批高度资格并集当前范围已验；提交后更新r16，按迁移后的热点决定下一步。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式06df78c／perf-height-union-r18，后续仍独立槽。 |
+| 阶段 | 小笔画0.388s、拖动0.800s、矩形1.003s，正常15.864 FPS；冷开10.129s、保存1.912s、稳态Private1466.17MiB，整体优秀目标未完成。 |
+| 基线提交 | 第十九批产品8d57557、正式06df78c；最近profile-r15仍属上批05d4967，阶段提交后立即更新。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 资格区域并集8d57557已合入；当前剩根正式实图及阶段提交，之后更新profile，不追加其他产品项。 |
+| 本批白名单 | 资格区域并集8d57557已合入并实图验证；当前只更新profile并审定下一步，不追加未核定产品项。 |
 | 下一步 | 正常combined-r18验收并提交后更新稳态/编辑profile-r16；43WT已清，按新数据决定下一大瓶颈，旧基线不重跑。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
@@ -47,6 +47,12 @@ GPU评估的当前证据：固定FW已提供SceneDispatch、CreateComputePipelin
 新A在tmp/wt/perf-height-qualification-union实施，证据height-qualification-cpu-r0.jsonl和go-env-r0.json；沿tmp/perf-20261107/2GiB与固定工具/FW环境。根负责源审、集成、实图与清WT，代理只实施。该路线来自更新后的编辑大头，不把旧冷开/保存热点或内存指标当下一阶段优先项。
 
 实施与CPU：A源b73dd3d→8d57557，只改dependencies.go及独立旧算法参照测试。根已核未掩码第二邻域确为首层半径4的子集、真实wrap仍执行、闭区间裁剪/合并不填洞，初始qual只在收集结束后写入。五父同次首过（8.014s），含六固定新子项与既有远端special别名；原件height-qualification-cpu-r0.jsonl。根8d57557组合使用TestTerrainGlobalControllerOffsetUndo与TestBrushStrokeMatchesSeparateCallsAndRollsBack，命令/源/status/实际环境保combined19原件。本WT/junction已清、累计43WT；根两父首轮通过（包输出1.021s）；尚待正常实图，不把等价CPU当性能收益。
+
+正常实图：06df78c正式perf-height-union-r18，单次combined-r18。矩形apply/Undo/Redo为1.003/0.836/0.933s，较上批少0.133/0.161/0.080s；16点拖动0.800/0.299/0.413s，apply少0.054s但redo多0.069s；小笔画中位0.388/0.358/0.293s，apply多0.106s。319次Present/15.864 FPS、CPU96.05ms/帧，冷开10.129s、保存1.912s、稳态Private1466.165MiB、编辑后累计PeakPrivate1651.77MiB。编辑大项有改善但未覆盖所有场景，FPS高约2.19%；仍单次同图/机位、新PID、热身10秒和两窗10秒，无并行编译/测试、未清OS缓存，不作统计或单模块因果结论。
+
+三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；实际改变9927点，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询通过，sample844/25；默认→广角→返回发射器29→292→29、默认/返回19批、广角23批，完整稳态21349发射器/358332存活/429162槽。根已看三PNG，未见明显新增缺失，仍非全视角或原机像素等价，独立GPU时间未测。原件profile/xfsj-combined-r18/result.json、save-audit.json、build-r18/build-result.json及normal-summary.json。
+
+本阶段验收提交后立即更新profile-r16稳态及编辑窗口，不因预期的并集收益跳过热点迁移分析。43WT已清，正式/证据及新构建槽保留，未重试已拒类型清理；主线仅两用户未跟踪文件，整体目标继续。
 
 ## 综合性能第十八批实施合同（2026-11-07）
 
