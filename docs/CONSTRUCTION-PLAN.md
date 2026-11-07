@@ -11,8 +11,8 @@
 | 阶段 | 继续综合优化；最近正常实图11.383 FPS、冷开11.947s、保存1.833s、稳态Private1518MiB、小笔画0.309s；综合优秀目标未完成。 |
 | 基线提交 | 第七批产品418b2b0，正式构建f387e25；正常测量不随维护HEAD更新而改写来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go，必要私有接线及直接测试；A：mdx/events.go、events_r84_test.go、app/event_runtime.go及原R84直接测试。两路不交叉文件，公开HTTP字段不改。 |
-| 下一步 | 两WT perf-scalar-observe／perf-event-clock实施；根源审／最小组合后正式实图对照f387e25。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
+| 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go及直接测试；A1：mdx/events.go、app/event_runtime.go及R84直接测试；A2：mdx/pre2_sample.go和私有sampleNodes直接消费者测试。公开HTTP字段不改。 |
+| 下一步 | 观测与事件两路已合入、WT已清；追加已有NodePose的PRE2节点只读视图复用，再集中组合／正式实图对照f387e25。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 第六批已去map细分分配，但仍每帧主动填完整ScalarObservation；共享冻结scalar结果并在查询时构造可继续减值复制。EventDefinition.Events的热调用深复制可由所需两个时钟字段的读取替代。收益须组合实测，旧r5数字不冒当前剩余总量。 |
 | 最近验证 | 第七批两调度父首轮通过；正式f387e25实图三类编辑／历史／恢复、三成员审计、新PID全点冷开及广角返回通过。FPS基本持平，稳态内存/保存和小笔画/峰值方向不同；非最终全仓、未测独立GPU时间。 |
@@ -28,6 +28,15 @@
 - eventFrame.visit逐binding调用该接口，保原窗口、source ordinal、global游标COW、Crossed／emit／随机及访问顺序；只删除两份未被热链实际需要的整表复制，不扩事件／脚本能力。接口和唯一app调用点由A同WT实施，C不得改event_runtime.go。
 
 C定向CPU沿TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestStaticOrdinaryFrameReuse、TestR86axStaticNodePublication五父，补同列共享、旧查询头/重送、缺项及错误传播必要断言，机械适配直接私有测试。A沿mdx TestR84EventDefinitionCompilePositionAndRoots与app TestR84EventCrossingSpawnSplatPauseSeekHideReframe两父，前者补固定已知编号/周期并保复制getter隔离，后者保实际全局/普通越键。根合并后最小生命周期组合及同地图正常实图，不跑整包或重复原基线。WT为tmp/wt/perf-scalar-observe／perf-event-clock，证据仍tmp/perf-20261107、2GiB范围。
+
+同批A2追加PRE2节点视图：r5 alloc_space中PRE2Definition.sampleNodes约0.26GiB、alloc_objects约110万次。根核pre2_sample.go:104–178，已给NodePose时仍先根分解／相机上下文，再复制一份plan顺序矩阵；实际PublishParams每个发射器只读其group首节点。
+
+- 私有sampleNodes可返回只读视图：已有合法NodePose时借其冻结stacks，沿既有plan.nodes[planIndex].index映射；无NodePose时仍建立原plan顺序局部矩阵，getter直取局部槽。只改私有数据表达，不增公开接口，不拷贝目录后再借用，也不把逻辑plan下标误当visual节点下标。
+- 保PRE2现有WORLD有限/仿射、序列／帧、相机与validateNodePose完整定义／域／真实Time／World／Camera绑定门。合法NodePose已来自成功根计算且World逐位匹配，因此该分支不再重新分解同一个根或建立无用相机上下文；无NodePose分支按原步骤计算。坏NodePose仍拒绝，不自动回退重采样；不新增验证层或缓存。
+- PublishParams的publicationOrder、参数写、绑定时机、固定轴修正、sort center、delta与随机／出生顺序保持；借用矩阵只读且不写入系统或返回可写旧根。旧private测试改按视图取矩阵，数值expected不变。
+- A2用新WT perf-pre2-node-view，沿用PRE2代理。最小CPU为TestR13PRE2TracksTRSPivotAndCurrentDrawWorld、TestR46NodePoseCommonConsumersAndReframe、TestR49GameNodeLockZAndConsumers、TestR113PRE2WarmCloneFirstWriteIsolation四父；其余直接私有调用仅机械适配以编译。可在R46现公共消费者用例补借用身份及旧矩阵不变断言，不扩大测试矩阵。
+
+前两路检查点：A1 9db34b4→4980e2f，C bac5a63已合入；分别两父／五父首轮通过，原件event-clock-cpu-r0.jsonl、scalar-observe-cpu-r0.jsonl。根源审及两WT清理已完成，本批尚未构建正式产品或实图验收。
 
 ## 综合性能第七批实施合同（2026-11-07）
 

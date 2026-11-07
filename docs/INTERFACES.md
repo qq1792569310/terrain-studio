@@ -22,6 +22,8 @@ PRE2发射器私有身份索引允许在候选间共享，只有真实插入／�
 
 第八批scalar查询头共享已冻结的scalar结果列及身份布局，完整ScalarObservation按实际查询构造，JSON与缺项语义保持，错误由查询传播；prepare仍验证clock／完整源／publication。每次接纳更新公共Frame与逻辑pose，重送只改Frame并共享原结果，不回指运行状态／node结果／hint根。`EventDefinition.EventGlobalClock(ordinal)`只对冷验证的源序号返回全局编号和周期两个值，非全局周期为0；旧复制getter不变，不导出事件Frames的可写别名，不改越键或事件能力。
 
+PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的NodePose时，私有节点采样视图可按plan→visual映射只读借用其冻结矩阵，省重复根分解及整列复制；无NodePose仍原本地求值。WORLD／序列／相机及绑定门保留，坏已给姿态不自动回退。发布源序、固定轴、sort center、delta、随机和旧根隔离保持。
+
 
 
 
