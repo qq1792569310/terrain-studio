@@ -79,7 +79,8 @@ func (p *ModelPublication) clone() *ModelPublication {
 	v.worlds = ribbonCopy(p.worlds)
 	if p.nodePose != nil {
 		n := *p.nodePose
-		n.body = &nodePoseBody{globals: v.globals, stacks: v.stacks, worlds: v.worlds, instanceWorld: p.nodePose.body.instanceWorld, bodyKey: p.nodePose.body.bodyKey}
+		n.body = &nodePoseBody{globals: v.globals, stacks: v.stacks, worlds: v.worlds, instanceWorld: p.nodePose.body.instanceWorld}
+		n.body.bodyKey.Store(p.nodePose.body.bodyKey.Load())
 		v.nodePose = &n
 	}
 	return &v

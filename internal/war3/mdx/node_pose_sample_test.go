@@ -152,7 +152,7 @@ func TestNodePoseSampleInputReuseGlobalsAndAllocations(t *testing.T) {
 	in := r86axNodeInput(100, 2)
 	in.Previous = old
 	next, current := nodeSampleCompareFull(t, d, before, in, true)
-	if current.Info().InstanceWorld != in.InstanceWorld || current.Info().BodyKey != r115NodePoseOldWordKey(current) || old.Info() != oldInfo || old.body.instanceWorld != oldInfo.InstanceWorld || old.body.bodyKey != oldInfo.BodyKey {
+	if current.Info().InstanceWorld != in.InstanceWorld || current.Info().BodyKey != r115NodePoseOldWordKey(current) || old.Info() != oldInfo || old.body.instanceWorld != oldInfo.InstanceWorld || old.Info().BodyKey != oldInfo.BodyKey {
 		t.Fatal("动态复用未保本次World和原摘要或改写旧正文")
 	}
 	if oldFrame, _ := old.GlobalFrame(0); oldFrame != 0 {

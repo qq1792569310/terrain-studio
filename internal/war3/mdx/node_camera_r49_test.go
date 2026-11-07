@@ -282,7 +282,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, key, ring := pub.nodePose.body, pub.nodePose.body.bodyKey, before.rings[0]
+		body, key, ring := pub.nodePose.body, pub.nodePose.Info().BodyKey, before.rings[0]
 		c = r16Candidate(t, before, 2, 1)
 		failure := errors.New("R49后段tick失败")
 		if err = c.Publish(input, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 0, failure }}); !errors.Is(err, failure) {
@@ -295,7 +295,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("失败候选仍可Freeze", err)
 		}
 		c.Abort()
-		if before.rings[0] != ring || before.publication.nodePose.body != body || before.publication.nodePose.body.bodyKey != key || before.WarmClone() != before {
+		if before.rings[0] != ring || before.publication.nodePose.body != body || before.publication.nodePose.Info().BodyKey != key || before.WarmClone() != before {
 			t.Fatal("Abort／暖恢复写了旧正文")
 		}
 		c = r16Candidate(t, before, 3, 0)
@@ -304,7 +304,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("pose=false重封改变真实姿态", err)
 		}
 		clone, err := warm.CloneNative(RibbonModelKey{"r16", 2, 1}, 3300, r16Budget())
-		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.body.bodyKey != key {
+		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.Info().BodyKey != key {
 			t.Fatal("native clone丢正文或混入新状态", err)
 		}
 		c = r16Candidate(t, before, 2, 1)
@@ -341,7 +341,8 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("即时bool不应增加布局或原工作上界", q, oldLayout, err, otherErr)
 		}
 		var bytes uint64
-		if err = VisitNodePoseAllocations([]NodePoseBudgetRoot{{State: state, Result: result}}, func(_ any, n uint64) error { bytes += n; return nil }); err != nil || bytes != q.StateBytes+q.ResultBytes {
+		// 第十六批未请求摘要时，Quote额外预留的32字节尚未实际存在。
+		if err = VisitNodePoseAllocations([]NodePoseBudgetRoot{{State: state, Result: result}}, func(_ any, n uint64) error { bytes += n; return nil }); err != nil || bytes+32 != q.StateBytes+q.ResultBytes {
 			t.Fatal("实际分配与原报价不符", bytes, q, err)
 		}
 		bad := *result

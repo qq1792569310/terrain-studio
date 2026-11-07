@@ -7,6 +7,7 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"unsafe"
 )
@@ -88,14 +89,138 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 				if got := pose.bodyKey(); got != want {
 					t.Fatal("分块写改变World／stacks／worlds字节流", got, want)
 				}
-				pose.body.globals[0]++
-				pose.body.inputKey[0]++
-				pose.body.hasInputKey = true
-				pose.info.PreF = true
-				if got := pose.bodyKey(); got != want {
+				// 第十六批摘要可缓存；元数据排除断言必须另建未缓存正文，不能借旧key掩盖计算。
+				metadata := &NodePoseResult{info: pose.info, body: &nodePoseBody{globals: slices.Clone(pose.body.globals), stacks: pose.body.stacks, worlds: pose.body.worlds, instanceWorld: pose.body.instanceWorld}}
+				metadata.body.globals[0]++
+				metadata.body.inputKey[0]++
+				metadata.body.hasInputKey = true
+				metadata.info.PreF = true
+				if got := metadata.bodyKey(); got != want {
 					t.Fatal("非矩阵元数据进入BodyKey", got, want)
 				}
 			})
+		}
+	})
+
+	t.Run("lazy_key_concurrency_and_shared_roots", func(t *testing.T) {
+		measure := func(roots []NodePoseBudgetRoot) (uint64, uint64) {
+			var exact, upper uint64
+			if err := VisitNodePoseAllocations(roots, func(_ any, bytes uint64) error { exact += bytes; return nil }); err != nil {
+				t.Fatal(err)
+			}
+			if err := VisitNodePoseAllocationsUpper(roots, func(bytes uint64) error { upper += bytes; return nil }); err != nil {
+				t.Fatal(err)
+			}
+			return exact, upper
+		}
+		definitions, _ := r77CompileAttachments(t, []byte(r86axStaticNodeSource), ClassicTextMDL)
+		d := definitions.NodePose
+		cold, err := d.NewState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		state, first := r86axPrepareNode(t, d, cold, r86axNodeInput(0, 1))
+		in := r86axNodeInput(50, 2)
+		static, err := first.ReuseStatic(in.Stamp, in.Time, r49Camera())
+		if err != nil || static.body != first.body || first.body.bodyKey.Load() != nil || first.ClassicInput(73).Time != r86axNodeInput(0, 1).Time {
+			t.Fatal("Prepare、静态重封或轻读面提前计算摘要", err)
+		}
+		roots := []NodePoseBudgetRoot{{State: state, Result: first}}
+		before, upperBefore := measure(roots)
+		quote, err := d.Quote()
+		if err != nil || before != upperBefore || before+32 != quote.StateBytes+quote.ResultBytes || first.body.bodyKey.Load() != nil {
+			t.Fatal("未请求摘要的真实占用或32字节预留错误", before, upperBefore, quote, err)
+		}
+		want := r115NodePoseOldWordKey(first)
+		start, values := make(chan struct{}), make(chan [32]byte, 16)
+		for i := range 16 {
+			go func() {
+				<-start
+				pose := first
+				if i%2 != 0 {
+					pose = static
+				}
+				values <- pose.Info().BodyKey
+			}()
+		}
+		close(start)
+		for range 16 {
+			if got := <-values; got != want {
+				t.Fatal("并发Info未返回原字流摘要", got, want)
+			}
+		}
+		key := first.body.bodyKey.Load()
+		after, upperAfter := measure(roots)
+		if key == nil || *key != want || static.body.bodyKey.Load() != key || after-before != 32 || upperAfter-upperBefore != 32 || after != quote.StateBytes+quote.ResultBytes {
+			t.Fatal("并发缓存、静态共享或实际32字节归账错误", before, after, upperBefore, upperAfter)
+		}
+
+		source := strings.Replace(r86axStaticNodeSource, `Helper "middle" { ObjectId 1, Parent 0, }`, `Helper "middle" { ObjectId 1, Parent 0, Translation 1 { DontInterp, 0:{3,4,5}, } }`, 1)
+		dynamicDefinitions, _ := r77CompileAttachments(t, []byte(source), ClassicTextMDL)
+		dynamic := dynamicDefinitions.NodePose
+		dynamicCold, err := dynamic.NewState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		dynamicState, original := r86axPrepareNode(t, dynamic, dynamicCold, r86axNodeInput(0, 1))
+		in = r86axNodeInput(50, 2)
+		in.Previous = original
+		_, uncached := r86axPrepareNode(t, dynamic, dynamicState, in)
+		if uncached.body == original.body || unsafe.SliceData(uncached.body.stacks) != unsafe.SliceData(original.body.stacks) || unsafe.SliceData(uncached.body.worlds) != unsafe.SliceData(original.body.worlds) || uncached.body.bodyKey.Load() != nil || original.body.bodyKey.Load() != nil {
+			t.Fatal("动态复用没有保独立外壳或提前请求摘要")
+		}
+		originalInfo := original.Info()
+		originalKey := original.body.bodyKey.Load()
+		_, cached := r86axPrepareNode(t, dynamic, dynamicState, in)
+		if cached.body == original.body || cached.body.bodyKey.Load() != originalKey || uncached.body.bodyKey.Load() != nil {
+			t.Fatal("动态复用未分享已有值或旧候选持有回链")
+		}
+		one, _ := measure([]NodePoseBudgetRoot{{Result: original}})
+		two, upperTwo := measure([]NodePoseBudgetRoot{{Result: original}, {Result: cached}})
+		cachedOnly, _ := measure([]NodePoseBudgetRoot{{Result: cached}})
+		if two-one != uint64(unsafe.Sizeof(NodePoseResult{})+unsafe.Sizeof(nodePoseBody{})) || upperTwo != one+cachedOnly {
+			t.Fatal("多根共享矩阵和摘要没有按真实身份去重", one, two, upperTwo, cachedOnly)
+		}
+		in.InstanceWorld[12]++
+		_, changed := r86axPrepareNode(t, dynamic, dynamicState, in)
+		if changed.body.bodyKey.Load() != nil || changed.body.instanceWorld != in.InstanceWorld {
+			t.Fatal("不同World错误继承摘要")
+		}
+		if changed.Info().BodyKey != r115NodePoseOldWordKey(changed) || changed.Info().BodyKey == originalInfo.BodyKey || changed.body.bodyKey.Load() == originalKey || original.Info() != originalInfo {
+			t.Fatal("不同World摘要未独立或覆盖旧正文")
+		}
+		if uncached.Info().BodyKey != originalInfo.BodyKey || uncached.body.bodyKey.Load() == originalKey {
+			t.Fatal("未继承缓存的独立正文没有自行计算同值")
+		}
+
+		ribbonSource := r37Source(r46Translation, 200, true)
+		ribbon := r16New(t, r16Compile(t, ribbonSource))
+		pre2 := r13System(t)
+		pre2Key := PRE2ModelKey{"r16", 1, 1}
+		r13Construct(t, pre2, r16PRE2Definition(t, ribbonSource), pre2Key)
+		pre2 = r16PRE2Candidate(t, pre2, r16Stamp(1))
+		candidate := r16Candidate(t, ribbon, 1, 1)
+		pose := r16Pose(0)
+		pose.NodeDomain = ClassicNodeGameArithmetic
+		if err := candidate.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 1, nil }, PublishPRE2Node: func(node *ModelNodePublication) error { return pre2.PublishModelNode(pre2Key, node) }}); err != nil {
+			t.Fatal(err)
+		}
+		ribbon, publication, err := candidate.Freeze()
+		if err != nil {
+			t.Fatal(err)
+		}
+		unrequestedClone, err := ribbon.CloneNative(RibbonModelKey{"r16", 2, 1}, 100, r16Budget())
+		if err != nil || publication.nodePose.body.bodyKey.Load() != nil || unrequestedClone.publication.nodePose.body.bodyKey.Load() != nil {
+			t.Fatal("显式Clone提前计算未请求摘要", err)
+		}
+		publishedInfo := publication.nodePose.Info()
+		cachedClone, err := ribbon.CloneNative(RibbonModelKey{"r16", 3, 1}, 100, r16Budget())
+		if err != nil {
+			t.Fatal(err)
+		}
+		cloneBody := cachedClone.publication.nodePose.body
+		if cloneBody == publication.nodePose.body || cloneBody.bodyKey.Load() != publication.nodePose.body.bodyKey.Load() || cloneBody.hasInputKey || cloneBody.inputKey != ([32]byte{}) || unsafe.SliceData(cloneBody.stacks) == unsafe.SliceData(publication.nodePose.body.stacks) || unsafe.SliceData(cloneBody.worlds) == unsafe.SliceData(publication.nodePose.body.worlds) || cachedClone.publication.nodePose.Info().BodyKey != publishedInfo.BodyKey || unrequestedClone.publication.nodePose.body.bodyKey.Load() != nil {
+			t.Fatal("显式Clone没有保持深复制正文及仅已有摘要共享")
 		}
 	})
 
@@ -106,6 +231,8 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 		pose := &NodePoseResult{body: body}
 		pose.info.Published = true
 		pose.info.RibbonFrameStamp = RibbonFrameStamp{DocID: "r115", PosePublishSerial: 1, SampleSerial: 1}
+		pose.bodyKey()
+		cachedKey := body.bodyKey.Load()
 		stamp := pose.info.RibbonFrameStamp
 		stamp.SampleSerial++
 		retry, err := pose.Reframe(stamp)
@@ -121,7 +248,7 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 			identity any
 			bytes    uint64
 		}
-		// 字面顺序来自原State→两bank→Result→body→globals→两矩阵访问合同；大小按真实cap。
+		// 字面顺序来自原State→两bank→Result→body→globals→两矩阵访问合同；第十六批已请求摘要追加末尾。
 		want := []allocation{
 			{state, uint64(unsafe.Sizeof(*state))},
 			{unsafe.SliceData(state.type0), 3 * uint64(unsafe.Sizeof(nodeHint{}))},
@@ -131,6 +258,7 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 			{unsafe.SliceData(body.globals), 4 * uint64(unsafe.Sizeof(uint32(0)))},
 			{unsafe.SliceData(body.stacks), 3 * uint64(unsafe.Sizeof(nativeNodeMatrix{}))},
 			{unsafe.SliceData(body.worlds), 2 * uint64(unsafe.Sizeof(nativeNodeMatrix{}))},
+			{cachedKey, 32},
 			{other, uint64(unsafe.Sizeof(*other))},
 			{unsafe.SliceData(other.type3), 2 * uint64(unsafe.Sizeof(nodeHint{}))},
 			{retry, uint64(unsafe.Sizeof(*retry))},
@@ -157,8 +285,8 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 			want  []allocation
 		}{
 			{"单根State", []NodePoseBudgetRoot{{State: state}}, want[:3]},
-			{"单根Result", []NodePoseBudgetRoot{{Result: pose}}, want[3:8]},
-			{"单根八身份", []NodePoseBudgetRoot{{State: state, Result: pose}}, want[:8]},
+			{"单根Result", []NodePoseBudgetRoot{{Result: pose}}, want[3:9]},
+			{"单根九身份", []NodePoseBudgetRoot{{State: state, Result: pose}}, want[:9]},
 			{"单根同型叶别名与零长度", []NodePoseBudgetRoot{{State: aliasState, Result: aliasPose}}, aliasWant},
 			{"多根重复与共享正文", roots, want},
 			{"多根同型叶别名与零长度", []NodePoseBudgetRoot{{State: aliasState, Result: aliasPose}, {State: aliasState, Result: aliasPose}}, aliasWant},
@@ -191,7 +319,7 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 		}
 		oneRoot := []NodePoseBudgetRoot{{State: state, Result: pose}}
 		var total, expected uint64
-		for _, row := range want[:8] {
+		for _, row := range want[:9] {
 			expected += row.bytes
 		}
 		if allocations := testing.AllocsPerRun(10, func() {

@@ -399,9 +399,10 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 			t.Fatal("定义元数据迁移丢失完整来源门", err)
 		}
 	}
-	brokenWorld, body := *result, *result.body
-	brokenWorld.body = &body
-	body.instanceWorld[12]++
+	brokenWorld := *result
+	// 第十六批body含原子缓存，坏World夹具独立构造未请求摘要的正文，不复制atomic。
+	brokenWorld.body = &nodePoseBody{globals: result.body.globals, stacks: result.body.stacks, worlds: result.body.worlds, instanceWorld: result.body.instanceWorld, inputKey: result.body.inputKey, hasInputKey: result.body.hasInputKey}
+	brokenWorld.body.instanceWorld[12]++
 	if err := validateNodePose(&brokenWorld, result.definition, result.info.NodeDomain, result.info.Time, result.body.instanceWorld, result.info.Camera); err == nil || err.Error() != "节点pose不是本次真实输入" || result.Info() != originalInfo {
 		t.Fatal("World迁移丢失真实输入门或污染旧正文", err)
 	}
@@ -425,7 +426,8 @@ func TestR46NodePoseBudgetAndAllocationOwnership(t *testing.T) {
 		return n
 	}
 	one := measure([]NodePoseBudgetRoot{{State: next, Result: result}})
-	if one != q.StateBytes+q.ResultBytes || q.WorkStepsUpper < 128+4*8 || q.StateBytes < uint64(unsafe.Sizeof(NodeHintState{}))+12 || unsafe.Sizeof(NodePoseResult{}) >= unsafe.Sizeof(NodePoseResultInfo{}) {
+	// 第十六批Prepare尚未请求摘要，实际分配严格少于Quote的32字节摘要预留。
+	if one+32 != q.StateBytes+q.ResultBytes || q.WorkStepsUpper < 128+4*8 || q.StateBytes < uint64(unsafe.Sizeof(NodeHintState{}))+12 || unsafe.Sizeof(NodePoseResult{}) >= unsafe.Sizeof(NodePoseResultInfo{}) {
 		t.Fatal("实际布局超报价", one, q)
 	}
 	var upper uint64
@@ -473,14 +475,14 @@ func TestR46NodePoseOutputCacheKeepsDistinctHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.type3[0].left[0] != 0 || b.type3[0].left[0] != 2 || ra.body.bodyKey != rb.body.bodyKey || !ka.Equivalent(kb) {
+	if a.type3[0].left[0] != 0 || b.type3[0].left[0] != 2 || ra.Info().BodyKey != rb.Info().BodyKey || !ka.Equivalent(kb) {
 		t.Fatal("同正文未保独立历史或未命中证明")
 	}
 	_, history := r46Prepare(t, p, b, 50, true, 3)
 	_, fresh := r46Prepare(t, p, cold, 50, false, 3)
 	hw, _ := history.NodeWorld(0)
 	fw, _ := fresh.NodeWorld(0)
-	if hw[9] != 64 || fw[9] != 50 || history.body.bodyKey == fresh.body.bodyKey {
+	if hw[9] != 64 || fw[9] != 50 || history.Info().BodyKey == fresh.Info().BodyKey {
 		t.Fatal("下一历史未分叉", hw, fw)
 	}
 	if ra.info.Time.FrameMS != 64 || rb.info.Time.FrameMS != 150 || a.type3[0].left[0] != 0 {

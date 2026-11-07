@@ -73,7 +73,7 @@ type nodePoseBody struct {
 	globals        []uint32
 	stacks, worlds []nativeNodeMatrix
 	instanceWorld  [16]float32
-	bodyKey        [32]byte
+	bodyKey        atomic.Pointer[[32]byte]
 	inputKey       [32]byte
 	hasInputKey    bool
 }
@@ -370,8 +370,8 @@ func (d *NodePoseDefinition) Quote() (NodePoseQuote, error) {
 		return NodePoseQuote{}, ErrClassicUnsupported
 	}
 	state := uint64(unsafe.Sizeof(NodeHintState{})) + uint64(d.info.Type0Count+d.info.Type3Count)*uint64(unsafe.Sizeof(nodeHint{}))
-	// Doc字符串借现有身份根，本核只分配结果头和矩阵正文，不重复计借用字节。
-	result := uint64(unsafe.Sizeof(NodePoseResult{})) + uint64(unsafe.Sizeof(nodePoseBody{})) + uint64(len(d.nodes))*128 + uint64(len(d.globals))*4
+	// Doc字符串借现有身份根；本核计结果头、矩阵正文及最多32字节按需摘要，不重复计借用字节。
+	result := uint64(unsafe.Sizeof(NodePoseResult{})) + uint64(unsafe.Sizeof(nodePoseBody{})) + uint64(len(d.nodes))*128 + uint64(len(d.globals))*4 + 32
 	work := uint64(128) * (1 + uint64(len(d.order)))
 	for _, i := range d.order {
 		for _, t := range []*classicTrack{d.nodes[i].trs.translation, d.nodes[i].trs.rotation, d.nodes[i].trs.scaling} {
@@ -468,7 +468,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 		if reuse {
 			// GLBS和hint仍属本次；只有真实输入未变的矩阵正文借用上次结果。
 			body.stacks, body.worlds = previous.body.stacks, previous.body.worlds
-			body.bodyKey = previous.body.bodyKey
+			body.bodyKey.Store(previous.body.bodyKey.Load())
 		}
 	}
 	if reuse {
@@ -532,9 +532,6 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 		}
 	}
 	result := &NodePoseResult{definition: d, body: body, info: nodePoseResultHeader{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, Camera: input.Camera, PreF: input.PreF, Published: true}}
-	if !reuse {
-		body.bodyKey = result.bodyKey()
-	}
 	return hints.next, result, nil
 }
 
@@ -547,7 +544,7 @@ func (r *NodePoseResult) Info() NodePoseResultInfo {
 		info.DefinitionKey, info.SourceSHA, info.Format, info.Target = d.info.Key, d.info.SourceSHA, d.info.Format, d.info.Target
 	}
 	if body := r.body; body != nil {
-		info.InstanceWorld, info.BodyKey = body.instanceWorld, body.bodyKey
+		info.InstanceWorld, info.BodyKey = body.instanceWorld, r.bodyKey()
 	}
 	return info
 }
@@ -624,6 +621,9 @@ func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error
 	return &v, nil
 }
 func (r *NodePoseResult) bodyKey() [32]byte {
+	if key := r.body.bodyKey.Load(); key != nil {
+		return *key
+	}
 	h := sha256.New()
 	var b [512]byte
 	for i, v := range r.body.instanceWorld {
@@ -647,7 +647,11 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 	}
 	var key [32]byte
 	h.Sum(key[:0])
-	return key
+	// 矩阵正文不变；只发布完整的不可变摘要，并发计算失败者使用同一获胜值。
+	if r.body.bodyKey.CompareAndSwap(nil, &key) {
+		return key
+	}
+	return *r.body.bodyKey.Load()
 }
 
 // VisitNodePoseAllocationsUpper 按VisitNodePoseAllocations的同一遍历把每个身份都当首见交给visit（不去重），
@@ -688,6 +692,11 @@ func VisitNodePoseAllocationsUpper(roots []NodePoseBudgetRoot, visit func(bytes 
 					}
 				}
 			}
+			if key := r.body.bodyKey.Load(); key != nil {
+				if err := visit(uint64(unsafe.Sizeof(*key))); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil
@@ -697,11 +706,11 @@ var nodeIdentitySlot atomic.Pointer[map[unsafe.Pointer]uint8]
 
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
 func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
-	// 单根最多八个强类型身份；局部槽只在本次访问内保活，不改变多根原预留。
+	// 单根最多九个强类型身份；局部槽只在本次访问内保活。
 	single := len(roots) <= 1
-	var identities [8]any
+	var identities [9]any
 	used := 0
-	// 多根去重键为（地址, 动态类型）：六种身份各占一位，同址异类型仍是不同身份，与按any比较等价；
+	// 多根去重键为（地址, 动态类型）：七种身份各占一位，同址异类型仍是不同身份，与按any比较等价；
 	// 指针键避开接口哈希，键宽减半。
 	var seen map[unsafe.Pointer]uint8
 	if !single {
@@ -709,7 +718,7 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 		// 返回前清空再放回，不跨次保留身份；并发调用者取到空槽时自建。
 		slot := nodeIdentitySlot.Swap(nil)
 		if slot == nil {
-			m := make(map[unsafe.Pointer]uint8, len(roots)*8)
+			m := make(map[unsafe.Pointer]uint8, len(roots)*9)
 			slot = &m
 		}
 		seen = *slot
@@ -740,6 +749,7 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 		bodyKind
 		globalKind
 		matrixKind
+		keyKind
 	)
 	for _, root := range roots {
 		if s := root.State; s != nil {
@@ -782,6 +792,11 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 					if _, err := add(unsafe.SliceData(matrices), unsafe.Pointer(unsafe.SliceData(matrices)), matrixKind, uint64(cap(matrices))*64); err != nil {
 						return err
 					}
+				}
+			}
+			if key := r.body.bodyKey.Load(); key != nil {
+				if _, err := add(key, unsafe.Pointer(key), keyKind, uint64(unsafe.Sizeof(*key))); err != nil {
+					return err
 				}
 			}
 		}
