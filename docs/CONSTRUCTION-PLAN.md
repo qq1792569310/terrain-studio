@@ -23,12 +23,16 @@
 
 根核固定FW：独立SceneResourceOwner可共用同设备目录，缓冲可PerFlight=false，compute/graphics可引用另一个owner的非退休资源；真实packet引用与完成序列负责释放。Controller.install在新renderer完整安装后才Close旧renderer，同Doc恢复使用同一GPUDevice，因此本批用单独owner持模拟状态，新renderer在安装候选中借同设备状态，失败释放候选引用、成功后旧renderer释放引用；不需要逐帧CPU备份或完整粒子读回。CPU ModelRecoveryState继续原职责，不把活GPU句柄塞进其纯值校验。实际DeviceEpoch不同须明确失败，不默默清空粒子或冒暖恢复。
 
+提交顺序源码范围：nativehost/host_windows.go显式RenderThread=false且延后窗口回调；固定FW engine/host.go的Host.Render同步captureSceneFrame→renderCapturedFrame，再经render_frame.go顺序录制/Finish/Swap；scene_submission.vk.go只在真实QueueSubmit成功后登记RecordSubmission。当前产品路径不会把旧Capture首次提交到新Capture之后，GPU迁移/重排可依此安排；这不是对任意外部手动乱序调用API的保证，不额外建立旧布局版本路由。
+
 ### 共用接口与帧语义
 
 - A新增`PRE2Definition.ResidentSupported() bool`与`PRE2System.EnableResidentInstance(key) error`。资格按真实定义决定，不按地图/测试名；只接受未发布、未退休、无CPU池的实例。普通合法正寿命/有效阶段、可支持的全部头尾/材质/发射形态走驻留；冷停用或退化数值定义留CPU。不删除冷错误，不把坏读当不支持。构造ID、完整来源、代次及原构造随机消费不变，GPU出生随机另用每发射器确定seed的独立流，允许形态相位近似。
 - A新增冻结的`PRE2ResidentFrame`：`Info() PRE2SnapshotInfo`、`EmitterCount() int`、`BorrowEmitter(i) (PRE2ResidentEmitter,error)`、`UpdateCount() int`、`BorrowUpdate(i) (PRE2ResidentUpdate,error)`及`Reframe(stamp) (*PRE2ResidentFrame,error)`；系统入口`SnapshotResident(input PRE2SnapshotInput)`。无驻留实例可返回nil。目录仅包含该Doc尚存驻留发射器，冷身份目录按真实成员变化冻结复用，不逐帧重抄/重算全目录摘要。
+- 共享接口补充：`Frame.Catalog() *PRE2ResidentCatalog`提供冻结目录身份及只读访问，B可按指针身份复用布局；不暴露可写切片。`PRE2Cost.ResidentEmitters/ResidentCapacity`与原CPU物理粒子数量分开，不能把请求容量写成GPU已存活数量。
 - `PRE2ResidentEmitter`至少给DefinitionKey、ModelInstanceID、EmitterInstanceID、Generation、SourceOrdinal、InitialSeed。`PRE2ResidentUpdate`给EmitterInstanceID、Serial、NodeWorld、SortCenter、RuntimeFlags、Seconds、Capacity，以及Speed/Variation/Latitude/Longitude/Gravity/Rate/Life/Width/Length/Density数值。Serial为实际参数发布PosePublishSerial，Reframe保持原更新Serial与正文；帧Info仍用本次完整stamp。CPU只对真实到期/可见更新产生命令，250ms/16相位与入镜先补算保持。
-- `PRE2EmitterSnapshot`加Resident标记；可见驻留实例仍给原身份/世界/排序/材质资格，Live为空，不伪造CPU粒子。CPU快照原域对未驻留输入保持；有驻留数据采用显式新域纳入标记与参数帧摘要，不能把逻辑命令摘要说成GPU粒子正文摘要。B的ModelFrameInput增加`PRE2Resident *mdx.PRE2ResidentFrame`。
+- `PRE2EmitterSnapshot`加Resident标记；可见驻留实例仍给原身份/世界/排序/材质资格，Live为空，不伪造CPU粒子。CPU快照原域对未驻留输入保持，有驻留数据采用显式新域纳入标记及原冻结metadata；B的完整PRE2帧hash再组合ResidentFrame.Info().Digest并核两输入同完整stamp，不扩PRE2SnapshotInput反向依赖。不能把逻辑命令摘要说成GPU粒子正文摘要。B的ModelFrameInput增加`PRE2Resident *mdx.PRE2ResidentFrame`。
+- 每次真实参数发布包括首次/暂停的微小delta都会产生命令；0x80只更新参数/矩阵，不出生/积分或消费0x20。正常更新从本次delta生成控制位，不能继承held状态里旧0x80而永远禁止出生；Seconds钳[0,.5]、Capacity增长沿原ensurePool门。参数-only保留尚未执行的squirt请求，CPU父覆盖首次→正常和暂停→继续。
 - 驻留实例不运行CPU Step/spawn/粒子池COW，不因其它实例全局步推进自己；参数与track cache、不可变旧根和兄弟候选继续原隔离。所需Capacity按原rate×1.15×life公式并保当前最大值；不为CPU创建物理池，不随机释放GPU空池，真实实例退休后释放。原条数/溢出策略计入实际请求的驻留容量，不增加额度。Cost分别明确CPU已拥有粒子与驻留请求容量，GPU实存/存活由完成回执报告。
 - B保一个随同Doc/设备续态的待提交命令目录。Prepare成功只登记尚未提交的真实更新，不能以Capture或CPU准备视作执行。取消/录制未提交保留命令，真实RecordSubmission后解除CPU重放持有；GPU每发射器保存最后执行Serial，重复包不重复出生/推进。不同更新按原每发射器时间顺序执行，不能用新参数覆盖尚未提交的旧增量。旧帧CPU输入冻结，GPU持续状态通过同队列屏障排定读写。
 
