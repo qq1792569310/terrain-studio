@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十五批：PRE2每池两列改为同一底层分配；第十四批已验。 |
+| 轮次 | 综合性能第十五批已合入，checkptr定向及app组合CPU通过，待正常实图；第十四批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65e0192／perf-node-head-r13。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.726 FPS、冷开10.139s、保存1.720s、稳态Private1506.27MiB、小笔画0.357s；综合优秀目标未完成。 |
-| 基线提交 | 第十四批产品5718324（含06c4869），正式65e0192；最近诊断r12仍为13259f3，不能冒本批分配指标。 |
+| 基线提交 | 本批产品e101443；最近正式65e0192、诊断r12仍13259f3，保各原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/pre2_runtime.go、必要私有池分配文件及直接测试；不改公开粒子/快照类型、app、HTTP、shader、保存或求值。 |
-| 下一步 | 独立WT按下列合同实施；根源审、混合消费与一次正常实图，合入即清WT。此前33WT已清，既有被拒临时目录保持，不重试清理。 |
+| 下一步 | 源审/合入/WT清理已完，累计34WT已清；正式独立槽构建并跑combined-r14正常同图。既有被拒临时目录保持，不重试清理。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r12的detachPool约6690MiB/340万分配，当前该路径未变；每池合为一次分配可减小对象数，不改复制量或随机。实际FPS/常驻内存仍须组合实测，不能直接由分配次数推收益。 |
-| 最近验证 | A七父、C六父、根事件/PREM/附件三父首轮通过；65e0192正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时，本批未重采profile。 |
+| 最近验证 | A六父六子以本包checkptr=2首轮通过0.255s，旧expected未改；根e101443的R13时钟/暂停与R16混合两父首轮通过0.470s。本批HTTP实图/性能待测，未跑整包/race。 |
 
 ## 综合性能第十五批实施合同（2026-11-07）
 
@@ -29,6 +29,10 @@
 - 精简CPU六父一次，目标包启用checkptr=2验证本次新增指针视图：TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL、TestPRE2SlotDirectoryLegacySequence、TestR86anPRE2WarmCloneImmutableDirectories、新TestPRE2PoolSharedBacking。新父覆盖固定布局/长度容量、两列不重叠、整capacity边界及实际一次分配；旧父保原随机/容量/摘要/失败/退休/兄弟root expected，不镜像helper回填数值。其他直接测试仅编译适配，无整包/race/产品。
 
 复用A在tmp/wt/perf-pre2-pool-backing实施，证据pool-backing-cpu-r0.jsonl、pool-backing-go-env-r0.json；实际命令为`go test -json -count=1 -gcflags=terrainstudiokaijuv3/internal/war3/mdx=-d=checkptr=2 ./internal/war3/mdx -run '<上述六父锚定表达式>'`。继续tmp/perf-20261107/2GiB。根组合用app的R13整数时钟/暂停与R16混合发布两父，再一次正常同图；不重复旧基线或r12剖析。
+
+实施与CPU：A源d438a1d→e101443，只改pre2_runtime.go两处分配及pre2_pool_backing.go/test.go。根核32字节/4对齐无指针布局、两段完整cap隔离和原两列等长等cap的构造/释放不变式；六父checkptr首轮通过，未再跑普通同组。根以`go test -json -count=1 ./internal/app -run '^(TestR13EffectsIntegerClockPauseWarmAndFrozenInput|TestR16ControllerRibbonPostorderTickAndMixedPublication)$'`在e101443组合通过，原件combined15-r0.jsonl及同名source/status。实际Go1.26.0、遥测off和既定项目目录记入各go-env-r0.json；主线产品干净，只保用户两个未跟踪文件。WT/junction已清、分支保留，累计34WT；尚待正式实图。
+
+参考资料复核记录：本轮读取work68_render_resource_execution/docs/war3现代化优化.md中资源共享、屏外休眠/一次dt快进及预期性能条目。共享定义/实例状态与V3现行实现方向一致，已经按实测热点推进；其54.89MiB、200FPS预算和300+FPS推演不是本图V3实测，不用作本项目收益或完成证据。屏外暂停/大dt一次快进暂不采纳：当前stepEmitter将dt限制到0.5，globalStep与pose还由0x40协调，直接接线会丢时段或重复推进。后续若改更新频率，须先建立持续屏外更新与进入视口追赶合同，不重复验证同一资料口号，也不直接停止模拟。
 
 ## 综合性能第十四批实施合同（2026-11-07）
 
