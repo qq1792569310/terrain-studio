@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
+	"maps"
 	"math"
 	"reflect"
 	"strings"
@@ -118,6 +119,11 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 		t.Fatal("同Process另建aux owner", e)
 	}
 	first := r13EffectPrepared(t, "first", false, false)
+	// 第十三批沿effect_objects.go的冻结实例集；额外冷来源只供随后真实作者换源。
+	replacementAsset := first.Scene.Models[0]
+	replacementAsset.Key[0] ^= 3
+	replacementAsset.SourceKey[0] ^= 4
+	first.Scene.Models = append(first.Scene.Models, replacementAsset)
 	before := r8AppPeek(t, process)
 	stop := errors.New("拒绝私有候选")
 	if _, err = owner.installEffects(ctx, first, nil, func(*effectDocument, func()) error { return stop }); !errors.Is(err, stop) || r8AppPeek(t, process) != before || len(owner.prototypes) != 0 || owner.system.Cost().EmitterCount != 0 {
@@ -155,6 +161,29 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 	word := r8AppPeek(t, process)
 	if _, e = owner.installEffects(ctx, bad, nil, nil); e == nil || r8AppPeek(t, process) != word || owner.system.Cost().ModelCount != 2 {
 		t.Fatal("同RuntimeSource不同定义未拒绝/改CRT", e)
+	}
+	beforeSource := doc1.objects
+	beforeModels := maps.Clone(beforeSource.index.models)
+	original := first.Scene.Objects[0]
+	originalKey := beforeSource.get(original.ID).key
+	if !beforeSource.hasModel(originalKey.ModelInstanceID) || (effectObjectTable{}).hasModel(originalKey.ModelInstanceID) || doc2.objects.hasModel(originalKey.ModelInstanceID) {
+		t.Fatal("冻结实例集缺普通实例、零表非空或跨Doc混入成员")
+	}
+	replaced := original
+	replaced.Asset, replaced.ModelSourceKey = replacementAsset.Key, replacementAsset.SourceKey
+	change := render.ChangeSet{DocID: doc1.docID, BaseRevision: doc1.revision, Revision: doc1.revision + 1, Updated: []render.ObjectUpdate{{Before: original, After: replaced, ChangeMask: render.ObjectChangeDefinition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: original.ID}}}
+	if err = owner.maintainEffects(ctx, doc1, change); err != nil {
+		t.Fatal(err)
+	}
+	afterSource := doc1.objects
+	replacementKey := afterSource.get(original.ID).key
+	if afterSource.index == beforeSource.index || replacementKey.ModelInstanceID == 0 || replacementKey == originalKey || len(afterSource.index.models) != 1 || !afterSource.hasModel(replacementKey.ModelInstanceID) || afterSource.hasModel(originalKey.ModelInstanceID) || beforeSource.hasModel(replacementKey.ModelInstanceID) || !maps.Equal(beforeSource.index.models, beforeModels) {
+		t.Fatal("真实换源未重建实例集或改写旧集合")
+	}
+	first.Scene.Objects[0], first.Scene.Revision = replaced, change.Revision
+	frame, _, err := owner.publishEffects(ctx, doc1, r13EffectClock(t, first), r13EffectView(t), time.Unix(100, 0))
+	if err != nil || doc1.objects.index != afterSource.index || !doc1.objects.hasModel(replacementKey.ModelInstanceID) || frame.PRE2ObjectInstances[original.ID] != replacementKey.ModelInstanceID || !maps.Equal(beforeSource.index.models, beforeModels) {
+		t.Fatal("热帧未共享冻结实例集或破坏换源身份", err)
 	}
 	if err = owner.retireEffects(ctx, doc1); err != nil || owner.system.Cost().PrototypeCount != 1 {
 		t.Fatal("仍有Doc资源owner时释放原型", err)

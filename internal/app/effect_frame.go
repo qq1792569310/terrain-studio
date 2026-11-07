@@ -354,9 +354,6 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		bindings := make(frozenEffectBindings, len(d.bindings))
 		currentModels := map[uint64]bool{}
-		for _, model := range objects.values {
-			currentModels[model.key.ModelInstanceID] = true
-		}
 		for _, models := range chunks {
 			for _, model := range models {
 				currentModels[model.key.ModelInstanceID] = true
@@ -372,7 +369,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		for id, binding := range d.bindings {
 			key := mdx.PRE2ModelKey{DocID: d.docID, ModelInstanceID: id, Generation: binding.generation}
-			if currentModels[id] || candidate.ModelReferences(key) > 0 {
+			if objects.hasModel(id) || currentModels[id] || candidate.ModelReferences(key) > 0 {
 				bindings[id] = binding
 			}
 		}

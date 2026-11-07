@@ -10,6 +10,7 @@ import (
 type effectObjectIndex struct {
 	objects map[render.ObjectID]int
 	ids     []render.ObjectID
+	models  map[uint64]struct{}
 }
 
 // 每次候选独占值列，冻结索引可与旧候选共享；旧值列不回收复写。
@@ -20,9 +21,10 @@ type effectObjectTable struct {
 
 func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectObjectIndex) effectObjectTable {
 	if index == nil {
-		index = &effectObjectIndex{objects: make(map[render.ObjectID]int, len(values)), ids: make([]render.ObjectID, 0, len(values))}
-		for id := range values {
+		index = &effectObjectIndex{objects: make(map[render.ObjectID]int, len(values)), ids: make([]render.ObjectID, 0, len(values)), models: make(map[uint64]struct{}, len(values))}
+		for id, model := range values {
 			index.ids = append(index.ids, id)
+			index.models[model.key.ModelInstanceID] = struct{}{}
 		}
 		sort.Slice(index.ids, func(i, j int) bool {
 			if index.ids[i].Slot != index.ids[j].Slot {
@@ -66,4 +68,13 @@ func (t effectObjectTable) lookup(id render.ObjectID) (effectModel, bool) {
 func (t effectObjectTable) get(id render.ObjectID) effectModel {
 	value, _ := t.lookup(id)
 	return value
+}
+
+// 普通实例随身份布局冻结；绑定退休只查询成员，不借用模型状态或绘制集合。
+func (t effectObjectTable) hasModel(id uint64) bool {
+	if t.index == nil {
+		return false
+	}
+	_, ok := t.index.models[id]
+	return ok
 }

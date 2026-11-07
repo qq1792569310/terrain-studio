@@ -96,7 +96,13 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 		}
 	})
 	clock := r13EffectClock(t, p)
+	// 第十三批effect_objects.go的实例集随冻结索引共享，热帧不重建普通成员。
+	coldObjects := fx.objects
+	coldModels := maps.Clone(coldObjects.index.models)
 	r16AppFrame(t, owner, fx, clock, time.Unix(100, 0))
+	if fx.objects.index != coldObjects.index || !maps.Equal(fx.objects.index.models, coldModels) {
+		t.Fatal("首帧重建或改写普通实例集")
+	}
 	apply := func(change editdoc.ChangeSet) {
 		t.Helper()
 		delta, e := bridgeDelta(change, p, p.Scene.Revision)
@@ -125,6 +131,7 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	// 第十一批按effect_objects.go观察作者目录；保存旧表以核增删与值更新的冻结所有权。
 	originalObjects := fx.objects
 	originalValues := append([]effectModel(nil), originalObjects.values...)
+	originalModels := maps.Clone(originalObjects.index.models)
 	apply(change)
 	if fx.objects.index == originalObjects.index || !reflect.DeepEqual(originalObjects.values, originalValues) {
 		t.Fatal("Add未重建身份索引或覆盖旧表")
@@ -150,6 +157,10 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	addedObjects := fx.objects
 	addedModel := addedObjects.get(id)
 	old := addedModel.key
+	addedModels := maps.Clone(addedObjects.index.models)
+	if len(addedModels) != 2 || !addedObjects.hasModel(old.ModelInstanceID) || originalObjects.hasModel(old.ModelInstanceID) || !maps.Equal(originalObjects.index.models, originalModels) {
+		t.Fatal("Add未增加冻结实例成员或改写旧集合")
+	}
 	transform := editdoc.PlacementTransform{Handle: added.Handle, Position: [3]float32{256, 128, 16}, Angle: 0.75, Scale: [3]float32{1.5, 0.75, 2}, SetAngle: true}
 	change, e = doc.Apply(editdoc.Meta{CommandID: "move", ExpectedRevision: doc.State().Revision}, editdoc.Edit{Update: []editdoc.PlacementTransform{transform}})
 	if e != nil {
@@ -158,6 +169,9 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	apply(change)
 	if fx.objects.index != addedObjects.index || &fx.objects.values[0] == &addedObjects.values[0] || !reflect.DeepEqual(addedObjects.get(id), addedModel) || fx.objects.get(id).world == addedModel.world {
 		t.Fatal("Transform未复用索引、隔离值列或改写旧变换")
+	}
+	if !fx.objects.hasModel(old.ModelInstanceID) || !maps.Equal(fx.objects.index.models, addedModels) {
+		t.Fatal("纯Transform改变了冻结实例集")
 	}
 	if fx.objects.get(id).key != old {
 		t.Fatal("Transform错误销毁同代环")
@@ -172,12 +186,16 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	if _, ok := fx.objects.lookup(id); ok || fx.objects.index == movedObjects.index || !reflect.DeepEqual(movedObjects.get(id), movedModel) {
 		t.Fatal("Remove未更新身份索引或覆盖旧表")
 	}
+	if fx.objects.hasModel(old.ModelInstanceID) || !movedObjects.hasModel(old.ModelInstanceID) || !maps.Equal(movedObjects.index.models, addedModels) {
+		t.Fatal("Remove未移除实例成员或改写旧集合")
+	}
 	if len(fx.objects.values) != 1 {
 		t.Fatal("Remove保留可写Ribbon")
 	}
 	removedObjects := fx.objects
 	removedIDs := append([]render.ObjectID(nil), removedObjects.index.ids...)
 	removedSlots := maps.Clone(removedObjects.index.objects)
+	removedModels := maps.Clone(removedObjects.index.models)
 	removedValues := append([]effectModel(nil), removedObjects.values...)
 	change, e = doc.Undo(editdoc.Meta{CommandID: "undo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {
@@ -201,11 +219,18 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	if fx.objects.index == removedObjects.index || !reflect.DeepEqual(removedObjects.index.ids, removedIDs) || !reflect.DeepEqual(removedObjects.index.objects, removedSlots) || !reflect.DeepEqual(removedObjects.values, removedValues) {
 		t.Fatal("Undo未重建索引或改写删除后旧表")
 	}
+	if !fx.objects.hasModel(restored.key.ModelInstanceID) || fx.objects.hasModel(old.ModelInstanceID) || removedObjects.hasModel(restored.key.ModelInstanceID) || !maps.Equal(removedObjects.index.models, removedModels) {
+		t.Fatal("Undo未登记真实新实例、保留旧实例或覆盖旧集合")
+	}
+	undoObjects := fx.objects
 	change, e = doc.Redo(editdoc.Meta{CommandID: "redo-remove", ExpectedRevision: doc.State().Revision})
 	if e != nil {
 		t.Fatal(e)
 	}
 	apply(change)
+	if fx.objects.index == undoObjects.index || fx.objects.hasModel(restored.key.ModelInstanceID) || !undoObjects.hasModel(restored.key.ModelInstanceID) {
+		t.Fatal("Redo未移除恢复实例或改写Undo旧集合")
+	}
 	// 持久作者只剩原记录；Save既不重置运行root，也不把ring/control写进DOO。
 	input, _ := r16AppFrame(t, owner, fx, clock, time.Unix(101, 0))
 	digest := input.Ribbon.Info().Digest
