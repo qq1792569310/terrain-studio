@@ -6,16 +6,29 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十四批两路已合入，定向/混合CPU及正常实图通过；继续整体优化。 |
+| 轮次 | 综合性能第十五批：PRE2每池两列改为同一底层分配；第十四批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65e0192／perf-node-head-r13。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图15.726 FPS、冷开10.139s、保存1.720s、稳态Private1506.27MiB、小笔画0.357s；综合优秀目标未完成。 |
 | 基线提交 | 第十四批产品5718324（含06c4869），正式65e0192；最近诊断r12仍为13259f3，不能冒本批分配指标。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/node_pose.go及attachment.go、events.go、prem.go、model_publication.go的直接字段读取适配、直接私有测试；C：app/node_runtime.go、scalar_runtime.go及直接测试。公开Info/HTTP/shader/保存/数值不改。 |
-| 下一步 | 累计33WT已清。沿未改的粒子池热点，核单模型批量分离及空池/退休尾保活影响后再授权；不重复当前剖析或旧基线。既有被拒临时目录保持，不重试清理。 |
+| 本批白名单 | A：mdx/pre2_runtime.go、必要私有池分配文件及直接测试；不改公开粒子/快照类型、app、HTTP、shader、保存或求值。 |
+| 下一步 | 独立WT按下列合同实施；根源审、混合消费与一次正常实图，合入即清WT。此前33WT已清，既有被拒临时目录保持，不重试清理。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 本批FPS约+4.9%、冷开/保存较快、峰值较低，但稳态Private/小笔画较高；不作单模块归因。粒子池仍逐发射器两次分配，可研究同模型批量分离，必须同时关注大backing被少量旧空池延长保活的影响。 |
+| 待证假设 | r12的detachPool约6690MiB/340万分配，当前该路径未变；每池合为一次分配可减小对象数，不改复制量或随机。实际FPS/常驻内存仍须组合实测，不能直接由分配次数推收益。 |
 | 最近验证 | A七父、C六父、根事件/PREM/附件三父首轮通过；65e0192正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时，本批未重采profile。 |
+
+## 综合性能第十五批实施合同（2026-11-07）
+
+根核PRE2Particle仅Position[3]float32、Stage uint32、Velocity[3]float32、Age float32，共32字节、4字节对齐且无Go指针。particles与slots只在ensurePool增长和detachPool首写时各make一次，并在同一状态头一起接纳/释放；公开快照只复制live粒子，不外借两列。旧完整摘要仍读取全部len(particles)、len/cap及free LIFO，不能只复制live。根还确认globalStep有0x40跳过规则、空池按原aux随机释放、退休尾逐实际引用回收。
+
+本批采用每发射器一块uint32数组，前8×capacity个字为粒子列，后capacity个字为槽列；同模型成组分离暂缓，不把少量空池/退休尾变成跨发射器大块保活。该选择针对实际两次分配，不否定未来与其它优化组合。
+
+- A新增最小私有分配helper，返回原类型[]PRE2Particle及[]uint32，长度均为请求length、容量严格为原capacity。底层make([]uint32, capacity×9)，以前段指针经unsafe.Slice建立粒子视图、后三索引切片建立slots视图；两列完整容量互不重叠，GC只持无指针数值块。禁止uintptr保存地址、跨调用原始指针缓存或复写旧块。中文注释说明经典32字节/无指针布局来源；不改变公开PRE2Particle字段。
+- ensurePool与detachPool仅替换成该分配helper，完整copy/槽生成/顺序、live前缀、poolShared和stateShared、sums及原增长条数/容量策略保持。保持先detachEmitterState的候选独占边界、空闲非写路径不分离、旧根/兄弟/旧快照冻结；不合并多个发射器、不改实际释放时机、不加字节准入或额外运行时完整性门。
+- 原ensurePool的capacity≤MaxInt/40门已经覆盖本次36×capacity字节，已有池来自该边界，detach沿受信容量使用；不另加重复溢出/格式校验。新helper也保零长/零容量切片可用语义，不用全池扫描或新目录。
+- 精简CPU六父一次，目标包启用checkptr=2验证本次新增指针视图：TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL、TestPRE2SlotDirectoryLegacySequence、TestR86anPRE2WarmCloneImmutableDirectories、新TestPRE2PoolSharedBacking。新父覆盖固定布局/长度容量、两列不重叠、整capacity边界及实际一次分配；旧父保原随机/容量/摘要/失败/退休/兄弟root expected，不镜像helper回填数值。其他直接测试仅编译适配，无整包/race/产品。
+
+复用A在tmp/wt/perf-pre2-pool-backing实施，证据pool-backing-cpu-r0.jsonl、pool-backing-go-env-r0.json；实际命令为`go test -json -count=1 -gcflags=terrainstudiokaijuv3/internal/war3/mdx=-d=checkptr=2 ./internal/war3/mdx -run '<上述六父锚定表达式>'`。继续tmp/perf-20261107/2GiB。根组合用app的R13整数时钟/暂停与R16混合发布两父，再一次正常同图；不重复旧基线或r12剖析。
 
 ## 综合性能第十四批实施合同（2026-11-07）
 

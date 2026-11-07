@@ -40,6 +40,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十四批NodePoseResult公开Info保持完整原字段，私有头可从已有冻结definition读取定义元数据、从矩阵body读取InstanceWorld与BodyKey，避免逐帧重复保存。实例/域与帧状态仍独占，旧头/旧正文不写，摘要字流和来源验证保持。普通非Ribbon节点成功准备后，同一帧标量阶段可复用已核clock来源、锚变化结果和新节点Time；无节点/Ribbon仍走原完整路径，不增时间缓存或放宽外部身份门。
 
+第十五批PRE2每个粒子池的particles和slots可为同一无指针uint32底层块中的两段不重叠视图；经典粒子仍32字节、各逻辑len/cap及PoolSlot不变。原增长/首写候选独占、live/free顺序、完整摘要与真实释放时机保持；不同发射器不共用底层块，公开快照不外借可写池。
+
 
 
 
