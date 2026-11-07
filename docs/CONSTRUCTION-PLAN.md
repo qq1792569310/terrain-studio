@@ -9,12 +9,12 @@
 | 轮次 | 第二十六批：整笔brush.stroke作者段一次进入进程FIFO，保逐点取消及原渲染尾交付。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d1212f7／perf-brush-runtime-batch-r25，后续仍独立槽。 |
 | 阶段 | 本批正常实图通过，22.639 FPS；小笔画0.168s、拖动0.514s、矩形0.657s；拖动作者/服务端时间下降，峰值多111MiB待新profile对照，整体优秀目标未完成。 |
-| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87）、正式d1212f7，combined-r25首轮通过；结果提交后profile-r23。 |
+| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87）、正式d1212f7，combined-r25首轮通过；结果c703a79提交后profile-r23已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：internal/app/brush_stroke.go及新brush_stroke_runtime_test.go，必要时同文件旧直接测试适配；不改ProcessRuntime.run、纯核、render、FW/libs。根文档/组合/实图。 |
-| 下一步 | 提交本阶段结果后profile-r23，定位剩余编辑/效果成本并观察本轮峰值差异。51WT已清，第二十批WT保留。 |
+| 下一步 | 转向每帧34.785ms效果发布，先核普通动画准备及GPU/CPU消费者路径，再落下一合同；恢复峰值保留待办。51WT已清，无新施工代理运行，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常拖动作者0.2646→0.1716s、服务端0.4455→0.3842s；峰值1637.83→1748.88MiB，先对照新profile，不以稳态持平宣称无内存回退。 |
+| 待证假设 | profile已确认整笔375→253ms，但drag最大Tick152→202ms；额外峰值位于recover，编辑末Private相当，恢复峰值根因仍未证，不能用本次四窗口profile排除。 |
 | 最近验证 | C五父CPU/两父race/根R13首过；d1212f7编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首过，客户端与服务端分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -44,6 +44,12 @@ C由新Sol/max代理在tmp/wt/perf-brush-runtime-batch具体实施；沿Go1.26.0
 正常实图：d1212f7正式perf-brush-runtime-batch-r25，combined-r25一次通过。456次Present/22.639 FPS（前22.964，低1.42%），CPU66.34ms/帧（前67.09，少0.75ms）。小笔画apply/Undo/Redo中位0.168/0.251/0.172s，前0.187/0.185/0.157；拖动0.514/0.232/0.269s，前0.544/0.283/0.324；矩形0.657/0.651/0.621s，前0.671/0.611/0.666。目标拖动作者阶段0.2646→0.1716s（少0.0930），服务端从排队至呈现0.4455→0.3842s（少0.0612），客户端只少0.0300s，仍有100ms轮询量化。小笔画服务端0.1105→0.1151s、矩形0.5344→0.5757s，未全面改善；本批只改整笔作者调度，不把未改路径波动都归因合批。冷开10.902s（多0.342）、保存1.971s（多0.066），稳态Private1456.510MiB（多1.495），最终1748.78/峰值1748.88MiB（峰值多111.05）。峰值差异保留为新profile需对照项，不能只凭新代码无长期缓存就宣称无回退。保持同图/机位、新PID、暖10秒/两窗10秒、无并行编译/测试、未清OS缓存，不作统计显著或全因果结论。
 
 三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询，sample1112/28；默认/广角/返回29/292/29发射器、19/27/19绘制，可见存活5942/4829/4727，完整稳态21349发射器/6710模型/310852存活/429723槽。三PNG根已看，未见明显新增缺失；非全视角、长笔画持续刷新、原机像素或独立GPU计时保证。原件profile/xfsj-combined-r25/result.json、save-audit.json、build-r25/build-result.json及normal-summary.json。先提交完整结果，再profile-r23核作者等待、尾交付与分配/GC，不重复旧基线。
+
+阶段后profile-r23：source c703a79、产品3a3d2ff，原20阶段/25替换；20.005s/428 Present，诊断21.395 FPS/74.33CPUms每帧，正常仍22.639。inclusive均值Tick42.922ms、globalStep1.610ms、效果发布34.785ms、普通节点5.687ms/标量1.986ms、renderer准备6.406ms；428/429/430端点不同，父子不相加，非GPU时间。稳态分配15416.95MiB/25052458次，按Present每帧36.021MiB/58534次，30自然GC/0强制GC。
+
+drag整runBrushStroke375.36→252.81ms，16次Stamp151.80→166.89ms，job作者290.70→193.17ms、作者至Apply106.26→75.26ms、Apply至呈现122.53→122.86ms；实际重复等待减少，Stamp计算没有减少。代价是该窗口最大一次Tick151.95→201.73ms，不能称笔内连续刷新完全无退化；small最大Tick约60ms，rect最大Tick375.49→265.56ms，不能将不同窗口最大值拼成统计分位。效果发布仍34.785ms为主要稳态大头，节点worker6.45CPU秒（其中prepare4.03s）、标量worker2.16s、PRE2发布2.55s；下一步核整个普通动画准备/实际消费者，评估屏外节拍或模型空间/GPU分工，不继续改FIFO小项或Query残余。
+
+恢复峰值定位来自已完成的正常原件而非补跑：combined-r24在最后rect后Private1465.71MiB，recover后峰值1637.83；combined-r25相同阶段Private1465.09MiB，recover后峰值1748.88。编辑阶段未出现额外111MiB，差异集中到暖恢复。r23拖动窗口总分配1191.94MiB（前1339.49）、rect1869.32（前1913.39），帧数/窗口不同，不能冒每帧节省或泄漏排除。四窗口profile没有recover/save，且两轮GC端点不同，现证据仅定位阶段，不足归因GC或证明无恢复内存回退；不强制GC、不重复旧基线，恢复峰值保留后续低优先级待办。原件profile/xfsj-profile-r23、profile-cum-r23.txt、profile-rect-author-r23.txt及verification-summary.json的profileAfterTwentySixth/recoveryPeakComparison；正常源d1212f7不能用文档HEAD替代。
 
 ## 第二十五批高度依赖有界集合合同（2026-11-07）
 
