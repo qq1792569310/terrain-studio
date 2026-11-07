@@ -250,7 +250,7 @@ type attachmentFrame struct {
 
 func (f *attachmentFrame) walk(source map[attachmentKey]attachmentInstance, parent attachmentParent, root effectModel, visible, pose, birth bool) error {
 	asset := f.d.assets[root.asset]
-	if asset.Attachments == nil {
+	if asset.Attachments == nil || len(asset.AttachmentModels) == 0 {
 		return nil
 	}
 	var samples []mdx.AttachmentSample

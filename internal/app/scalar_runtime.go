@@ -40,8 +40,11 @@ type scalarObjectState struct {
 	poseSerial     uint64
 	nodeState      *mdx.NodeHintState
 	nodeResult     *mdx.NodePoseResult
+	previewMS      uint32
 	plainF         bool
 	nodeF          bool
+	previewDirty   bool
+	deferred       bool
 }
 
 // 身份布局冻结，值列只由本次作者事务或帧候选写入；旧表不会被候选复写。
@@ -67,15 +70,14 @@ func (t scalarObjectTable) get(id render.ObjectID) scalarObjectState {
 
 // 查询头只共享冻结标量结果列；完整观测按请求构造，不持运行状态、节点结果或hint根。
 type scalarObservations struct {
-	scalars    frozenScalarView
-	frame      mdx.RibbonFrameStamp
-	poseSerial uint64
+	scalars frozenScalarView
+	frame   mdx.RibbonFrameStamp
 }
 
 func (s scalarObservations) lookup(id render.ObjectID) (ScalarObservation, bool, error) {
 	if index := s.scalars.index; index != nil {
 		if at, ok := index.objects[id]; ok && s.scalars.results[at] != nil {
-			value, err := scalarObservation(s.scalars.results[at], index.sources[index.slots[at].source].scalar, s.frame, s.poseSerial)
+			value, err := scalarObservation(s.scalars.results[at], index.sources[index.slots[at].source].scalar, s.frame, s.scalars.poseSerials[at])
 			if err != nil {
 				return ScalarObservation{}, false, err
 			}
@@ -97,8 +99,9 @@ type scalarResultBinding struct {
 type frozenScalarResults map[render.ObjectID]scalarResultBinding
 
 type frozenScalarView struct {
-	index   *ordinaryResultIndex
-	results []*mdx.ClassicScalarResult
+	index       *ordinaryResultIndex
+	results     []*mdx.ClassicScalarResult
+	poseSerials []uint64
 }
 
 func (s frozenScalarView) ResolveClassicScalarResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.ClassicScalarResult, error) {
@@ -168,8 +171,11 @@ func scalarObjectFor(asset render.ModelAsset, object render.Object, before scala
 			changed = changed || math.Float32bits(value) != math.Float32bits(author.world[i])
 		}
 	}
-	if changed && (scalarStatic || nodeStatic) {
-		before.plainF, before.nodeF = false, false
+	if changed {
+		before.previewDirty = true
+		if scalarStatic || nodeStatic {
+			before.plainF, before.nodeF = false, false
+		}
 	}
 	if changed || author.scalarStatic != scalarStatic || author.nodeStatic != nodeStatic {
 		before.scalarObjectAuthor = &scalarObjectAuthor{asset: key, fullKey: fullKey, world: world, opacity: object.Appearance.Opacity, scalarStatic: scalarStatic, nodeStatic: nodeStatic}
@@ -348,6 +354,9 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		definition := source.scalar
 		if definition != nil && source.scalarKey != before.fullKey {
 			return errors.New("普通标量完整源策略改变")
+		}
+		if before.deferred {
+			return nil
 		}
 		var modelTime mdx.ClassicTime
 		var historyAnchor ordinaryPlaybackAnchor

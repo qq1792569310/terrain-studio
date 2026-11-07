@@ -151,10 +151,6 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		frozenClock.ribbonPublished = nil
 		frozenClock.scalarPublished = scalarObservations{}
 		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
-		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera)
-		if e != nil {
-			return e
-		}
 		anchor := d.nativeAnchor
 		if anchor.IsZero() {
 			anchor = now
@@ -164,6 +160,10 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		absolute := uint32(now.Sub(anchor) / time.Millisecond)
 		frozen := clock.paused || clock.suspended || d.poseSuspended
+		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled)
+		if e != nil {
+			return e
+		}
 		waterIncrement := int32(0)
 		phaseZ := float32(0)
 		if clock.water != nil && len(clock.water.states) != 0 {
@@ -258,8 +258,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				}
 			} else {
 				model.nodeResult = nil
-				if at, ok := ordinaryStates.slot(id); ok {
-					model.nodeResult = ordinaryStates.states[at].nodeResult
+				ordinary, hasOrdinary := ordinaryStates.slot(id)
+				if hasOrdinary {
+					model.nodeResult = ordinaryStates.states[ordinary].nodeResult
 				}
 				model.currentMS = int32(absolute)
 				modelTime, e := times.ResolveClassicTime(id, model.asset.key)
@@ -272,19 +273,23 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					if !anchored {
 						return errors.New("PRE2普通对象没有同代播放锚")
 					}
-					if !model.ribbonAnchored || model.ribbonAnchor != anchor || model.ribbonGlobalRevision != clock.ribbonGlobalRevision {
+					if !pre2PlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) {
 						model.pre2VisibilityF = false
 					}
-				}
-				if asset.PRE2 != nil && !ordinaryPRE2UpdateDue(id, &model, frozen, culled) {
-					e = candidate.DeferModelUpdate(model.key)
-				} else {
-					e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen)
-				}
-				if e != nil {
-					return e
-				}
-				if asset.PRE2 != nil {
+					var deferPose bool
+					if hasOrdinary && ordinaryStates.index.sources[ordinaryStates.index.slots[ordinary].source].preview {
+						deferPose = ordinaryStates.states[ordinary].deferred
+					} else {
+						deferPose = !ordinaryPRE2UpdateDue(id, &model, frozen, culled)
+					}
+					if deferPose {
+						e = candidate.DeferModelUpdate(model.key)
+					} else {
+						e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen)
+					}
+					if e != nil {
+						return e
+					}
 					model.ribbonAnchor, model.ribbonAnchored = anchor, true
 					model.ribbonGlobalRevision = clock.ribbonGlobalRevision
 				}
@@ -458,7 +463,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
-		clock.scalarPublished = scalarObservations{scalars: scalarResults, frame: ribbonStamp(stamp), poseSerial: stamp.PosePublishSerial}
+		clock.scalarPublished = scalarObservations{scalars: scalarResults, frame: ribbonStamp(stamp)}
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
 		input.ScalarResults, input.NodePoses = scalarResults, nodeResults
 		input.Weather = freezeWeather(d, stamp)
@@ -525,9 +530,17 @@ func ordinaryPRE2UpdateDue(id render.ObjectID, model *effectModel, frozen bool, 
 	if model.first || frozen || !model.pre2VisibilityF || culled == nil || !culled.Contains(id) {
 		return true
 	}
+	return ordinaryPreviewBucketChanged(id, uint32(model.currentMS), uint32(model.previousMS))
+}
+
+func ordinaryPreviewBucketChanged(id render.ObjectID, currentMS, previousMS uint32) bool {
 	const intervalMS = 250
 	phase := uint64(id.Slot%16) * intervalMS / 16
-	return (uint64(uint32(model.currentMS))+phase)/intervalMS != (uint64(uint32(model.previousMS))+phase)/intervalMS
+	return (uint64(currentMS)+phase)/intervalMS != (uint64(previousMS)+phase)/intervalMS
+}
+
+func pre2PlaybackMatches(model *effectModel, anchor playbackAnchor, globalRevision uint64) bool {
+	return model.ribbonAnchored && model.ribbonAnchor == anchor && model.ribbonGlobalRevision == globalRevision
 }
 
 func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render.ModelAsset, modelTime mdx.ClassicTime, camera mdx.ClassicCamera, paused bool) error {

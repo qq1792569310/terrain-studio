@@ -37,10 +37,13 @@ type ordinaryResultSource struct {
 	ribbon     bool
 	lights     *mdx.LocalLightDefinition
 	events     bool
+	preview    bool
+	pre2       bool
 }
 
 func ordinarySourceFor(asset render.ModelAsset, key playbackAsset) ordinaryResultSource {
-	entry := ordinaryResultSource{asset: key, node: gameNodeDefinition(asset), scalar: gameScalarDefinition(asset), nodeDomain: asset.NodeDomain, ribbon: asset.Ribbon != nil, lights: asset.Lights, events: asset.Events != nil && len(asset.EventResources) != 0}
+	entry := ordinaryResultSource{asset: key, node: gameNodeDefinition(asset), scalar: gameScalarDefinition(asset), nodeDomain: asset.NodeDomain, ribbon: asset.Ribbon != nil, lights: asset.Lights, events: asset.Events != nil && len(asset.EventResources) != 0, pre2: asset.PRE2 != nil}
+	entry.preview = entry.node != nil && !entry.ribbon && entry.lights == nil && !entry.events && len(asset.AttachmentModels) == 0 && len(asset.PREMModels) == 0
 	if entry.scalar != nil {
 		entry.scalarKey = entry.scalar.Info().Key
 	}
@@ -123,7 +126,7 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 }
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
-func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera) (scalarObjectTable, error) {
+func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absoluteMS uint32, frozen bool, culled doodadCullSelection) (scalarObjectTable, error) {
 	// 候选拥有独立值列，旧列与hint只读；成功整帧接纳前不会替换活表。
 	index := d.scalarObjects.index
 	out := scalarObjectTable{index: index, states: make([]scalarObjectState, len(d.scalarObjects.states))}
@@ -132,11 +135,12 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 		slot := index.slots[i]
 		id := slot.id
 		before := d.scalarObjects.states[i]
+		before.deferred = false
 		source := &index.sources[slot.source]
 		definition := source.node
 		if definition != nil && !source.ribbon {
 			anchor, ok := clock.objects[id]
-			if !ok || anchor.asset != before.asset {
+			if !ok || anchor.asset != before.asset || source.asset != before.asset {
 				return errors.New("普通节点目录与同代播放来源不符")
 			}
 			modelTime, err := times.resolveAnchoredTime(anchor)
@@ -146,6 +150,22 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			historyAnchor := ordinaryAnchorFor(anchor)
 			sameClock := before.anchor == historyAnchor && before.globalRevision == clock.ribbonGlobalRevision
 			preF := before.nodeF && sameClock
+			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && culled != nil && culled.Contains(id) && !ordinaryPreviewBucketChanged(id, absoluteMS, before.previewMS) {
+				deferPose := true
+				if source.pre2 {
+					model := d.objects.get(id)
+					deferPose = model.asset == before.asset && !model.first && model.pre2VisibilityF && pre2PlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) && !ordinaryPreviewBucketChanged(id, absoluteMS, uint32(model.previousMS))
+				}
+				if deferPose {
+					before.nodeResult, err = before.nodeResult.Reframe(stamp)
+					if err != nil {
+						return err
+					}
+					before.deferred = true
+					out.states[i] = before
+					return nil
+				}
+			}
 			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
@@ -160,7 +180,9 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			}
 			before.anchor, before.globalRevision = historyAnchor, clock.ribbonGlobalRevision
 			before.nodeF = true
+			before.previewMS = absoluteMS
 		}
+		before.previewDirty = false
 		out.states[i] = before
 		return nil
 	})
@@ -191,11 +213,12 @@ func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.C
 func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNodePoseView) {
 	// 身份索引只在作者提交后重建；每帧两列独立冻结，不持有可写状态或彼此的结果。
 	index := table.index
-	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(table.states))}
+	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(table.states)), poseSerials: make([]uint64, len(table.states))}
 	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(table.states))}
 	for at, state := range table.states {
 		if index.sources[index.slots[at].source].scalar != nil {
 			scalars.results[at] = state.result
+			scalars.poseSerials[at] = state.poseSerial
 		}
 		nodes.results[at] = state.nodeResult
 	}
