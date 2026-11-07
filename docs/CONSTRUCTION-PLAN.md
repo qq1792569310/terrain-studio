@@ -11,8 +11,8 @@
 | 阶段 | 第三十六批代码/正确性/正常/profile完成：主发布22.648→20.328ms、每帧分配少17.59%，正常32.302 FPS；恢复峰值反向101.60MiB，综合优秀未闭合。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第三十六批A实现/验证已收口；根核现有GPU计时入口和普通节点/PRE2完整计算链，下一产品白名单尚未审定。 |
-| 下一步 | 先用实际GPU时间与现有CPU消费者判断节点/粒子驻留方案；主发布仍20.328ms，不沿状态块大小或分散摘要做微调。64WT已清。 |
+| 本批白名单 | 产品不改；根在tmp/perf-20261107做GPU计时overlay与既有稳态驱动的最小适配，bin/0.17.52/verification/perf-gpu-r0放诊断EXE。 |
+| 下一步 | 一次实际地图默认/广角各10秒GPU Frame计时；与真实呈现回执Scene/Token对齐，取GPU余量后审定完整迁移范围。64WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 复制省工已证；剩余普通节点worker3.90CPU秒、PRE2发布2.23、renderer3.24，GPU实际余量及全链迁移收益仍待证。恢复峰值的块持有/GC/场景贡献仍未证，优先级低于编辑/渲染。 |
 | 最近验证 | 六父七子CPU、两个app父、combined-r35/r33四窗首过；正常32.302 FPS/43.08CPUms每帧。参数状态采样分配3068.71→422.43MB，CPU0.88→0.20s；非整体目标完成。 |
@@ -24,6 +24,16 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## GPU驻留决策前实际计时（2026-11-08）
+
+根已读固定FW的scene_timing.vk.go：GPUDevice.SetSceneTimingMode(SceneTimingFrame)仅对每Host帧首末插入两次timestamp；SceneTimings只给已完成flight且query available的数据，无WAIT标志或新增CPU等待。FullFrame跨该Host帧全部scene包、UI与最终输出，不是某个packet独占耗时。结果带Scene/Token、DeviceEpoch/Submission/Flight；环保最近64条。Renderer.Status.LastPresented只有真实fence完成且成功Present才发布，适合作样本边界。
+
+本次只有根诊断，不授权产品/FW改动或委派调研。临时overlay在Renderer.New启用Frame模式、Capture读取已完成query并按DeviceEpoch/Submission去重，Close沿原teardown结束后收尾写JSON；原绘制、身份/lease和所有计算保持。只加三个调用点和一个虚拟诊断Go文件，原源码不写。按当前git来源与实际go env记录，独立新槽，tmp额度2GiB。
+
+复用xfsj-steady-profile.py的normal主流程，第一次10秒默认机位，第二次经原look(distance=4500)进入广角并等新帧后测10秒。开图后暖10秒；额外保存两窗前后LastPresented身份/提交，不采CPU profile、不做编辑/保存/截图/额外冷开，也不改正式正常指标。GPU样本按同Scene、View/ViewEpoch、Revision和Token开闭区间关联，不把全帧与子项相加；报告帧数及边界差异，零样本不得表述为GPU很快。使用该版本已有正常32.302 FPS与CPU profile作背景，GPU诊断FPS另列，不混机位均值或宣称全视角性能。
+
+原件计划位于gpu-overlay-r0、gpu-build-r0.*与profile/xfsj-gpu-r0；若工具输入/编译失败保原件，修因后只重做受影响项。第一次真实GPU数据结束后即决定下一方向，不为统计矩阵继续追加。原图/config/用户文件/旧拒绝清理目标保持，不push/tag。
 
 ## 第三十六批PRE2稀疏状态首写合同（2026-11-08）
 
