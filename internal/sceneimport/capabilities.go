@@ -97,7 +97,7 @@ func (h *PolicyHolder) Terrain(v editdoc.TerrainIntent) error {
 	return m.checkTerrain(v, h.legacyHeight.Load())
 }
 
-// 仅宿主FIFO包围真实Apply；memo/CAS/Noop仍先由Document处理，政策只检查真正新候选。
+// 仅作者worker包围真实Apply；memo/CAS/Noop仍先由Document处理，政策只检查真正新候选。
 // 该标记不进入公众DTO或规则，不包围Undo/Redo，也不改变已发布manifest。
 func (h *PolicyHolder) WithLegacyHeight(apply func() error) error {
 	if h == nil {

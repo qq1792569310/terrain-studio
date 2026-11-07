@@ -157,7 +157,7 @@ func TestAuthorConcurrentReadsAndRuntimeFIFO(t *testing.T) {
 	go func() {
 		defer close(frameDone)
 		for c.ctx.Err() == nil {
-			// 与模型发布共用真实FIFO，同时读取宿主状态，覆盖原锁序交会处。
+			// 预览仍走真实FX FIFO，在作者worker执行期间读取宿主状态。
 			if err := runtime.run(c.ctx, func() error { c.mu.RLock(); _ = c.generation; c.mu.RUnlock(); return nil }); err != nil {
 				return
 			}

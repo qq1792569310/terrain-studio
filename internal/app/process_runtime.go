@@ -13,12 +13,13 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// ProcessRuntime把作者事务与FX构造放在同一FIFO；队列事件不执行I/O或等待GPU。
-// 当前调用线程借用唯一owner，等待者只持票号，不另开一条可写模拟线程。
+// ProcessRuntime串行接纳预览FX事件；队列事件不执行I/O或等待GPU。
+// 作者worker使用独立随机流，预览的等待者只持票号。
 type ProcessRuntime struct {
 	mu                       sync.Mutex
 	wake                     *sync.Cond
 	next, serving            uint64
+	authorRandom             *kkwerand.Process
 	random                   *kkwerand.Process
 	system                   *mdx.PRE2System
 	ticks                    *ribbonTickSource
@@ -49,7 +50,7 @@ var processRuntimes struct {
 	byRandom map[*kkwerand.Process]*ProcessRuntime
 }
 
-// 一个Process身份只建一次系统，多个Doc共享CRT、aux和原生membership目录。
+// 一个作者Process身份只建一次预览系统，多个Doc共享预览随机流、aux和原生membership目录。
 func NewProcessRuntime(random *kkwerand.Process) (*ProcessRuntime, error) {
 	return newProcessRuntimeWithTicks(random, processRibbonTicks)
 }
@@ -75,7 +76,11 @@ func newProcessRuntimeWithTicks(random *kkwerand.Process, ticks *ribbonTickSourc
 	if err != nil {
 		return nil, err
 	}
-	r := &ProcessRuntime{ticks: ticks, random: random, system: system, prototypes: map[render.LogicalSourceKey]effectPrototype{}, documents: map[string]*effectDocument{}, retained: map[mdx.PRE2ModelKey]effectColdRecord{}}
+	previewRandom, err := random.Fork()
+	if err != nil {
+		return nil, err
+	}
+	r := &ProcessRuntime{ticks: ticks, authorRandom: random, random: previewRandom, system: system, prototypes: map[render.LogicalSourceKey]effectPrototype{}, documents: map[string]*effectDocument{}, retained: map[mdx.PRE2ModelKey]effectColdRecord{}}
 	r.wake = sync.NewCond(&r.mu)
 	if processRuntimes.byRandom == nil {
 		processRuntimes.byRandom = map[*kkwerand.Process]*ProcessRuntime{}
@@ -105,6 +110,22 @@ func (r *ProcessRuntime) run(ctx context.Context, event func() error) error {
 	defer func() { r.mu.Lock(); r.serving++; r.wake.Broadcast(); r.mu.Unlock() }()
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if r.closed.Load() {
+		return errors.New("进程逻辑owner已结束")
+	}
+	return event()
+}
+
+// 作者事务由现有worker与Document串行，沿用运行时的取消和关闭检查。
+func (r *ProcessRuntime) runAuthor(ctx context.Context, event func() error) error {
+	if r == nil {
+		return event()
+	}
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 	}
 	if r.closed.Load() {
 		return errors.New("进程逻辑owner已结束")

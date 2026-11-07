@@ -49,7 +49,7 @@ func r32AppOwner(t *testing.T, seed uint32) (*ProcessRuntime, *kkwerand.Process)
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = o.Close() })
-	return o, p
+	return o, o.random
 }
 func r32RejectedSlot() sceneimport.ShoreSlot {
 	return sceneimport.ShoreSlot{Ordinal: 0, State: sceneimport.ShoreSlotNativeRejected, Reject: sceneimport.ShoreRejectBothMissing, Requested: "missing.mdl"}

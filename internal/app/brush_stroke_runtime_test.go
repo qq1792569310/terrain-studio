@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -60,6 +59,16 @@ func TestBrushStrokeRuntimeBatchAndCancellation(t *testing.T) {
 			ctx, cancel := context.WithCancel(limit)
 			defer cancel()
 			checkpoint := &brushStrokePendingContext{Context: ctx, controller: c, reached: make(chan struct{}), resume: make(chan struct{})}
+			fx, err := fifo.installEffects(limit, p, nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := fifo.retireEffects(context.Background(), fx); err != nil {
+					t.Error(err)
+				}
+			})
+			clock, view := r33AppClock(t, p), r13EffectView(t)
 
 			before := d.State()
 			pointsBefore, pathingBefore, _ := strokeTestRead(t, d)
@@ -85,65 +94,33 @@ func TestBrushStrokeRuntimeBatchAndCancellation(t *testing.T) {
 			if !held {
 				t.Fatal("笔内未保留唯一待交delta和首个渲染槽")
 			}
-			// next与serving是run在同锁下维护的真实票号，用来确认作者占用及读方入队。
-			fifo.mu.Lock()
-			next, serving := fifo.next, fifo.serving
-			fifo.mu.Unlock()
-			if next != 1 || serving != 0 {
-				t.Fatal("首点后作者未仍持唯一FIFO票号", next, serving)
-			}
 			wantRevision := before.Revision
 			if !tc.cancel {
 				wantRevision += uint64(len(stroke.Points))
 			}
 			observed := make(chan error, 1)
 			go func() {
-				observed <- fifo.run(limit, func() error {
-					state := d.State()
-					terrain, err := d.ReadTerrain(wantRevision, [4]int{0, 0, 16, 16})
-					if err != nil {
-						return fmt.Errorf("FIFO读方未读到目标revision %w", err)
-					}
-					if !tc.cancel {
-						if state.Revision != wantRevision || !state.CanUndo || state.ActiveStrokeID != "" || slices.Equal(terrain.Points, pointsBefore) {
-							return fmt.Errorf("FIFO读方未观察到完整提交 %+v", state)
-						}
-						return nil
-					}
-					pathing, err := d.ReadPathing(wantRevision, [4]int{0, 0, 63, 63})
-					if err != nil {
-						return err
-					}
-					if state != before || !slices.Equal(terrain.Points, pointsBefore) || !bytes.Equal(pathing.Cells, pathingBefore) {
-						return fmt.Errorf("FIFO读方观察到取消后的作者残留 %+v", state)
-					}
-					return nil
-				})
+				state := d.State()
+				input, status, err := fifo.publishEffects(limit, fx, clock, view, time.Unix(100, 0))
+				if err == nil && (state != before || input.PRE2 == nil || input.PRE2.Info().DocID != before.DocID || status.Revision != before.Revision || d.State() != before) {
+					err = fmt.Errorf("笔内预览取得未提交作者版本 %+v", state)
+				}
+				observed <- err
 			}()
-			for {
-				fifo.mu.Lock()
-				queued := fifo.next == 2 && fifo.serving == 0
-				fifo.mu.Unlock()
-				if queued {
-					break
-				}
-				if limit.Err() != nil {
-					t.Fatal("FIFO读方未在笔内取得后继票号")
-				}
-				runtime.Gosched()
-			}
-			if tc.cancel {
-				cancel()
-			}
-			close(checkpoint.resume)
 			select {
 			case err := <-observed:
 				if err != nil {
 					t.Fatal(err)
 				}
 			case <-limit.Done():
-				t.Fatal("FIFO读方未在作者结束后执行")
+				cancel()
+				<-observed
+				t.Fatal("实际FX发布未在两次stamp之间完成")
 			}
+			if tc.cancel {
+				cancel()
+			}
+			close(checkpoint.resume)
 
 			wantTail := 0
 			if !tc.cancel {
@@ -159,22 +136,23 @@ func TestBrushStrokeRuntimeBatchAndCancellation(t *testing.T) {
 				t.Fatal("笔画作业未完成收尾")
 			}
 			job, _ = c.Job(job.ID)
+			state := d.State()
+			points, pathing, _ := strokeTestRead(t, d)
 			if tc.cancel {
 				if job.Status != "failed" || job.Error != context.Canceled.Error() || !job.AuthorCommittedUTC.IsZero() {
 					t.Fatal("中途取消未作为作者失败结束", job)
 				}
+				if state != before || !slices.Equal(points, pointsBefore) || !bytes.Equal(pathing, pathingBefore) {
+					t.Fatal("取消遗留作者地形、寻路或历史", state)
+				}
 			} else if job.Status != "author_committed" || job.Revision != wantRevision || job.Brush == nil || !job.Brush.Ended {
 				t.Fatal("提交后未按原语义等待新帧", job)
+			} else if state.Revision != wantRevision || !state.CanUndo || state.ActiveStrokeID != "" || slices.Equal(points, pointsBefore) {
+				t.Fatal("整笔完成后未发布完整地形与历史", state)
 			}
 			// worker退出后核对同体尾和剩余占用，避免与尾交付并发读取。
 			if len(c.strokePending) != 0 || c.renderReserved != 0 || len(c.renderTail) != wantTail || c.strokeFeeding || c.renderBlocked || len(c.events) != 0 {
 				t.Fatal("笔画收尾遗留待交delta、渲染预留或额外事件")
-			}
-			fifo.mu.Lock()
-			next, serving = fifo.next, fifo.serving
-			fifo.mu.Unlock()
-			if next != 2 || serving != next {
-				t.Fatal("整笔作者和读方之外出现额外FIFO事件", next, serving)
 			}
 		})
 	}

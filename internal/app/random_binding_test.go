@@ -133,6 +133,10 @@ func TestR8ControllerProcessBindingAndRecovery(t *testing.T) {
 			t.Fatal("Open复制或替换Process")
 		}
 	}
+	preview := controllers[0].runtime.random
+	if controllers[0].runtime != controllers[1].runtime || controllers[0].runtime.authorRandom != process || preview == process || r8AppPeek(t, preview) != 41 {
+		t.Fatal("同作者Process未复用独立预览流")
+	}
 	doc := r8AppOpen(t, controllers[0], p, func(editdoc.TerrainIntent) error { return nil })
 	r8AppBegin(t, doc, p, "set", 1)
 	if _, err = doc.StampBrush(editdoc.Meta{CommandID: "set", ExpectedRevision: 1}, editdoc.BrushStamp{StrokeID: "set", Sequence: 1, World: [2]float64{3 * 128, 3 * 128}}); err != nil {
@@ -140,7 +144,7 @@ func TestR8ControllerProcessBindingAndRecovery(t *testing.T) {
 	}
 	phase := r8AppPeek(t, process)
 	if phase == 41 {
-		t.Fatal("作者没有推进共享流")
+		t.Fatal("作者没有推进作者流")
 	}
 	if _, err = doc.EndBrush(editdoc.Meta{CommandID: "end", ExpectedRevision: doc.State().Revision}, editdoc.BrushEnd{StrokeID: "set", LastSequence: 1}); err != nil {
 		t.Fatal(err)
@@ -156,7 +160,7 @@ func TestR8ControllerProcessBindingAndRecovery(t *testing.T) {
 	if err = restoreTerrainView(p, fresh); err != nil {
 		t.Fatal("真实资源恢复失败", err)
 	}
-	if calls != 1 || r8AppPeek(t, process) != phase || p.Rules.ID != rulesID || fresh.Rules.ID != rulesID {
+	if calls != 1 || r8AppPeek(t, process) != phase || r8AppPeek(t, preview) != 41 || p.Rules.ID != rulesID || fresh.Rules.ID != rulesID {
 		t.Fatal("关闭／Open／恢复重抽、重播种或改变规则身份")
 	}
 	if !sceneimport.SameResources(p, fresh) {

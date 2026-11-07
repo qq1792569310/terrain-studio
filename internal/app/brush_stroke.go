@@ -78,7 +78,7 @@ func (c *Controller) prepareStrokeBegin(doc *editdoc.Document, prepared *sceneim
 	return prepareRampBegin(doc, &view, begin, revision)
 }
 
-// runBrushStroke在一次进程FIFO事件内完成作者事务，成功后按序把同体delta交给渲染尾。
+// runBrushStroke由作者worker完成整笔事务，成功后按序把同体delta交给渲染尾。
 // 作业到最终revision的新帧呈现才completed。
 func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *sceneimport.Prepared, state editdoc.State) {
 	stroke := *item.command.BrushStroke
@@ -92,7 +92,7 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 	var replayed bool
 	var deltas []editdoc.ChangeSet
 	var pending []int
-	err := c.runtime.run(item.ctx, func() error {
+	err := c.runtime.runAuthor(item.ctx, func() error {
 		var err error
 		receipt, replayed, err = doc.BeginBrushStroke(meta, stroke)
 		if err != nil || replayed {

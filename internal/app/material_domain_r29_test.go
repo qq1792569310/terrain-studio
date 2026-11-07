@@ -62,7 +62,7 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 	for range 7 {
 		state = state*214013 + 2531011
 	}
-	if got, want := r8AppPeek(t, process), (state>>16)&0x7fff; got != want {
+	if got, want := r8AppPeek(t, owner.random), (state>>16)&0x7fff; got != want {
 		t.Fatal("跨域构造改变了六次CRT随机消费：", got, want)
 	}
 	clock := r13EffectClock(t, p)
@@ -81,7 +81,7 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 			t.Fatal("共同pose无法按各自完整材质定义采样：", n, e)
 		}
 	}
-	beforeRandom, beforeTicks := r8AppPeek(t, process), ticks.calls
+	beforeRandom, beforeTicks := r8AppPeek(t, owner.random), ticks.calls
 	beforeFirst, beforeSecond := doc.objects.get(p.Scene.Objects[0].ID).ribbon, doc.objects.get(second.ID).ribbon
 	beforeBundle := doc.lastBundle.input.Ribbon
 	fresh := *p
@@ -89,14 +89,14 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 	fresh.Scene.Models = append([]render.ModelAsset(nil), p.Scene.Models...)
 	fresh.Scene.Objects = append([]render.Object(nil), p.Scene.Objects...)
 	warm, err := owner.installEffects(ctx, &fresh, doc, nil)
-	if err != nil || warm != doc || warm.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || warm.objects.get(second.ID).ribbon != beforeSecond || warm.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
+	if err != nil || warm != doc || warm.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || warm.objects.get(second.ID).ribbon != beforeSecond || warm.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, owner.random) != beforeRandom {
 		t.Fatal("同Doc暖恢复重建原型／实例、改旧环或推进时钟／随机：", err)
 	}
 	bad := fresh
 	bad.Scene = fresh.Scene
 	bad.Scene.Models = append([]render.ModelAsset(nil), fresh.Scene.Models...)
 	bad.Scene.Models[1].Definition = legacy.Definition
-	if _, err = owner.installEffects(ctx, &bad, doc, nil); err == nil || doc.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || doc.objects.get(second.ID).ribbon != beforeSecond || doc.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
+	if _, err = owner.installEffects(ctx, &bad, doc, nil); err == nil || doc.objects.get(p.Scene.Objects[0].ID).ribbon != beforeFirst || doc.objects.get(second.ID).ribbon != beforeSecond || doc.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, owner.random) != beforeRandom {
 		t.Fatal("同Doc错域定义未拒绝或污染已接受状态：", err)
 	}
 	// 已发布的Active实例先退休并保其冷正文，Held实例才同步释放。
@@ -142,7 +142,7 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 			t.Fatal("退休效果全局步进失败：", err)
 		}
 	}
-	if len(owner.retained) != 0 || owner.system.Cost().EmitterCount != 0 || owner.system.Cost().ModelCount != 0 || r8AppPeek(t, process) != beforeRandom {
+	if len(owner.retained) != 0 || owner.system.Cost().EmitterCount != 0 || owner.system.Cost().ModelCount != 0 || r8AppPeek(t, owner.random) != beforeRandom {
 		t.Fatal("尾部寿命结束后未释放引用或改变CRT：", owner.system.Cost())
 	}
 	if err = owner.Close(); err != nil {

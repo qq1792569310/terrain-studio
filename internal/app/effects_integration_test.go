@@ -124,9 +124,9 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 	replacementAsset.Key[0] ^= 3
 	replacementAsset.SourceKey[0] ^= 4
 	first.Scene.Models = append(first.Scene.Models, replacementAsset)
-	before := r8AppPeek(t, process)
+	before := r8AppPeek(t, owner.random)
 	stop := errors.New("拒绝私有候选")
-	if _, err = owner.installEffects(ctx, first, nil, func(*effectDocument, func()) error { return stop }); !errors.Is(err, stop) || r8AppPeek(t, process) != before || len(owner.prototypes) != 0 || owner.system.Cost().EmitterCount != 0 {
+	if _, err = owner.installEffects(ctx, first, nil, func(*effectDocument, func()) error { return stop }); !errors.Is(err, stop) || r8AppPeek(t, owner.random) != before || len(owner.prototypes) != 0 || owner.system.Cost().EmitterCount != 0 {
 		t.Fatal("未发布候选推进CRT/系统", err)
 	}
 	doc1, err := owner.installEffects(ctx, first, nil, nil)
@@ -149,7 +149,7 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 		state = state*214013 + 2531011
 	}
 	state = state*214013 + 2531011
-	if got := r8AppPeek(t, process); got != (state>>16)&0x7fff {
+	if got := r8AppPeek(t, owner.random); got != (state>>16)&0x7fff {
 		t.Fatal("首proto两词/各clone两词未共享真实CRT", got, state)
 	}
 	bad := r13EffectPrepared(t, "bad-source", false, false)
@@ -158,8 +158,8 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 		t.Fatal(e)
 	}
 	bad.Scene.Models[0].PRE2 = different
-	word := r8AppPeek(t, process)
-	if _, e = owner.installEffects(ctx, bad, nil, nil); e == nil || r8AppPeek(t, process) != word || owner.system.Cost().ModelCount != 2 {
+	word := r8AppPeek(t, owner.random)
+	if _, e = owner.installEffects(ctx, bad, nil, nil); e == nil || r8AppPeek(t, owner.random) != word || owner.system.Cost().ModelCount != 2 {
 		t.Fatal("同RuntimeSource不同定义未拒绝/改CRT", e)
 	}
 	beforeSource := doc1.objects

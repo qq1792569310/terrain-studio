@@ -133,7 +133,7 @@ func New(ctx context.Context, options Options) (*Controller, error) {
 		if err != nil {
 			return nil, err
 		}
-	} else if options.Runtime.random != options.Random {
+	} else if options.Runtime.authorRandom != options.Random {
 		return nil, errors.New("逻辑owner与作者Process身份不同")
 	}
 	if !filepath.IsAbs(options.ProjectDir) || !filepath.IsAbs(options.WorkDir) {
@@ -452,7 +452,7 @@ func (c *Controller) worker() {
 			}
 			err = cloneBrushCommand(&item.command)
 			if err == nil {
-				err = c.runtime.run(item.ctx, func() error {
+				err = c.runtime.runAuthor(item.ctx, func() error {
 					switch item.command.Action {
 					case "special.edit":
 						delta, err = doc.ApplySpecial(meta, *item.command.Special)
