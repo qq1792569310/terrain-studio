@@ -1,7 +1,9 @@
 package cliff
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"sort"
 )
 
@@ -220,32 +222,7 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 		}
 	}
 	// 固定拓扑仍核完整H7/二级alias读资格，不能拿低14值域较小跳过未知消费者。
-	base := make([]PointID, 0, len(qual))
-	for p := range qual {
-		base = append(base, p)
-	}
-	for _, p := range base {
-		a := uint32(p) & 0x3ffff
-		ax, ay := int(a%l.info.Width), int(a/l.info.Width)
-		addRegion := func(x, y, r int) {
-			for nx := x - r; nx <= x+r; nx++ {
-				for ny := y - r; ny <= y+r; ny++ {
-					if nx >= 0 && ny >= 0 && nx < int(l.info.Width) && ny < int(l.info.Height) {
-						qual[PointID(ny*int(l.info.Width)+nx)] = true
-					}
-				}
-			}
-		}
-		addRegion(ax, ay, 4)
-		for nx := ax - 1; nx <= ax+1; nx++ {
-			for ny := ay - 1; ny <= ay+1; ny++ {
-				if nx >= 0 && ny >= 0 && nx < int(l.info.Width) && ny < int(l.info.Height) {
-					b := (uint32(ny)*l.info.Width + uint32(nx)) & 0x3ffff
-					addRegion(int(b%l.info.Width), int(b/l.info.Width), 2)
-				}
-			}
-		}
-	}
+	expandHeightQualificationRegions(l, qual)
 	qCells, qChunks := map[CellID]bool{}, map[ChunkID]bool{}
 	for p := range qual {
 		out.QualificationPoints = append(out.QualificationPoints, p)
@@ -269,6 +246,53 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 	sort.Slice(out.QualificationCells, func(i, j int) bool { return out.QualificationCells[i] < out.QualificationCells[j] })
 	sort.Slice(out.QualificationChunks, func(i, j int) bool { return out.QualificationChunks[i] < out.QualificationChunks[j] })
 	return out, nil
+}
+
+func expandHeightQualificationRegions(l *GridLayout, qual map[PointID]bool) {
+	type interval struct {
+		first, last PointID
+	}
+	const aliasMask = 0x3ffff
+	width := l.info.Width
+	maxX, maxY := int(width)-1, int(l.info.Height)-1
+	intervals := make([]interval, 0, len(qual)*min(9, int(l.info.Height)))
+	addRegion := func(x, y, radius int) {
+		left, right := max(0, x-radius), min(maxX, x+radius)
+		top, bottom := max(0, y-radius), min(maxY, y+radius)
+		for row := top; row <= bottom; row++ {
+			start := PointID(uint32(row) * width)
+			intervals = append(intervals, interval{start + PointID(left), start + PointID(right)})
+		}
+	}
+	// 先收集初始资格点的区域，新增点不再参与展开。
+	for p := range qual {
+		a := uint32(p) & aliasMask
+		ax, ay := int(a%width), int(a/width)
+		addRegion(ax, ay, 4)
+		for ny := max(0, ay-1); ny <= min(maxY, ay+1); ny++ {
+			for nx := max(0, ax-1); nx <= min(maxX, ax+1); nx++ {
+				raw := uint32(ny)*width + uint32(nx)
+				b := raw & aliasMask
+				// 未发生第二次别名变化时，半径2区域已包含在首层半径4区域内。
+				if b != raw {
+					addRegion(int(b%width), int(b/width), 2)
+				}
+			}
+		}
+	}
+	slices.SortFunc(intervals, func(a, b interval) int { return cmp.Compare(a.first, b.first) })
+	// 布局点数至多为MaxUint32，合法闭区间的末端加一仍可表示。
+	for i := 0; i < len(intervals); {
+		merged := intervals[i]
+		i++
+		for i < len(intervals) && intervals[i].first <= merged.last+1 {
+			merged.last = max(merged.last, intervals[i].last)
+			i++
+		}
+		for p := merged.first; p <= merged.last; p++ {
+			qual[p] = true
+		}
+	}
 }
 
 // deferredHeightTargets只在真实维护读取当前Built依赖，不执行PN或变形。
