@@ -11,7 +11,7 @@
 | 阶段 | 继续综合优化；最近正常实图11.888 FPS、冷开11.404s、保存1.784s、稳态Private1504MiB、小笔画0.410s；综合优秀目标未完成。 |
 | 基线提交 | 第十批产品5299529（含80f9f5b），正式实图df82a5b；上批对照6046425保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app的shore_runtime.go、effect_frame.go、scalar_runtime.go、node_runtime.go、attachment_runtime.go、prem_runtime.go、ribbon_runtime.go、effect_resources.go及新effect_objects.go；直接私有测试机械适配。不改渲染协议、数值核、HTTP或保存算法。 |
+| 本批白名单 | C：app的shore_runtime.go、effect_frame.go、scalar_runtime.go、node_runtime.go、attachment_runtime.go、prem_runtime.go、ribbon_runtime.go、effect_resources.go及新effect_objects.go；直接私有测试机械适配。A：water/types.go、native_points.go及原点直接测试。公开协议/数值/保存不改。 |
 | 下一步 | 完整读写链已核，按下列合同派C实施；根随后源审、最小生命周期组合与正常实图。此前24WT已清，不重复相同剖析。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 普通effectModel的大值map克隆与多次排序仍在热路径，连续候选列可省逐实例分配和重复排序；收益以实际帧率、编辑、内存组合判断。 |
@@ -30,6 +30,10 @@
 C一次定向六父：TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort、TestR13EffectsIntegerClockPauseWarmAndFrozenInput、TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary、TestR16ControllerRibbonPostorderTickAndMixedPublication、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments。在现R13/R16例补索引共享/候选值列隔离、作者增删/值更新和旧根不变的必要断言，不另建完整框架。其它直接私有测试仅机械适配以编译。根合并后R32岸浪生命周期与实际PRE2投影组合，再一次正常实图编辑/历史/恢复/保存冷开及镜头返回。
 
 WT tmp/wt/perf-effect-object-columns、branch codex/perf-effect-object-columns；C实施，根负责调研、文档、复核、集中产品测试、串行集成与清理。证据沿tmp/perf-20261107及2GiB范围；不重跑旧基线或r8剖析，不做新原机取证。
+
+同批A独立小段：既有load-ground-view-r8显示GroundView.Project累计约2.16CPU秒，其中Info整头取值处约0.26秒；ProjectAuthor到ProjectNativeAuthor还有按值传整个NativePointRecord的拷贝。water同包可直接读取NativePointView私有info中的宽/高/点数，保PointCount和Project原检查/错误顺序。ProjectAuthor仍必须经Record取得包含special coverage的真实值，随后以指向本次局部记录的私有只读helper完成投影；公开ProjectNativeAuthor保原按值接口并调用同一helper，nativeAuthor仅内部接指针以去掉又一次整记录参数拷贝。指针不逸出、不写入/借出页、不跳Record、不改变位映射、need/known检查或NativePointUnknownError全文，不新增缓存/完整性/额度。
+
+A沿TestR14NativeLow18ORPackedAndKnownDomains、TestR14NativeCOWRecordCopyAndIdentity、TestR15NativeSpecialCoverageAndWorkRecordHistory三父一次，补合法全/局部mask与稀疏未知错误的公开两入口对照、旧记录不改；使用原作者字节/固定mask预期，不从新helper回填。WT tmp/wt/perf-ground-project-copy。同一r8的load-big-cpu-r8中math/big冷样本主要main/worker分支分别约0.27/0.24CPU秒，不列本批重点、不据此判长期替换无效。两路互不写同文件，合并后共用一次正常实图。
 
 ## 综合性能第十批实施合同（2026-11-07）
 
