@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十一批：普通效果对象目录改为冻结索引和连续候选状态；第十批已验。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式df82a5b／perf-cull-reuse-r9。后续构建继续用独立槽。 |
-| 阶段 | 继续综合优化；最近正常实图11.888 FPS、冷开11.404s、保存1.784s、稳态Private1504MiB、小笔画0.410s；综合优秀目标未完成。 |
-| 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa）已合入；正常对照仍第十批df82a5b。 |
+| 轮次 | 综合性能第十一批已验：普通效果对象连续候选状态列，原点投影内部窄读及减少拷贝。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a2d2b81／perf-effect-columns-r10。后续构建继续用独立槽。 |
+| 阶段 | 继续综合优化；最近正常实图14.531 FPS、冷开10.056s、保存1.768s、稳态Private1513MiB、小笔画0.312s；综合优秀目标未完成。 |
+| 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa），正式实图a2d2b81；上批df82a5b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app的shore_runtime.go、effect_frame.go、scalar_runtime.go、node_runtime.go、attachment_runtime.go、prem_runtime.go、ribbon_runtime.go、effect_resources.go及新effect_objects.go；直接私有测试机械适配。A：water/types.go、native_points.go及原点直接测试。公开协议/数值/保存不改。 |
-| 下一步 | C、A已合入并通过根R32/投影三父组合；构建perf-effect-columns-r10，做一次正常实图。两WT已清，本目标共26个，不重复相同剖析。 |
+| 下一步 | 正常实图通过。第九至十一批已改变r8热点，复用20个粗阶段工具只采一次当前稳态profile-r11，据此确认下一批；不重复原基线/冷剖析。两WT已清，本目标共26个。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 普通effectModel的大值map克隆与多次排序仍在热路径，连续候选列可省逐实例分配和重复排序；收益以实际帧率、编辑、内存组合判断。 |
-| 最近验证 | 第十一批C六父首轮通过，根发现Undo新增实例断言可被缺项零值满足后，C只修测试并单独复验该父通过；A三父首轮通过。根f8a3ea7组合三父通过，本批正常实图待验。 |
+| 待证假设 | 本批FPS比上批约增22.2%，冷开/编辑改善，稳态Private仍增加约9.22MiB；继续以最新剖析判断剩余热点，不按旧分配数直接推断当前贡献。 |
+| 最近验证 | C六父首轮及单项Undo断言修正r1、A三父、根f8a3ea7组合三父通过；a2d2b81正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看。 |
 
 ## 综合性能第十一批实施合同（2026-11-07）
 
@@ -35,7 +35,11 @@ WT tmp/wt/perf-effect-object-columns、branch codex/perf-effect-object-columns�
 
 A沿TestR14NativeLow18ORPackedAndKnownDomains、TestR14NativeCOWRecordCopyAndIdentity、TestR15NativeSpecialCoverageAndWorkRecordHistory三父一次，补合法全/局部mask与稀疏未知错误的公开两入口对照、旧记录不改；使用原作者字节/固定mask预期，不从新helper回填。WT tmp/wt/perf-ground-project-copy。同一r8的load-big-cpu-r8中math/big冷样本主要main/worker分支分别约0.27/0.24CPU秒，不列本批重点、不据此判长期替换无效。两路互不写同文件，合并后共用一次正常实图。
 
-实施检查点：C 4df11e9→1171629，测试修正8a3bb70→e6d2eaa；A 8b06ffd→f8a3ea7。C六父首轮通过（effect-columns-cpu-r0.jsonl），复核发现Undo断言沿旧ID取零值仍可能过，已改按前后索引差取得唯一实际新增项并核非零实例，单独该R16父r1通过，产品未因此改动。A三父首轮通过（ground-project-cpu-r0.jsonl），Record的coverage与未知错误载荷保持。根完整产品diff/关键测试源审后，f8a3ea7的R32岸浪生命周期及两项PRE2投影组合通过（combined11-r0.jsonl）。均实际遥测off，未跑整包/race，尚待正式实图。两WT/junction已清，分支保留。
+实施检查点：C 4df11e9→1171629，测试修正8a3bb70→e6d2eaa；A 8b06ffd→f8a3ea7。C六父首轮通过（effect-columns-cpu-r0.jsonl），复核发现Undo断言沿旧ID取零值仍可能过，已改按前后索引差取得唯一实际新增项并核非零实例，单独该R16父r1通过，产品未因此改动。A三父首轮通过（ground-project-cpu-r0.jsonl），Record的coverage与未知错误载荷保持。根完整产品diff/关键测试源审后，f8a3ea7的R32岸浪生命周期及两项PRE2投影组合通过（combined11-r0.jsonl）。均实际遥测off，未跑整包/race。正式a2d2b81实图通过，两WT/junction已清，分支保留。
+
+combined-r10正常14.531 FPS、110.99CPU毫秒/呈现帧、冷开10.056s、保存1.768s。三类HTTP编辑/历史/恢复新帧、9927作者点、仅doo/w3e/wpm写集、3110成员及前缀、新PID冷开全点一致通过；返回/冷开各128项Scalar（sample775、16）。默认/广角/返回三图未见明显缺失，完整系统21349发射器仍运行。详细比较与有限视觉范围见成本报告顶部。
+
+本批后只补当前稳态诊断：profile-overlay-r11沿原20个入口，仅适配当前8处签名，25个Go overlay替换，产品文件不写；source=a2d2b81。沿xfsj-steady-profile.py热身10秒后20秒采样，不跑编辑/冷开剖析，不与编译/正常验收并行。旧r8的map克隆/剔除/标量分配已改变，不再作为当前剩余总量。
 
 ## 综合性能第十批实施合同（2026-11-07）
 
