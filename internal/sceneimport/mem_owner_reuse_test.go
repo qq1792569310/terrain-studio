@@ -2,6 +2,7 @@ package sceneimport
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 	"unsafe"
 
@@ -50,6 +51,43 @@ func TestMemOwnerCliffTextureReadSharesDocumentBody(t *testing.T) {
 	if source := b.importer.source("ground.blp"); source.Source != "map" || source.Bytes != len(raw) {
 		t.Fatal("共用正文改变来源记录", source)
 	}
+	t.Run("真实客户端冷读共享正文与wrapper独占边界", func(t *testing.T) {
+		client := r86xGroundClient(t, resourceMap{"client.tga": r5WaterTGA(4, 4, []byte{7, 8, 9, 255})})
+		i := *b.importer
+		i.game = client
+		preparation := &terrainPreparation{fixedInputs: true}
+		clientReads := 0
+		readSource := func(name string) ([]byte, string, error) {
+			clientReads++
+			return client.ReadSourceBuffer(name, nil)
+		}
+		first, firstSource, err := i.specialReadUsing("ground.blp", preparation, readSource)
+		if err != nil {
+			t.Fatal(err)
+		}
+		second, secondSource, err := i.specialReadUsing("ground.blp", preparation, readSource)
+		if err != nil || clientReads != 0 || !bytes.Equal(first, raw) || unsafe.SliceData(first) != unsafe.SliceData(view) || unsafe.SliceData(second) != unsafe.SliceData(view) || firstSource != secondSource || firstSource != b.importer.source("ground.blp") {
+			t.Fatal("固定池冷读未借同一Doc正文或改变实际来源", err, firstSource, secondSource, clientReads)
+		}
+		plain, _, err := i.specialRead("ground.blp", preparation)
+		if err != nil || !bytes.Equal(plain, raw) || unsafe.SliceData(plain) == unsafe.SliceData(view) {
+			t.Fatal("普通固定池读口不再给独立副本", err)
+		}
+		wrapper := &r86uDocumentReader{Document: document}
+		i.doc = wrapper
+		first, _, err = i.specialReadUsing("ground.blp", preparation, readSource)
+		if err != nil {
+			t.Fatal(err)
+		}
+		second, _, err = i.specialReadUsing("ground.blp", preparation, readSource)
+		if err != nil || wrapper.reads != 2 || !bytes.Equal(first, raw) || !bytes.Equal(second, raw) || unsafe.SliceData(first) == unsafe.SliceData(view) || unsafe.SliceData(second) == unsafe.SliceData(view) || unsafe.SliceData(first) == unsafe.SliceData(second) {
+			t.Fatal("嵌入wrapper绕过普通独占读口", err, wrapper.reads)
+		}
+		wrapper.err = errors.New("包装地图读取失败")
+		if _, _, err = i.specialReadUsing("ground.blp", preparation, readSource); !errors.Is(err, wrapper.err) || wrapper.reads != 3 {
+			t.Fatal("嵌入wrapper坏读被只读正文绕过", err, wrapper.reads)
+		}
+	})
 }
 
 // 同名同源同正文重读沿用已登记字符串；正文或来源改变仍按新读取替换。

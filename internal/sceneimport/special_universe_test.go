@@ -315,18 +315,36 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 			t.Fatal("冷包成功后scratch仍进入稳定目录")
 		}
 	})
-	t.Run("真实候选的map sidecar与ground编码源不借scratch", func(t *testing.T) {
-		b, files, clientFiles, _ := r86amFixedClient(t)
+	t.Run("真实Doc候选的map sidecar与ground编码源不借scratch", func(t *testing.T) {
+		b, _, clientFiles, _ := r86amFixedClient(t)
 		i, p := b.importer, b.prepared
 		if err := i.prewarmFixedModel(p, b, [4]byte{'C', 'L', 'I', 'F'}, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil {
 			t.Fatal(err)
 		}
 		_, _, fb := forkFixedModel(i, p, b)
+		if _, ok := fb.importer.game.(*gamedata.Client); !ok || fb.prewarmBase == nil || !fb.preparation.fixedInputs {
+			t.Fatal("夹具未到真实Client固定池冷分支")
+		}
 		var err error
 		ptr, before := &fb.readScratch[0], bytes.Clone(fb.readScratch)
-		files["map.tga"] = r5WaterTGA(4, 4, []byte{51, 52, 53, 255})
-		if _, err = fb.texture("map.blp", 14, false); err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
+		mapRaw := r5WaterTGA(4, 4, []byte{51, 52, 53, 255})
+		document := r86uTextureDocument(t, resourceMap{"map.tga": mapRaw})
+		fb.importer.doc = document
+		mapView, err := document.ReadOriginalTextureView("map.tga")
+		if err != nil || &mapView[0] == ptr {
+			t.Fatal("真实地图正文未与客户端scratch分离", err)
+		}
+		mapTexture, err := fb.texture("map.blp", 14, false)
+		if err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
 			t.Fatal("地图读取借了客户端scratch", err)
+		}
+		mapSource := fb.importer.source("map.tga")
+		mapPixels := bytes.Clone(fb.importer.textures[mapTexture.texture].Levels[0].Pixels)
+		if mapSource.Source != "map" || mapSource.Bytes != len(mapRaw) || !bytes.Equal(mapPixels[:4], []byte{51, 52, 53, 255}) {
+			t.Fatal("真实地图纹理未保持选源与原像素", mapSource)
+		}
+		if again, err := fb.texture("map.blp", 14, false); err != nil || again != mapTexture || fb.importer.source("map.tga") != mapSource || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
+			t.Fatal("真实地图cache重读改变来源或客户端scratch", err)
 		}
 		ground, err := fb.texture("ground.blp", 0, true)
 		if err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
@@ -343,6 +361,9 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 		}
 		if after, _ := fb.importer.textures[ground.texture].ModelBLP1Allocation(); after != groundID {
 			t.Fatal("后读替换了既存ground编码源")
+		}
+		if after, err := document.ReadOriginalTextureView("map.tga"); err != nil || &after[0] != &mapView[0] || !bytes.Equal(after, mapRaw) || !bytes.Equal(fb.importer.textures[mapTexture.texture].Levels[0].Pixels, mapPixels) || fb.importer.source("map.tga") != mapSource {
+			t.Fatal("后续客户端scratch覆盖地图正文、已发布像素或来源", err)
 		}
 	})
 }

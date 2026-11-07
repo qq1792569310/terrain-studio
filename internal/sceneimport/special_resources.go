@@ -63,9 +63,15 @@ func (i *importer) specialRead(name string, b *terrainPreparation) ([]byte, Reso
 	return i.specialReadUsing(name, b, nil)
 }
 
-// 只替换显式冷调用的客户端正文读取；地图与全部先读／实际来源／SHA门共用原流程。
+// 显式冷纹理借客户端缓冲时，具体Doc同时借只读正文；普通读口和wrapper仍给独立副本。
 func (i *importer) specialReadUsing(name string, b *terrainPreparation, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, error) {
-	return i.specialReadMember(name, b, readSource, nil)
+	var readMember func(string) ([]byte, error)
+	if readSource != nil {
+		if document, ok := i.doc.(*editdoc.Document); ok {
+			readMember = document.ReadOriginalTextureView
+		}
+	}
+	return i.specialReadMember(name, b, readSource, readMember)
 }
 
 // readMember只替换地图成员读取；nil沿普通独立副本读口。
