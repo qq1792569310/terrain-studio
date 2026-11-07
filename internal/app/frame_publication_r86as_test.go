@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -220,7 +221,7 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 	t.Run("both_single_kind_and_full_identity", func(t *testing.T) {
 		for _, kind := range []string{"both", "node", "scalar"} {
 			t.Run(kind, func(t *testing.T) {
-				_, doc, _, _, input := r86asOrdinaryRuntime(t, 2, kind)
+				owner, doc, clock, view, input := r86asOrdinaryRuntime(t, 2, kind)
 				for at, state := range doc.scalarObjects.states {
 					id := doc.scalarObjects.index.slots[at].id
 					if _, observed, err := doc.lastBundle.clock.scalarPublished.lookup(id); err != nil || observed != (kind != "node") {
@@ -230,6 +231,12 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 					scalar, se := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
 					if (ne == nil) != (kind != "scalar") || (se == nil) != (kind != "node") || node != state.nodeResult || scalar != state.result {
 						t.Fatal("双Resolver或单类nil语义改变", kind, ne, se)
+					}
+					if node != nil && (node.Info().PreF || state.anchor != ordinaryAnchorFor(clock.objects[id]) || state.globalRevision != clock.ribbonGlobalRevision) {
+						t.Fatal("普通首帧节点未接纳已核锚或错误置前F", kind)
+					}
+					if kind == "both" && (node.Info().Time != scalar.Info().Time || scalar.Info().PreF) {
+						t.Fatal("首帧动态节点与标量Time或前F分离")
 					}
 					for n := 0; n < 4; n++ {
 						badID, key, source := id, state.asset.key, state.asset.source
@@ -274,6 +281,21 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 				}
 				if _, found, err := (scalarObservations{}).lookup(index.slots[0].id); found || err != nil {
 					t.Fatal("尚未发布的查询头没有保持缺项", err)
+				}
+				if kind == "node" {
+					// 第十四批节点独立接纳anchor/global；缺scalar不再承担时钟尾写。
+					id := index.slots[0].id
+					previous := doc.scalarObjects.get(id)
+					frameMS, global := int32(73), uint32(19)
+					r36HostControl(t, clock, PlaybackControl{GlobalElapsedMS: &global, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: previous.asset.key, FrameMS: &frameMS}}})
+					if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err != nil {
+						t.Fatal(err)
+					}
+					next := doc.scalarObjects.get(id)
+					info := next.nodeResult.Info()
+					if next.anchor != (ordinaryPlaybackAnchor{frame: 73}) || next.globalRevision != clock.ribbonGlobalRevision || next.globalRevision == previous.globalRevision || next.plainF || next.result != nil || info.PreF || info.Time.FrameMS != 73 || info.Time.GlobalElapsedMS != 19 || previous.nodeResult.Info().Time.FrameMS != 0 {
+						t.Fatal("纯节点seek/global未接纳新锚、借旧Time或改写旧根")
+					}
 				}
 
 			})
@@ -329,6 +351,10 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		}
 		if &doc.scalarObjects.states[0] == &oldTable.states[0] || !reflect.DeepEqual(oldTable.states, oldValues) || r86asHoldsResult(fresh.NodePoses, state.nodeState) || r86asHoldsResult(fresh.ScalarResults, state.nodeState) {
 			t.Fatal("新帧复写旧状态列，或renderer结果视图持有hint根")
+		}
+		current := doc.scalarObjects.get(id)
+		if current.nodeResult.Info().Time != current.result.Info().Time || current.nodeResult.Info().Time.FrameMS != 80 || !current.nodeResult.Info().PreF || !current.result.Info().PreF {
+			t.Fatal("新动态节点与标量没有使用同候选Time和前F")
 		}
 		for at, previous := range oldTable.states {
 			if doc.scalarObjects.states[at].scalarObjectAuthor != previous.scalarObjectAuthor {
@@ -462,6 +488,12 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 		author.fullKey[31]++
 		changed.scalarObjectAuthor = &author
 		doc.scalarObjects.states[doc.scalarObjects.index.objects[id]] = changed
+		// 第十四批先改变global，让节点候选更新锚并清plainF，再由原fullKey错误拒绝整帧。
+		global := uint32(37)
+		r36HostControl(t, clock, PlaybackControl{GlobalElapsedMS: &global})
+		if changed.globalRevision == clock.ribbonGlobalRevision || !changed.plainF {
+			t.Fatal("失败夹具未形成节点候选的实际时钟变化")
+		}
 		// 第十二批scalar_runtime.go作者头冻结；只在新头故意损坏fullKey，仍须拒绝且保原活表／布局。
 		before := doc.scalarObjects
 		beforeValues := append([]scalarObjectState(nil), before.states...)

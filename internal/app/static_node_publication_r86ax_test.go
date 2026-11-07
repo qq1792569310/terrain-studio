@@ -47,7 +47,7 @@ PivotPoints 1 { {0,0,0}, }`
 	view := r13EffectView(t)
 	wantFirst := mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 0}
 	wantMoved := mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 0}
-	check := func(frame render.ModelFrameInput, frameMS int32, want mdx.ClassicMatrix48) *mdx.NodePoseResult {
+	check := func(frame render.ModelFrameInput, frameMS int32, preF bool, want mdx.ClassicMatrix48) *mdx.NodePoseResult {
 		t.Helper()
 		node, e := frame.NodePoses.ResolveNodePoseResult(object.ID, asset.Key, asset.SourceKey)
 		if e != nil || node == nil {
@@ -63,6 +63,10 @@ PivotPoints 1 { {0,0,0}, }`
 		input.Scalar, e = frame.ScalarResults.ResolveClassicScalarResult(object.ID, asset.Key, asset.SourceKey)
 		if e != nil {
 			t.Fatal(e)
+		}
+		// 第十四批同候选节点Time供标量复用；静态命中和作者失效保各自真实前F。
+		if input.Scalar.Info().Time != info.Time || input.Scalar.Info().PreF != preF || info.PreF != preF {
+			t.Fatal("静态节点与标量没有使用同一真实Time或前F")
 		}
 		sample, e := definition.NewSampler().Sample(input)
 		if e != nil || len(sample.Groups) != 1 || sample.Groups[0] != want {
@@ -87,7 +91,7 @@ PivotPoints 1 { {0,0,0}, }`
 		}
 		return count
 	}
-	old := check(first, 0, wantFirst)
+	old := check(first, 0, false, wantFirst)
 	oldInfo := old.Info()
 	before := doc.scalarObjects.get(object.ID)
 	// 索引来自node_runtime.go的冻结视图；只观察身份根，不向其中挂入可写状态。
@@ -101,7 +105,7 @@ PivotPoints 1 { {0,0,0}, }`
 	paused := false
 	r36HostControl(t, clock, PlaybackControl{Paused: &paused})
 	next := r36HostStep(t, owner, tick, doc, clock, 80)
-	fresh := check(next, 80, wantFirst)
+	fresh := check(next, 80, true, wantFirst)
 	after := doc.scalarObjects.get(object.ID)
 	if after.nodeState != before.nodeState || after.state == before.state || after.scalarObjectAuthor != before.scalarObjectAuthor {
 		t.Fatal("静态节点未跳过Prepare，或动态标量错误复用")
@@ -135,7 +139,7 @@ PivotPoints 1 { {0,0,0}, }`
 		t.Fatal(err)
 	}
 	moved := r36HostStep(t, owner, tick, doc, clock, 160)
-	movedNode := check(moved, 160, wantMoved)
+	movedNode := check(moved, 160, false, wantMoved)
 	if doc.scalarObjects.index != index || moved.NodePoses.(frozenNodePoseView).index != index || moved.ScalarResults.(frozenScalarView).index != index {
 		t.Fatal("作者值更新后的新帧未复用冻结布局")
 	}

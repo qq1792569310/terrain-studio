@@ -264,6 +264,10 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		if coldValue.scalarObjectAuthor == nil || coldValue.anchor != (ordinaryPlaybackAnchor{}) || coldValue.result.Info().PreF {
 			t.Fatal("零历史锚误作已成立的首帧F")
 		}
+		// 第十四批复用node_runtime.go已核时钟；真实节点结果须与scalar同Time及首帧F0。
+		if coldValue.nodeResult == nil || coldValue.nodeResult.Info().Time != coldValue.result.Info().Time || coldValue.nodeResult.Info().PreF {
+			t.Fatal("普通首帧未到共同节点时钟或节点F错误")
+		}
 		r36HostValues(t, doc.scalarObjects.get(id).result, false, 0)
 		rng := r8AppPeek(t, owner.random)
 		r36HostStep(t, owner, tick, doc, clock, 1500)
@@ -272,6 +276,9 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		r36HostValues(t, value.result, true, 750)
 		if !value.plainF || !value.result.Info().PreF || len(doc.objects.values) != 0 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != rng {
 			t.Fatal("普通loop清F或标量历史创建了FX／随机")
+		}
+		if value.nodeResult.Info().Time != value.result.Info().Time || !value.nodeResult.Info().PreF {
+			t.Fatal("普通循环节点与标量Time或前F分离")
 		}
 		r36HostSample(t, doc, history, object)
 		oldResult, err := cold.ScalarResults.ResolveClassicScalarResult(id, object.Asset, object.ModelSourceKey)
@@ -305,6 +312,9 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		if seekValue.anchor != (ordinaryPlaybackAnchor{sequence: 0, frame: 750, timeline: 2750}) || seekValue.scalarObjectAuthor != coldValue.scalarObjectAuthor || coldValue.anchor != (ordinaryPlaybackAnchor{}) {
 			t.Fatal("seek未记录紧凑实际锚、重建作者头或改写旧历史")
 		}
+		if seekValue.nodeResult.Info().Time != seekValue.result.Info().Time || seekValue.nodeResult.Info().PreF {
+			t.Fatal("seek后的节点与标量Time或前F分离")
+		}
 		if seekValue.result.Info().PreF {
 			t.Fatal("真正seek没有给local F0")
 		}
@@ -314,6 +324,9 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		globalValue := doc.scalarObjects.get(id)
 		if globalValue.anchor != seekValue.anchor || globalValue.globalRevision != clock.ribbonGlobalRevision || globalValue.globalRevision == seekValue.globalRevision || globalValue.scalarObjectAuthor != coldValue.scalarObjectAuthor {
 			t.Fatal("global控制改写实际锚或没有单独更新global历史")
+		}
+		if globalValue.nodeResult.Info().Time != globalValue.result.Info().Time || globalValue.nodeResult.Info().PreF {
+			t.Fatal("global变化后的节点与标量Time或前F分离")
 		}
 		if globalValue.result.Info().PreF {
 			t.Fatal("显式global锚控制丢了原F0兼容")

@@ -142,7 +142,9 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if err != nil {
 				return err
 			}
-			preF := before.nodeF && before.anchor == ordinaryAnchorFor(anchor) && before.globalRevision == clock.ribbonGlobalRevision
+			historyAnchor := ordinaryAnchorFor(anchor)
+			sameClock := before.anchor == historyAnchor && before.globalRevision == clock.ribbonGlobalRevision
+			preF := before.nodeF && sameClock
 			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
@@ -151,6 +153,11 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if err != nil {
 				return err
 			}
+			// 标量随后沿同一候选复用本次Time和锚判断，首帧的false不能被置为true。
+			if !sameClock {
+				before.plainF = false
+			}
+			before.anchor, before.globalRevision = historyAnchor, clock.ribbonGlobalRevision
 			before.nodeF = true
 		}
 		out.states[i] = before

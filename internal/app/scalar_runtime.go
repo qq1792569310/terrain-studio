@@ -335,20 +335,33 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		slot := slots[i]
 		id := slot.id
 		before := &table.states[i]
-		anchor, exists := clock.objects[id]
-		if !exists || anchor.asset != before.asset {
-			return errors.New("普通标量目录与同代clock来源不符")
-		}
 		source := &index.sources[slot.source]
+		preparedNode := source.node != nil && !source.ribbon
+		var anchor playbackAnchor
+		if !preparedNode {
+			var exists bool
+			anchor, exists = clock.objects[id]
+			if !exists || anchor.asset != before.asset {
+				return errors.New("普通标量目录与同代clock来源不符")
+			}
+		}
 		definition := source.scalar
 		if definition != nil && source.scalarKey != before.fullKey {
 			return errors.New("普通标量完整源策略改变")
 		}
-		modelTime, err := times.resolveAnchoredTime(anchor)
-		if err != nil {
-			return err
+		var modelTime mdx.ClassicTime
+		var historyAnchor ordinaryPlaybackAnchor
+		var err error
+		if preparedNode {
+			// 本槽来自本阶段成功的Prepare或ReuseStatic；完整clock来源及锚变化已在节点阶段处理。
+			modelTime = before.nodeResult.Info().Time
+		} else {
+			modelTime, err = times.resolveAnchoredTime(anchor)
+			if err != nil {
+				return err
+			}
+			historyAnchor = ordinaryAnchorFor(anchor)
 		}
-		historyAnchor := ordinaryAnchorFor(anchor)
 		pub := objects.get(id).publication
 		if source.ribbon && pub == nil {
 			return errors.New("混合标量缺少本次实际publication")
@@ -361,10 +374,12 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 					return errors.New("混合模型缺少本次共同节点结果")
 				}
 			}
-		} else if before.anchor != historyAnchor || before.globalRevision != clock.ribbonGlobalRevision {
+		} else if !preparedNode && (before.anchor != historyAnchor || before.globalRevision != clock.ribbonGlobalRevision) {
 			before.plainF = false
 		}
-		before.anchor, before.globalRevision = historyAnchor, clock.ribbonGlobalRevision
+		if !preparedNode {
+			before.anchor, before.globalRevision = historyAnchor, clock.ribbonGlobalRevision
+		}
 		if definition == nil {
 			return nil
 		}
