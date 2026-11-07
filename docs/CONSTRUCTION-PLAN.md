@@ -9,13 +9,13 @@
 | 轮次 | 第二十四批：renderer稳定对象/来源/可见工作列表复用，合并多消费者的全目录重复扫描。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式14cd38f／perf-pre2-preview-r22，后续仍独立槽。 |
 | 阶段 | 小笔画0.186s、拖动0.520s、矩形0.718s，正常20.007 FPS；冷开10.052s、保存1.713s、稳态Private1460.48MiB，整体优秀目标未完成。 |
-| 基线提交 | a4f905b维护检查点；产品7595215、正式14cd38f，阶段结果f49f08b提交后profile-r20已完成。 |
+| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），定向CPU/组合通过；上一正常来源仍14cd38f，profile-r20已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B：render/renderer.go、doodad_visibility.go、model_sample.go、model_sample_parallel.go、ribbon_frame.go、pre2_frame.go、local_light.go、新model_scene_workset.go及直接测试；model_snapshot.go仅摘要原字流写入复用所需。根文档/组合/实图，不改app/纯核/FW/libs。 |
-| 下一步 | B在tmp/wt/perf-render-workset具体实施，根源审/集中组合/单次build-r23与combined-r23；本阶段提交后再profile-r21。48WT已清，第二十批WT保留。 |
+| 下一步 | 根单次build-r23与combined-r23；正常阶段结果提交后再profile-r21。49WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 正常FPS高20.30%、拖动apply少0.260s；新profile的效果发布34.49ms、renderer准备14.37ms。稳定目录重复扫描已成为较大剩余成本；后续收益待实现，未称全部动画分级或GPU迁移完成。 |
-| 最近验证 | 本批A四父/C五父/根两父首过；14cd38f实图编辑历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。小笔画apply与拖动历史略退，如实分列。 |
+| 最近验证 | 本批B五父r0通过、两父夹具修正后r1通过；根R16/R46两父0.785s首过。新正常实图待执行，未将局部CPU当性能结论。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -29,16 +29,20 @@
 
 根依据r20行级profile确认：renderer准备14.37ms/帧，filterDoodadDraws1.39CPU秒、prepareRibbonFrame0.70s、freezeFXLightSlots0.56s，主收集和并行计划另有重复object/source/culled查表；同图17234对象而默认仅约百个模型需要实际取样。本批处理上述共同目录遍历，不单独调小哈希/算术；CPU字典及提交准备不能直接搬GPU免掉来源/提交工作，先整理静态元数据和可见工作集，GPU计算方向留给后续profile。
 
-- sceneData持有私有、只读、按scene.order排列的工作列表，元素引用已有objectGPU、modelSourceGPU及ID/来源/本视图剔除事实；允许拆为稳定对象行和视图行。同对象目录/View复用，成功publishObjectEvents非空时与doodadCull一同失效；View.Revision变化重建，失败Apply/SetView保持旧状态，新Open/Recover得到新scene不继承旧引用。source目录只在冷构造/恢复建立，热对象替换沿已有事件；不另造generation、锁或防御框架。
+- sceneData持有私有、只读、按scene.order排列的工作列表，元素引用已有objectGPU、modelSourceGPU及ID/来源/本视图剔除事实；允许拆为稳定对象行和视图行。同对象目录/View复用，成功publishObjectEvents非空时与doodadCull一同失效；View.Revision变化重建，失败Apply/SetView保持旧状态，新Open/Recover得到新scene不继承旧引用。source既有条目不热替换；PrepareObjectResources可暖追加独立新来源，实际对象使用新来源仍沿成功事件失效；不另造generation、锁或防御框架。
 - 对外DoodadCullSelection继续仅持对象集合/视图版本，不能回指scene、object或GPU资源。工作列表只在renderer owner构建并在现有并行取样前冻结；并行worker只读，旧帧仍只持其已有正文/资源，不把工作列表塞入flight或快照。新缓存随scene/对象失效释放，不引入跨场景常驻全局缓存。
 - 保原场景次序，整理供主收集/planModelSamples使用的有效行：ShadowOnly不入普通收集；已剔除、来源有效且无RIBB的实例原appendObjectPRE2本就空返回，可不再逐帧走该空分支。来源缺失行仍保原串行报错位置，屏外RIBB仍按原完整发布输入取样，保持主队列前缀、统计和错误接纳边界。计划切片按实际工作行分配，不再按全图对象数创建大空列。
 - prepareRibbonFrame复用按源资格冻结的普通RIBB行；preparePRE2Frame缺快照分支复用普通PRE2资格，派生及所有本帧model映射/完整stamp/来源/混合族/重复身份检查保持。不缓存每帧Node/Scalar/Time/FX快照或动态model映射，不省合法消费者需要的本帧校验。
 - filterDoodadDraws复用隐藏普通DOO行，保对完整PRE2输入及RIBB的旧过滤行为、实际代次、原队列统计；不能只因正常app输入通常已投影就删此能力。可见性摘要可随scene/View保存原串行字流，写入主摘要时不另加长度/域/计数，保持原顺序、ShadowOnly/非DOO排除和每对象domain+ID+visible编码。仅原字流复用，不缓存整个主帧摘要或旧票据。
 - freezeFXLightSlots复用非ShadowOnly且可见的普通对象行，仍从本帧PRE2/RIBB实例映射确定实际key、分别检查有无效果及原派生顺序；灯的世界位置、接收槽、帧摘要照常取本次值。剔除语义、负scale/声明盒/视锥规则不改，也不引入另一套空间索引。
 - 新TestModelSceneWorksetReuseAndInvalidation沿已有fakeResources/真实模型夹具，覆盖同目录复用、移动/删除/同slot换代和view改变后的工作资格/原序、失败保持旧集合、旧冻结输入/快照不被覆盖，以及原逐项可见性摘要字流与复用字流一致。内部字段断言仅核本批缓存所有权，注释注明来源；不读取存档、不按新got回填expected。
-- B CPU仅一次六父：新父、TestR108RendererDoodadDeclaredVisibility、TestR101FXLocalLightOwnershipAndFreeze、TestR16RibbonFrameBundleIdentityAndAtomicity、TestR4RendererSnapshotValidationAndAtomicFailure、TestR4RendererSnapshotOldFramesCaptureAndRecovery。无新增并发机制，不另跑race。根组合TestR16ControllerRibbonPostorderTickAndMixedPublication与TestR46HostNodeHintAcceptanceAndRecovery两父，再单次正常build-r23/combined-r23；本阶段结果提交后更新profile-r21。失败保原件，定位后只复验受改集合。
+- B CPU仅一次七父：新父、TestR108RendererDoodadDeclaredVisibility、TestR101FXLocalLightOwnershipAndFreeze、TestR16RibbonFrameBundleIdentityAndAtomicity、TestR4RendererSnapshotValidationAndAtomicFailure、TestR4RendererSnapshotOldFramesCaptureAndRecovery、TestR116PRE2FinalDrawQualification。R108仅适配私有字段/调用签名，原断言保持；R116属于本批直接受改过滤消费者，其旧投影夹具按下方已核现行合同修正。无新增并发机制，不另跑race。根组合TestR16ControllerRibbonPostorderTickAndMixedPublication与TestR46HostNodeHintAcceptanceAndRecovery两父，再单次正常build-r23/combined-r23；本阶段结果提交后更新profile-r21。失败保原件，定位后只复验受改集合。
 
 B由新Sol/max代理在tmp/wt/perf-render-workset实施，不承担调研/归档/核查。临时modfile指固定主仓FW，不删除框架占位/建junction；沿原Go1.26.0/遥测off/2GiB。根串行合并后及时标准Git移除此新WT，旧被拒或暂停WT保持。当前只是已审定施工合同，不预填正常FPS或所有动画/GPU完成结论。
+
+定向CPU r0七父：五父通过，新父生命周期子通过；新父完整FX子与R116三个子在合法入口前报“PRE2提交目录内没有实际模型消费者”。根核当前未改的appendObjectPRE2与finishPRE2Frame，以及ecf788e原提交：自第三批起屏外普通PRE2不再伪收集，完整Snapshot可保留，但PRE2DrawModels必须是实际消费者；旧R116仍把屏外实例列为eligible，未适配既有合同。不是本批工作列表改变产品准入。授权B保完整Snapshot/Bindings，DrawModels改明确空或仅102，Collected按已生效成功消费者从1/2改0/1；原Stage/年龄/绑定错误与旧包断言保持。晚过滤合成前缀子仍用独立候选eligible表注入101/102，保原2消费者及不回填expected，不写穿旧frame浅拷贝map。只复验新父/R116两父，保render-workset-cpu-r0.jsonl失败原件，不修改产品门或重跑旧基线。
+
+实施与组合检查：B源f67d3f1→主线25b81ec，十二个render文件；私有modelWorkset统一拥有selection/有序collect/RIBB/visible/hidden与原可见性字流，无外部选择回链。主收集和plans只分配实际工作行；纯PRE2缺快照资格、RIBB本帧映射、当前World/地形LUT/光槽与原失败/退休保持。r0包0.585s为含夹具失败原件，五父通过；r1只新父/R116两父通过0.509s，产品无改。根25b81ec的R16混合发布/R46恢复两父首轮0.785s，combined24-r0.jsonl及source/status/go-env已留。无全包/race或额外GPU矩阵。新WT标准Git移除成功，累计49；旧被拒WT/正式产物与证据保持。正常实图尚待，不将CPU局部检查称性能收益。
 
 ## 第二十三批普通PRE2屏外低频合同（2026-11-07）
 
