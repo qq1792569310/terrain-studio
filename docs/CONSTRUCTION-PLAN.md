@@ -9,12 +9,12 @@
 | 轮次 | 第二十三批：普通非RIBB PRE2屏外错峰低频更新，可见/首次/控制变化立即发布。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式14cd38f／perf-pre2-preview-r22，后续仍独立槽。 |
 | 阶段 | 小笔画0.186s、拖动0.520s、矩形0.718s，正常20.007 FPS；冷开10.052s、保存1.713s、稳态Private1460.48MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十三批产品7595215（含9a6592a）、正式14cd38f，combined-r22首轮通过；提交阶段结果后更新profile-r20。 |
+| 基线提交 | 第二十三批产品7595215（含9a6592a）、正式14cd38f，combined-r22首轮通过；阶段结果f49f08b提交后profile-r20已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：新mdx/pre2_preview.go及直接测试，提供候选上的本帧延期标记；C：app/effect_frame.go、新pre2_preview.go及直接测试，普通非RIBB PRE2接错峰节拍。根文档/组合/实图，不改FW/libs。 |
-| 下一步 | 提交本阶段正常结果后更新profile-r20，再决定下一主要成本。48WT已清，第二十批WT保留。 |
+| 下一步 | 按profile-r20处理renderer重复全对象目录扫描与查表，具体合同落盘后分派。48WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常FPS高20.30%、拖动apply少0.260s，屏外近似后完整存活数下降；可见发射器/三图保持，仍需阶段后profile定位下一热点，未称全部动画分级或GPU迁移完成。 |
+| 待证假设 | 正常FPS高20.30%、拖动apply少0.260s；新profile的效果发布34.49ms、renderer准备14.37ms。稳定目录重复扫描已成为较大剩余成本；后续收益待实现，未称全部动画分级或GPU迁移完成。 |
 | 最近验证 | 本批A四父/C五父/根两父首过；14cd38f实图编辑历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。小笔画apply与拖动历史略退，如实分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -44,6 +44,12 @@ A/C在tmp/wt/perf-pre2-preview-core、perf-pre2-preview-app具体实施；根先
 正常实图：14cd38f正式perf-pre2-preview-r22，combined-r22一次通过。401次Present/20.007 FPS，前16.631，高20.30%；CPU77.50ms/帧，前86.17，少8.67ms。小笔画apply/Undo/Redo中位0.186/0.185/0.145s（前0.177/0.266/0.254），拖动0.520/0.325/0.280s（前0.779/0.281/0.259），矩形0.718/0.668/0.700s（前0.724/0.748/0.773）。拖动apply少0.260s，小笔画Undo/Redo少0.081/0.109s，矩形Undo/Redo少0.080/0.073s；小笔画apply多0.009s、拖动Undo/Redo多0.044/0.020s，未全面同向。冷开10.052s、保存1.713s，较前少0.280/0.105s；稳态Private1460.475MiB多4.265MiB，最终1687.68/峰值1688.12MiB，峰值少31.23MiB。仍同图/机位、新PID、暖10秒/两窗10秒、无并行编译/测试、未清OS缓存，不作统计显著或全部波动归因。
 
 三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询，sample970/32。默认→广角→返回仍29→292→29发射器、19→25→19批绘制；默认可见存活5913（前5891）、广角4728（前4772）、返回4695（前4708）。完整稳态仍21349发射器/6710模型，但存活310489（前356365），真实已分配429650槽；屏外低频确实改变相位/存活量，不再冒完整运行态与旧逐帧一致。根已看三PNG，未见明显新增缺失；非全视角、每次瞬时入镜或原机像素/独立GPU计时保证。原件profile/xfsj-combined-r22/result.json、save-audit.json、build-r22/build-result.json；先提交本阶段，再采profile-r20，不重复旧CPU或旧基线。
+
+阶段后profile-r20已完成：source f49f08b，产品仍7595215，原20阶段/25替换；20.119s/370 Present，含采样18.391 FPS、CPU78.93ms/帧，正常结果仍20.007。inclusive墙钟均值Tick50.500ms、globalStep1.536ms、publishEffects34.489ms（前42.412）、普通节点5.391ms、Renderer.Prepare14.372ms；371阶段与370 Present有端点差异。PRE2 publishParams累计CPU2.60s（前4.82）、stepEmitter1.34s（前2.22），普通节点prepareSampleBatch3.20s；父子不可相加。
+
+分配13796.59MiB/21734140次，按370帧37.288MiB/58741次（前49.451MiB/62928次），26自然GC/0强制GC；诊断Private1450.70MiB。renderer累计4.83CPU秒，其中filterDoodadDraws1.39s、prepareRibbonFrame0.70s、freezeFXLightSlots0.56s；后两者与主循环/并行计划反复扫描同17234对象、查object/source/剔除map，当前可见模型仅约百个。行级profile支持整理稳定目录并复用可见工作列表，先处理这段整体重复工作，不继续微调粒子算术或批次锁，也不把CPU目录查表直接搬到GPU。
+
+small三笔画11.84ms/三Stamp11.23ms；drag笔画369.14ms/16Stamp177.37ms；rect维护累计CPU0.51s、Query0.50s、WPM0.31s。rect globalStep墙钟50次共356.20ms、均7.124ms，高于稳态，scope等待期间的发布/全局fallback关系保留为后续候选，不未经定位就改延期语义。原件profile/xfsj-profile-r20及profile-cum-r20.txt、profile-render-cum-r20.txt、profile-render-list-r20.txt、profile-rect-author-r20.txt；未重复测旧点、冷开/保存profile或全量测试。
 
 ## 第二十二批普通节点帧内共享取样合同（2026-11-07）
 
