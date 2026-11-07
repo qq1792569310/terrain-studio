@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十七批：无其它逐帧CPU消费者的普通节点/标量/PRE2共享屏外250ms节拍，入镜前完整更新。 |
+| 轮次 | 第二十八批：作者调度页整批写入＋冻结维护WPM普通2×2细格复用，优先矩形编辑大头。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式1e0e118／perf-ordinary-preview-r26，后续仍独立槽。 |
-| 阶段 | 本批正常实图通过，24.594 FPS；小笔画0.178s、拖动0.431s、矩形0.637s；CPU59.21ms/帧。稳态Private多20.76MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十七批产品e99cd0b（C源84d34d1）；正式1e0e118实图通过，上一profile-r23。 |
+| 阶段 | 上一批正常24.594 FPS已提交，r24已收口；本批合同审定，待两个独立WT实施，不预填收益。 |
+| 基线提交 | e421a49文档检查点，产品e99cd0b；正常1e0e118、profile源9d4641b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、effect_frame.go、attachment_runtime.go、新ordinary_preview_test.go；必要直接私有调用测试适配。根文档/一次单帧诊断/组合/实图。纯核/render/FW/libs不改。 |
-| 下一步 | profile-r24已收口；按矩形编辑当前大头确定作者调度页/WPM整批复用合同。52WT已清，恢复峰值与第二十批保留。 |
+| 本批白名单 | A1：war3/cliff/topology.go及新author_schedule_batch_test.go；A2：editdoc/pathing_terrain.go及新pathing_maintenance_batch_test.go。根文档/组合/实图；app/render/FW/libs不改。 |
+| 下一步 | height_sets复用A1；新pathing_maintenance_batch承担A2。根源审/串行合并→两父组合→build-r27/combined-r27→提交→profile-r25。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 效果发布已降至30.959ms/帧，矩形作者逐块schedule COW与维护WPM仍占0.22/0.28CPU秒；整批复用收益待实施，恢复峰值原因未证。 |
-| 最近验证 | C五旧父首过，新父修RIBB夹具后通过；根三消费者首过。build-r26/combined-r26首过，三类编辑/历史/恢复/保存冷开、256项Scalar及三图已核；无全套/新race。 |
+| 待证假设 | r24矩形作者scheduleSet0.22CPU秒、维护WPM0.28CPU秒；页整批与普通2×2细格复用可减少同源重复，实际收益待验。恢复峰值仍未证。 |
+| 最近验证 | 上一批C六父/根三消费者、combined-r26及profile-r24已收口；本批尚未实施或测试。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,19 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十八批作者与维护整批复用合同（2026-11-07）
+
+本批依据新r24，不凭旧热点延续：矩形作者PrepareAuthor0.36CPU秒，其中最终scheduleSet0.22秒，peek唯一上游为prepareAuthor；维护PlanMaintenance约0.51秒、WPM重建0.28秒。这两段覆盖矩形提交前后关键路径，比继续压节点查表小项优先。原生完整WPM规则保持，优化同一不可变输入的重复计算。现CPU页/selector反馈要在作者或维护候选提交前可读，逐小块迁GPU需要派发/读回边界；本批先用现成页写器和细格输入不变量，未测GPU候选收益不作否定结论。
+
+- A1复用height_sets代理，新tmp/wt/perf-author-schedule-batch：只在prepareAuthor已收齐updates的最终循环内建立既有scheduleWriter并挂到局部r.writer；所有scheduleSet结束后freeze并清writer，再执行原r.seal/n.refreshTopologyCost/n.seal。与已有BindSchedulePathing的私有页周期一致，本区间无外部Stage消费者，不扩张writer寿命、不跨作者笔复用。原updates/mark顺序、TileQuery生产计数/trace、pending计数、Dirty/PendingAuthorOrder、旧缓存/ExecutedWPM、heightSources和Actions保持。r.copied继续是本笔实际复制量，旧根不可写，失败不接纳。只改topology.go及新author_schedule_batch_test.go，不修改scheduleWriter、pageSet、native/坐标计算或预期规则。
+- A1新增TestPrepareAuthorSchedulePageBatch，实际PrepareAuthor覆盖跨256槽页的多数更新、旧已dirty状态/后继作者；核事前定义的dirty/顺序/原执行字段、旧根持有、最终writer清除和与原逐项COW身份等价。对照仅用原未改逐项COW在测试构造合法参考，不从新got回填expected；可以沿原fixture，避免另造框架。CPU一次四父：新父、TestR86ajSchedulePageEpochKeys、TestR21HeightOriginSchedulesNativePathing100、TestR21HeightOriginPreservesPendingAndBuildOrder。无新并发，不跑race/全套。
+- A2新Sol/max代理，新tmp/wt/perf-pathing-maintenance-batch：仅在rebuildTerrainMaintenanceChunk这一次冻结Stage/矩形内复用无特殊terrain模型的普通2×2 WPM细格结果。原px/4与(px+2)/4、py/4与(py+2)/4在2×2块内相同；bounds、水、cliff、palette与六许可结果也相同。用本函数局部有界表/就地小结构缓存成功flags；每chunk最多8×8个2×2键，不加跨Stage/global缓存或新模式开关。实际特殊terrain存在（含坏索引）时仍原逐像素flags，不能把PathingPixel不同颜色合并；可缓存本chunk的特殊成员判定，语义沿原terrainSpecial。
+- 保原x外/y内逐格访问、p.cell/set、低6位掩码、其它层/计数、VisitedCells、selector1反馈、touched与每格后view.err检查；只省重算，不跳格/调序。只有成功flags可命中，错误不转换为缺失或普通格；不提前批读未达输入。局部表不进入pointPlan、作者热核、冷开并行核、旧Stage或保存状态，不跨候选复用。flags本体及现point错误传播无需改写，禁止借此重写六类规则。
+- A2新增TestMaintenancePathingQuadReuse，沿真实Stage/原r2ReferenceTerrain覆盖四象限nearest差异、非4tile裁边、特殊模型同2×2内不同像素以及旧Stage与可变作者隔离；用固定/原独立参考期待完整低6位，不能只证明缓存命中。已有错误与零发布由原父继续检查，不再造注入框架。CPU一次五父：新父、TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback、TestMaintenancePathingFrozenPointReuse、TestMaintenancePathingPageCandidateAtomicity、TestR21HeightPathingScheduleAndFailureAtomicity。无新并发，不跑race/全套。
+- 两工作树文件完全分离，各自中文提交；根审后串行合并，组合仅editdoc.TestTerrainGlobalSmoothMatchesBrushAndHistory与app.TestR12ControllerNoiseBackpressureAndRecoveryKeepAuthorState。一次build-r27/combined-r27，沿三类HTTP编辑、历史、恢复、新帧、保存审计/冷开和三图；提交正常结果后profile-r25再决定下一批。保首轮失败，修因后仅复验受改项，不以档案正文作主仓预期。
+
+本轮tmp额度2GiB，Go1.26.0/遥测off与固定FW临时modfile沿既有环境；不删third_party占位/建junction。根与最多两个实施者同时运行，未新增共享线程/锁/GPU API。根串行合并后标准Git清这两个新WT；第二十批已拒WT、其它已拒清理类型、config/原图/用户文件和正式证据保持。
 
 ## 第二十七批普通动画共同预览节拍合同（2026-11-07）
 
