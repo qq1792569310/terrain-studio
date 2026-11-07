@@ -223,7 +223,7 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 				_, doc, _, _, input := r86asOrdinaryRuntime(t, 2, kind)
 				for at, state := range doc.scalarObjects.states {
 					id := doc.scalarObjects.index.slots[at].id
-					if _, observed := doc.lastBundle.clock.scalarPublished.lookup(id); observed != (kind != "node") {
+					if _, observed, err := doc.lastBundle.clock.scalarPublished.lookup(id); err != nil || observed != (kind != "node") {
 						t.Fatal("纯节点缺观测或标量已发布语义改变", kind)
 					}
 					node, ne := input.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
@@ -249,6 +249,11 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 						if _, err := input.ScalarResults.ResolveClassicScalarResult(badID, key, source); err == nil {
 							t.Fatal("标量漏完整身份", n)
 						}
+						if n < 2 {
+							if _, found, err := doc.lastBundle.clock.scalarPublished.lookup(badID); err != nil || found {
+								t.Fatal("标量查询未保留缺项语义", n, err)
+							}
+						}
 					}
 				}
 				nodeIndex, nodeSources, nodeCap, _ := r86asDirectoryShape(input.NodePoses)
@@ -261,12 +266,14 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 				if len(index.slots) != 2 || index.slots[0].source != index.slots[1].source || index.sources[index.slots[0].source].asset != doc.scalarObjects.get(index.slots[0].id).asset {
 					t.Fatal("稳定对象槽未引用同一完整来源")
 				}
-				wantObservations := 2
-				if kind == "node" {
-					wantObservations = 0
+				// scalar_runtime.go查询头与renderer只共享同一冻结scalar列，不另建指针列或观测大值列。
+				scalars := input.ScalarResults.(frozenScalarView)
+				published := doc.lastBundle.clock.scalarPublished
+				if index.slots[0].id != (render.ObjectID{Slot: 0, Generation: 3}) || index.slots[1].id != (render.ObjectID{Slot: 1, Generation: 3}) || published.scalars.index != index || &published.scalars.results[0] != &scalars.results[0] {
+					t.Fatal("普通槽顺序或冻结scalar同列共享不符")
 				}
-				if index.slots[0].id != (render.ObjectID{Slot: 0, Generation: 3}) || index.slots[1].id != (render.ObjectID{Slot: 1, Generation: 3}) || len(doc.lastBundle.clock.scalarPublished.values) != wantObservations {
-					t.Fatal("普通槽顺序或紧凑观测列不符")
+				if _, found, err := (scalarObservations{}).lookup(index.slots[0].id); found || err != nil {
+					t.Fatal("尚未发布的查询头没有保持缺项", err)
 				}
 
 			})
@@ -281,7 +288,10 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		oldInfo := oldNode.Info()
 		oldTable, oldObserved := doc.scalarObjects, clock.scalarPublished
 		oldValues := append([]scalarObjectState(nil), oldTable.states...)
-		oldObservation, _ := oldObserved.lookup(id)
+		oldObservation, _, err := oldObserved.lookup(id)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := owner.modelFrameResult(context.Background(), doc, old, errors.New("R86as重送")); err != nil {
 			t.Fatal(err)
 		}
@@ -296,9 +306,13 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		}
 		wantObservation := oldObservation
 		wantObservation.Frame = nextNode.Info().RibbonFrameStamp
-		currentObservation, ok := clock.scalarPublished.lookup(id)
-		if !ok || currentObservation != wantObservation || &clock.scalarPublished.values[0] == &oldObserved.values[0] || oldObserved.values[0] != oldObservation || &doc.scalarObjects.states[0] != &oldTable.states[0] {
-			t.Fatal("重送未只更新独立观测列的Frame，或改写了旧状态列")
+		currentObservation, ok, err := clock.scalarPublished.lookup(id)
+		oldAgain, _, oldErr := oldObserved.lookup(id)
+		if err != nil || oldErr != nil || !ok || currentObservation != wantObservation || &clock.scalarPublished.scalars.results[0] != &oldObserved.scalars.results[0] || oldAgain != oldObservation || &doc.scalarObjects.states[0] != &oldTable.states[0] {
+			t.Fatal("重送未只更新查询小头的Frame，或改写了旧结果／状态列", err, oldErr)
+		}
+		if !r86asHoldsResult(clock.scalarPublished, oldScalar) || r86asHoldsResult(clock.scalarPublished, oldNode) || r86asHoldsResult(clock.scalarPublished, state.nodeState) {
+			t.Fatal("查询头缺scalar强引用，或暗持node结果／hint根")
 		}
 		if !r86asHoldsResult(old.NodePoses, oldNode) || r86asHoldsResult(retry.ScalarResults, oldNode) || r86asHoldsResult(retry.NodePoses, oldNode) {
 			t.Fatal("Scalar暗持旧Node列或旧frame丢根")
@@ -313,6 +327,10 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		}
 		if &doc.scalarObjects.states[0] == &oldTable.states[0] || !reflect.DeepEqual(oldTable.states, oldValues) || r86asHoldsResult(fresh.NodePoses, state.nodeState) || r86asHoldsResult(fresh.ScalarResults, state.nodeState) {
 			t.Fatal("新帧复写旧状态列，或renderer结果视图持有hint根")
+		}
+		oldAgain, _, err = oldObserved.lookup(id)
+		if err != nil || oldAgain != oldObservation || fresh.Times.(frozenModelTimes).clock.scalarPublished.scalars.index != nil {
+			t.Fatal("新帧改写旧查询头，或Times回指旧帧scalar结果", err)
 		}
 	})
 	t.Run("author_members_and_complete_source", func(t *testing.T) {
@@ -382,9 +400,9 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 			geo, ga, ge := result.Geoset(0)
 			layer, la, le := result.Layer(0)
 			expected := ScalarObservation{Frame: stamp, LogicalPoseSerial: input.PosePublishSerial, Result: result.Info(), HasGeoset: true, HasLayer: true, GeosetRawBits: geo, LayerRawBits: layer, GeosetAlpha: ga, LayerAlpha: la}
-			observed, present := clock.scalarPublished.lookup(id)
-			if ge != nil || le != nil || geo != math.Float32bits(.5) || layer != math.Float32bits(.75) || !present || observed != expected {
-				t.Fatal("公开观察未保全字段和源数值", observed, expected, ge, le)
+			observed, present, err := clock.scalarPublished.lookup(id)
+			if err != nil || ge != nil || le != nil || geo != math.Float32bits(.5) || layer != math.Float32bits(.75) || !present || observed != expected {
+				t.Fatal("公开观察未保全字段和源数值", observed, expected, err, ge, le)
 			}
 			definition := doc.assets[state.asset].Definition
 			if _, err = scalarObservation(nil, definition, stamp, 7); err == nil {

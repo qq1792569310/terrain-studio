@@ -17,16 +17,14 @@ type frozenNodePoses map[render.ObjectID]nodePoseBinding
 
 // 两个只读结果视图只共享身份索引，独立结果列不会互相延长旧结果的持有期。
 type ordinaryResultIndex struct {
-	objects     map[render.ObjectID]int
-	slots       []ordinaryResultSlot
-	sources     []ordinaryResultSource
-	scalarCount int
+	objects map[render.ObjectID]int
+	slots   []ordinaryResultSlot
+	sources []ordinaryResultSource
 }
 
 type ordinaryResultSlot struct {
-	id          render.ObjectID
-	source      uint32
-	observation int32
+	id     render.ObjectID
+	source uint32
 }
 
 // 每源只借不可变定义，不持ModelAsset、实例状态或结果根。
@@ -78,11 +76,7 @@ func (d *effectDocument) scalarTableFor(values map[render.ObjectID]scalarObjectS
 			sources[state.asset] = source
 			index.sources = append(index.sources, ordinarySourceFor(d.assets[state.asset], state.asset))
 		}
-		slot.source, slot.observation = source, -1
-		if index.sources[source].scalar != nil {
-			slot.observation = int32(index.scalarCount)
-			index.scalarCount++
-		}
+		slot.source = source
 		index.objects[slot.id], table.states[at] = at, state
 	}
 	return table
@@ -192,7 +186,7 @@ func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNod
 	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(table.states))}
 	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(table.states))}
 	for at, state := range table.states {
-		if index.slots[at].observation >= 0 {
+		if index.sources[index.slots[at].source].scalar != nil {
 			scalars.results[at] = state.result
 		}
 		nodes.results[at] = state.nodeResult

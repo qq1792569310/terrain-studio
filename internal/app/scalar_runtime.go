@@ -48,29 +48,29 @@ func (t scalarObjectTable) get(id render.ObjectID) scalarObjectState {
 	return scalarObjectState{}
 }
 
-// 观测列只为有标量定义的槽分配，查询按值返回，不持运行状态或hint根。
+// 查询头只共享冻结标量结果列；完整观测按请求构造，不持运行状态、节点结果或hint根。
 type scalarObservations struct {
-	index  *ordinaryResultIndex
-	values []ScalarObservation
+	scalars    frozenScalarView
+	frame      mdx.RibbonFrameStamp
+	poseSerial uint64
 }
 
-func (s scalarObservations) lookup(id render.ObjectID) (ScalarObservation, bool) {
-	if s.index != nil {
-		if at, ok := s.index.objects[id]; ok {
-			if observed := s.index.slots[at].observation; observed >= 0 {
-				return s.values[observed], true
+func (s scalarObservations) lookup(id render.ObjectID) (ScalarObservation, bool, error) {
+	if index := s.scalars.index; index != nil {
+		if at, ok := index.objects[id]; ok && s.scalars.results[at] != nil {
+			value, err := scalarObservation(s.scalars.results[at], index.sources[index.slots[at].source].scalar, s.frame, s.poseSerial)
+			if err != nil {
+				return ScalarObservation{}, false, err
 			}
+			return value, true, nil
 		}
 	}
-	return ScalarObservation{}, false
+	return ScalarObservation{}, false, nil
 }
 
 func (s scalarObservations) reframe(stamp mdx.RibbonFrameStamp) scalarObservations {
-	next := scalarObservations{index: s.index, values: append([]ScalarObservation(nil), s.values...)}
-	for i := range next.values {
-		next.values[i].Frame = stamp
-	}
-	return next
+	s.frame = stamp
+	return s
 }
 
 type scalarResultBinding struct {
@@ -305,15 +305,14 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, table scalarObjectTable) (scalarObservations, error) {
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, table scalarObjectTable) error {
 	if len(table.states) == 0 {
-		return scalarObservations{}, nil
+		return nil
 	}
-	// 节点准备已建立本帧独占候选列；标量直接续写各自槽，观测只在整帧成功后发布。
+	// 节点准备已建立本帧独占候选列；标量直接续写各自槽，查询头在完整帧冻结后接纳。
 	index := table.index
 	slots := index.slots
-	observed := scalarObservations{index: index, values: make([]ScalarObservation, index.scalarCount)}
-	err := parallelFrameRange(len(slots), func(i int) error {
+	return parallelFrameRange(len(slots), func(i int) error {
 		slot := slots[i]
 		id := slot.id
 		before := &table.states[i]
@@ -361,17 +360,8 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 			before.plainF = true
 		}
 		before.poseSerial = stamp.PosePublishSerial
-		observation, err := scalarObservation(before.result, definition, stamp, before.poseSerial)
-		if err != nil {
-			return err
-		}
-		observed.values[slot.observation] = observation
 		return nil
 	})
-	if err != nil {
-		return scalarObservations{}, err
-	}
-	return observed, nil
 }
 
 func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64, opacity uint8) error {

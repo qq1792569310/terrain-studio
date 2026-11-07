@@ -208,6 +208,32 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		if err != nil || page.Objects[0].Scalar.GeosetRawBits != 0x3f000000 {
 			t.Fatal("只读投影借出了可写正文", err)
 		}
+		controller.selectedObject = &editdoc.Handle{Slot: object.ID.Slot, Generation: object.ID.Generation}
+		selected, _, err := controller.SelectedPlayback()
+		if err != nil || selected.Scalar == nil || selected.Scalar.GeosetRawBits != 0x3f000000 {
+			t.Fatal("所选对象查询未导出实际标量值", err)
+		}
+		selected.Scalar.GeosetRawBits = 0
+		selected, _, err = controller.SelectedPlayback()
+		if err != nil || selected.Scalar.GeosetRawBits != 0x3f000000 {
+			t.Fatal("所选对象查询借出了可写正文", err)
+		}
+		// scalar_runtime.go的查询头只借只读来源；克隆来源目录制造原helper的定义错误，旧头不改。
+		published := clock.scalarPublished
+		bad := published
+		badIndex := *published.scalars.index
+		badIndex.sources = append([]ordinaryResultSource(nil), badIndex.sources...)
+		badIndex.sources[badIndex.slots[badIndex.objects[object.ID]].source].scalar = nil
+		bad.scalars.index = &badIndex
+		clock.scalarPublished = bad
+		const wantError = "标量观察缺少同完整定义的冻结结果"
+		if _, err = controller.ReadPlayback(doc.docID, p.Scene.Revision, clock.revision, 0, 1); err == nil || err.Error() != wantError {
+			t.Fatal("分页查询吞掉了观测构造错误", err)
+		}
+		if _, _, err = controller.SelectedPlayback(); err == nil || err.Error() != wantError {
+			t.Fatal("所选对象查询吞掉了观测构造错误", err)
+		}
+		clock.scalarPublished = published
 		r34Publish(t, owner, doc, clock)
 		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f000000, 127, true)
 	})
@@ -359,8 +385,8 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		}
 		clock.lastSerial += 7
 		retry, _ := r34Publish(t, owner, doc, clock)
-		observed, _ := clock.scalarPublished.lookup(id)
-		if retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects.get(id) != before || old.SampleSerial != 1 || doc.objects[id].publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || observed.LogicalPoseSerial != before.poseSerial {
+		observed, _, err := clock.scalarPublished.lookup(id)
+		if err != nil || retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects.get(id) != before || old.SampleSerial != 1 || doc.objects[id].publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || observed.LogicalPoseSerial != before.poseSerial {
 			t.Fatal("新Scene attempt没有保原逻辑pose／正文")
 		}
 		pubInput := doc.objects[id].publication.ClassicInput(255)
