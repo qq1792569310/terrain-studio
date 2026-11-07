@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第八批：按查询生成标量观测、EVTS全局时钟元数据按值读取；前七批保正式来源。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f387e25／perf-frustum-r6。后续构建继续用独立槽。 |
-| 阶段 | 继续综合优化；最近正常实图11.383 FPS、冷开11.947s、保存1.833s、稳态Private1518MiB、小笔画0.309s；综合优秀目标未完成。 |
-| 基线提交 | 正常对照f387e25／第七批产品418b2b0；第八批产品b15275f（含4980e2f、98d3d6d）已合入，待正式实图。 |
+| 轮次 | 综合性能第八批已验：按查询生成标量观测、EVTS时钟按值读取、PRE2借用已准备节点矩阵。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c3c8d46／perf-observe-r7。后续构建继续用独立槽。 |
+| 阶段 | 继续综合优化；最近正常实图11.227 FPS、冷开11.908s、保存1.907s、稳态Private1485MiB、小笔画0.368s；综合优秀目标未完成。 |
+| 基线提交 | 第八批产品b15275f（含4980e2f、98d3d6d），正式实图c3c8d46；上批对照f387e25保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go及直接测试；A1：mdx/events.go、app/event_runtime.go及R84直接测试；A2：mdx/pre2_sample.go和私有sampleNodes直接消费者测试。公开HTTP字段不改。 |
-| 下一步 | 三路已合入，根组合五父通过；构建perf-observe-r7后正式实图对照f387e25。三WT已清、分支保留，新增播放查询放在全部性能计时后。粒子池复制留后续设计。 |
+| 下一步 | 实图和两次非空播放查询通过，三WT已清。第六至八批已改变旧r5热点，根复用20个粗阶段工具各采一次稳态和冷加载，随后确认下一批实现；不重复正常基线。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 第六批已去map细分分配，但仍每帧主动填完整ScalarObservation；共享冻结scalar结果并在查询时构造可继续减值复制。EventDefinition.Events的热调用深复制可由所需两个时钟字段的读取替代。收益须组合实测，旧r5数字不冒当前剩余总量。 |
-| 最近验证 | 第八批A1两父、C五父、A2四父／七子分源首轮通过；根b15275f组合五父通过（combined8-r0.jsonl）。本批正式实图未验，最近正常仍为f387e25的11.383 FPS及完整编辑／保存冷开。 |
+| 待证假设 | 本批CPU每帧与稳态Private降低，FPS接近而编辑后峰值增加；不据单次数据归因。粒子池COW和逐实例准备仍可能是主要成本，需以当前产品剖析确定优先级。 |
+| 最近验证 | 第八批A1两父、C五父、A2四父／七子分源首轮通过；根b15275f组合五父通过。c3c8d46正式实图编辑／历史／恢复／保存审计／新PID冷开通过，返回及冷开各128项实际标量查询通过，三图已看。 |
 
 ## 综合性能第八批实施合同（2026-11-07）
 
@@ -36,9 +36,13 @@ C定向CPU沿TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirecto
 - PublishParams的publicationOrder、参数写、绑定时机、固定轴修正、sort center、delta与随机／出生顺序保持；借用矩阵只读且不写入系统或返回可写旧根。旧private测试改按视图取矩阵，数值expected不变。
 - A2用新WT perf-pre2-node-view，沿用PRE2代理。最小CPU为TestR13PRE2TracksTRSPivotAndCurrentDrawWorld、TestR46NodePoseCommonConsumersAndReframe、TestR49GameNodeLockZAndConsumers、TestR113PRE2WarmCloneFirstWriteIsolation四父；其余直接私有调用仅机械适配以编译。可在R46现公共消费者用例补借用身份及旧矩阵不变断言，不扩大测试矩阵。
 
-三路实现检查点：A1 9db34b4→4980e2f，C bac5a63→98d3d6d，A2 6e183d0→b15275f；分别两父、五父、四父／七子首轮通过，原件event-clock-cpu-r0.jsonl、scalar-observe-cpu-r0.jsonl、pre2-node-view-cpu-r0.jsonl。根源审后在b15275f组合app四父／render一父通过（combined8-r0.jsonl）。三WT及junction已清、分支保留，均实际遥测off，未跑整包／race；尚待正式产品或实图验收。
+三路实现检查点：A1 9db34b4→4980e2f，C bac5a63→98d3d6d，A2 6e183d0→b15275f；分别两父、五父、四父／七子首轮通过，原件event-clock-cpu-r0.jsonl、scalar-observe-cpu-r0.jsonl、pre2-node-view-cpu-r0.jsonl。根源审后在b15275f组合app四父／render一父通过（combined8-r0.jsonl）。三WT及junction已清、分支保留，均实际遥测off，未跑整包／race。正式c3c8d46实图通过；本批没有产品或验收工具失败，具体数字与有限视觉范围见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)顶部。
 
 验收工具只在原全部性能窗口、编辑／保存／峰值采样及返回截图之后增加GET /v1/playback首128项查询，冷开后再查一次；固定核Doc／作者／运行态身份、实际非空标量、Frame与逻辑pose字段，保留原页。原FPS、编辑与SaveAs计时区间不动，不回填旧结果；首次运行须确认进入非空标量断言。
+
+首次执行combined-r7已进入两处非空断言：返回与新PID冷开各128/128项Scalar，公共sample分别619、21，身份与逻辑pose检查通过。三种HTTP编辑及恢复新帧、9927点作者变化、三成员写集／3110成员／前缀保全和冷开全点一致通过。正常FPS11.227，比上批11.383接近；稳态Private少32.84MiB，CPU每帧少4.29ms，但保存多0.074s、编辑后峰值多88.75MiB，不声明各项同向改善。
+
+后续诊断复用既有overlay生成器，仅将五个已变函数签名适配到当前源；20个粗阶段、25个替换，不逐对象打点。沿xfsj-steady-profile.py与xfsj-load-profile.py各一次，正常窗口不与诊断／编译并行，含采样FPS单列。原r5仍作历史定位证据，不作第八批剩余开销。
 
 ## 综合性能第七批实施合同（2026-11-07）
 
@@ -53,7 +57,7 @@ C定向CPU沿TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirecto
 
 检查点：aa1c391→418b2b0，只改schedule.go一个函数及无用导入。约定两个完整父首轮通过，原件schedule-float-cpu-r0.jsonl及schedule-float-go-env-r0.json；正负零、驻留变化、dirty和200/201淘汰断言保持，实际遥测off。根源审后合入并清WT，不重复第六批无关CPU；正式f387e25实图已通过，完整数字和有限视觉范围见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)顶部。本批没有新的产品或工具失败。
 
-下一步选题依据（尚未授予实现）：第六批已把scalarPublished改连续列，但prepareOrdinaryScalars仍每帧为全部有标量定义的实例构造完整ScalarObservation（重复Frame/Result Info/首geoset与layer查询）；真实消费只在ReadPlayback与SelectedPlayback，重送只是替换Frame。可研究保存现有冻结scalar结果指针及公共Frame/LogicalPoseSerial，在查询边界构造同字段值副本，并保完整来源门、旧帧与失败原子性。另r5 alloc_objects中EventDefinition.Events约101万次、alloc_space约0.13GiB；events.go:96仍复制事件数组及每项Frames，event_runtime.go:551每次visit同时调用Events/GlobalSequences，只读消费。下一轮先核完整visit无写借用及查询错误传播，再确认最小私有接线；不扩游戏脚本或事件能力，不重复r5剖析。
+该批后定位的标量主动观测构造与EventDefinition.Events深复制，已由第八批实施合同接续并完成实图；不再列为未实施选题。
 
 ## 综合性能第六批实施合同（2026-11-07）
 
