@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,19 +14,23 @@ import (
 func TestOrdinaryEffectsNodeScopeAndCatchup(t *testing.T) {
 	ctx := context.Background()
 	now := time.Unix(400, 0)
-	publisher := func(t *testing.T, owner *ProcessRuntime, tick *uint32, doc *effectDocument, clock *playbackClock, view render.ViewState) func(int64, doodadCullSelection) (render.ModelFrameInput, EffectSnapshot) {
+	install := func(t *testing.T, p *sceneimport.Prepared) (*ProcessRuntime, *effectDocument, func(int64, doodadCullSelection) (render.ModelFrameInput, EffectSnapshot)) {
 		t.Helper()
+		owner, tick := r36HostOwner(t)
+		doc, err := owner.installEffects(ctx, p, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 		t.Cleanup(func() {
 			if err := owner.retireEffects(ctx, doc); err != nil {
 				t.Error(err)
 			}
 		})
-		return func(ms int64, culled doodadCullSelection) (render.ModelFrameInput, EffectSnapshot) {
+		clock, view := r33AppClock(t, p), r13EffectView(t)
+		publish := func(ms int64, culled doodadCullSelection) (render.ModelFrameInput, EffectSnapshot) {
 			t.Helper()
 			at := now.Add(time.Duration(ms) * time.Millisecond)
-			if tick != nil {
-				*tick = uint32(ms)
-			}
+			*tick = uint32(ms)
 			if err := owner.beginHostRound(ctx, at); err != nil {
 				t.Fatal(err)
 			}
@@ -38,15 +43,7 @@ func TestOrdinaryEffectsNodeScopeAndCatchup(t *testing.T) {
 			}
 			return input, status
 		}
-	}
-	install := func(t *testing.T, p *sceneimport.Prepared) (*ProcessRuntime, *effectDocument, func(int64, doodadCullSelection) (render.ModelFrameInput, EffectSnapshot)) {
-		t.Helper()
-		owner, tick := r36HostOwner(t)
-		doc, err := owner.installEffects(ctx, p, nil, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return owner, doc, publisher(t, owner, tick, doc, r33AppClock(t, p), r13EffectView(t))
+		return owner, doc, publish
 	}
 	check := func(t *testing.T, input, sampled render.ModelFrameInput, object render.Object, frameMS int32, effectsOnly bool) *mdx.NodePoseResult {
 		t.Helper()
@@ -102,26 +99,45 @@ func TestOrdinaryEffectsNodeScopeAndCatchup(t *testing.T) {
 	})
 
 	t.Run("静态范围切换", func(t *testing.T) {
-		owner, doc, clock, view, first := r86asOrdinaryRuntime(t, 1, "static")
-		id := doc.scalarObjects.index.slots[0].id
-		state := doc.scalarObjects.get(id)
-		object := render.Object{ID: id, Asset: state.asset.key, ModelSourceKey: state.asset.source}
-		if !state.nodeStatic {
-			t.Fatal("夹具缺静态正文复用资格")
+		// 沿R86ax用GEOA两键保留HANIM和网格骨骼，节点仍无TRS和GLBS。
+		source := strings.NewReplacer(
+			"Translation 2 { Linear, 0:{0,0,0}, 2000:{128,0,0}, }", "",
+			"GeosetAnim { static Alpha 0.5, GeosetId 0, }",
+			"GeosetAnim { Alpha 2 { Linear, 0:0.5, 2000:1, } GeosetId 0, }",
+		).Replace(r86asOrdinarySource)
+		definitions := r79AppCompile(t, source)
+		if definitions.Classic == nil || !definitions.Classic.Info().HasAnimationHandle || !definitions.NodePose.StaticBody() {
+			t.Fatal("夹具缺网格动画句柄或静态节点资格")
 		}
-		check(t, first, first, object, 0, false)
-		if err := clock.advance(now, false); err != nil {
-			t.Fatal(err)
+		asset := render.ModelAsset{Key: render.AssetKey{1}, SourceKey: render.LogicalSourceKey{2}, RuntimeSourceKey: render.LogicalSourceKey{2},
+			Definition: definitions.Classic, NodePose: definitions.NodePose, NodeDomain: mdx.ClassicNodeGameArithmetic}
+		object := render.Object{ID: render.ObjectID{Generation: 3}, Asset: asset.Key, ModelSourceKey: asset.SourceKey,
+			World: [16]float32{0: 1, 5: 1, 10: 1, 13: 16, 15: 1}, Appearance: render.ModelAppearance{Opacity: 255}}
+		p := &sceneimport.Prepared{Scene: render.InitialScene{DocID: "effects-node-static", Revision: 1,
+			Terrain: render.TerrainSource{Width: 9, Height: 9, Points: make([][7]byte, 81)}, Models: []render.ModelAsset{asset}, Objects: []render.Object{object}}}
+		_, _, publish := install(t, p)
+		first, _ := publish(0, nil)
+		initial := check(t, first, first, object, 0, false)
+		initialInfo := initial.Info()
+		wantWorld := mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16}
+		if world, err := initial.NodeWorld(0); err != nil || world != wantWorld {
+			t.Fatal("首帧完整姿态缺静态网格矩阵", world, err)
 		}
-		publish := publisher(t, owner, nil, doc, clock, view)
-		hidden, _ := publish(250, effectDoodadCullMap{id: true})
+		hidden, _ := publish(250, effectDoodadCullMap{object.ID: true})
 		partial := check(t, hidden, hidden, object, 250, true)
+		partialInfo := partial.Info()
+		if _, err := partial.NodeWorld(0); err == nil {
+			t.Fatal("屏外效果姿态仍发布了网格独有节点")
+		}
 		visible, _ := publish(251, nil)
 		full := check(t, visible, visible, object, 251, false)
-		world, err := full.NodeWorld(0)
+		if world, err := full.NodeWorld(0); err != nil || world != wantWorld || !full.Info().PreF {
+			t.Fatal("静态节点入镜未重新准备完整正文", world, err)
+		}
+		oldWorld, err := initial.NodeWorld(0)
 		_, omitted := partial.NodeWorld(0)
-		if err != nil || world != (mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16}) || omitted == nil || !full.Info().PreF {
-			t.Fatal("静态节点入镜未重新准备完整正文", world, err, omitted)
+		if err != nil || oldWorld != wantWorld || omitted == nil || initial.Info() != initialInfo || partial.Info() != partialInfo {
+			t.Fatal("静态范围切换改写了旧帧覆盖或矩阵", oldWorld, err, omitted)
 		}
 	})
 
