@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十一批：屏外普通模型只计算CPU效果消费者节点。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式28b7b29／perf-deferred-node-view-r39，build-r39 ready。 |
-| 阶段 | 当前两次限定census已补齐PRE2与联合消费者范围，完整EffectsOnly节点合同已审定，待A/B/C具体实现。 |
+| 阶段 | A/B/C完整实现已合入，根定向CPU已闭合；C首次静态夹具失败已修正并仅复验受改父通过，尚待正式实图。 |
 | 基线提交 | 本批从3a41c7f（产品1e939a8）开始；正常对照28b7b29、profile-r37源2abcac7。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A普通节点计算范围/紧凑矩阵及效果读者；C按真实cull选择并入镜补全；B拒绝不完整网格姿态。详见本批合同。 |
-| 下一步 | A先完成实际核心及接口，B/C按同源接线；根定向CPU、一次正常build-r40/combined-r40，提交后profile-r38。无新GPU代码，不重复GPU组。 |
+| 下一步 | 正式build-r40/combined-r40同图全流程，正常结果提交后profile-r38四窗。无新GPU代码，不重复GPU组。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 默认隐藏动态节点88166→35556，逐帧部分28450→14287只是工作集计数，实际CPU/分配/FPS收益待测。全部CPU效果与可见完整姿态必须保持。 |
-| 最近验证 | node-consumers-r6源3a41c7f一次开图成功，352源/17234实例，真实scene1/token4/submission4，联合闭包无节点超出原Needed；非性能结论。 |
+| 最近验证 | effects-node-*-cpu-r0：A七父/0.377s，B两父/0.589s，C七过一失败/0.841s；app-cpu-r1源dffcbf6受改父通过/包0.595s，失败原件保留，尚无性能结论。 |
 
 ## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
 
@@ -45,6 +45,16 @@ B复用pre2_resident_render（GPT-6 Astra/max），新tmp/wt/perf-effects-node-r
 A接口完整提交后根带入B/C，不造接口替身；代理只实施/gofmt/静态编译，根调研/源审/集中CPU/串行合并/新WT清理。完整组合只跑一次正常build-r40/combined-r40：指定原图/三类HTTP编辑/Undo/Redo/恢复/保存审计/新PID冷开与默认/广角/返回，重点看入镜缺失、服务端编辑、CPU/FPS/分配和内存。正常先提交，再profile-r38复用24阶段28替换四窗，按热点迁移继续；未改GPU不重复gpu-r4。未证明全目标前不宣称综合优秀。
 
 本批tmp额度4GiB，版本0.17.52、固定FW/libs、Go1.26/遥测off/临时modfile保持。原图/config、用户文件、旧暂停/拒绝清理目标及证据不动，不push/tag；合入的新WT及时标准Git移除。
+
+实施中断言适配：根运行前确认旧ordinary_preview_test的plain分支在屏外没有CPU效果根，原NodeWorld(0)读取与新空范围合同冲突；授权仅该分支改核EffectsOnly、实际作者InstanceWorld、PreF和网格节点拒绝，plain_pre2/mixed原矩阵数值断言保留。此为已确认的旧合同适配，不记录成运行失败。
+
+首轮集中CPU（2026-11-08）：A源044038c七父全过/0.377s，B源315e4d2两父全过/0.589s；C组合源5a2d00f（A生产+C804aca9+B315e4d2）八父七过一失败/0.841s。唯一失败为新父的静态范围切换：已返回Full标记，但NodeWorld(0)无已发布节点。根确认原r86as静态夹具删除唯一动态TRS，网格needed仍取决于原handle资格，不能先假定它必发布节点0；交C修夹具，要求初始Full先验证真实合法节点，再核范围切换，禁止降低入镜或旧结果保持断言。原件effects-node-{core,render,app}-cpu-r0的jsonl/stderr/source/status/command/go-env保持，修后只复验受改父，其他16父不重跑。没有新增共享写/线程，不加race/全套或GPU组。
+
+根已源审A紧凑映射/同模式复用/五类实际读者、B原身份先于范围拒绝及C按cull选择/静态转换接线；A生产df59f49→b902203、A测试044038c→b02cceb、B315e4d2→abef9c9已串行合入。两个干净新WT按已核绝对路径标准Git移除，累计73；C修复尚待复验和合入。普通250ms节拍及逐帧效果均未改，CPU通过不代替实图结果。
+
+C夹具修复及复验（2026-11-08）：确认原静态源HANIM=false，原Full即不发布GEOS骨骼；沿既有R86ax的两键GEOA保持动画句柄，BONE仍无TRS/GLBS，真实Game编译确认StaticBody。新增首帧Full独立矩阵断言，再验证隐藏缺项、251ms入镜同矩阵以及初始/部分旧头和正文均不变。只改新测试，产品无需修复；源dffcbf6仅重跑TestOrdinaryEffectsNodeScopeAndCatchup全部子例通过（父0.14s、包0.595s、exit0/stderr空）。原件effects-node-app-cpu-r1.*，其余16父沿r0不重跑。
+
+C804aca9→6db026e、修复dffcbf6→49b7cf7已串行合入，最终产品接线源6db026e；根已核新测试差异和实际来源。第三个干净新WT已标准Git移除，本目标累计74；分支、失败/通过原件及旧暂停/拒绝目标保持。当前仅实现与定向correctness闭合，正常实图编辑/保存/冷开及收益待build-r40/combined-r40。
 
 ## 第四十批普通屏外节点按读生成帧头合同（2026-11-08）
 
