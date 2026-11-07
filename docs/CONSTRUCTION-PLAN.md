@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
 | 轮次 | 第二十七批：无其它逐帧CPU消费者的普通节点/标量/PRE2共享屏外250ms节拍，入镜前完整更新。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d1212f7／perf-brush-runtime-batch-r25，后续仍独立槽。 |
-| 阶段 | 本批正常实图通过，22.639 FPS；小笔画0.168s、拖动0.514s、矩形0.657s；拖动作者/服务端时间下降，峰值多111MiB待新profile对照，整体优秀目标未完成。 |
-| 基线提交 | 第二十七批产品e99cd0b（C源84d34d1），定向/组合已过；上一正常d1212f7，profile-r23已完成。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式1e0e118／perf-ordinary-preview-r26，后续仍独立槽。 |
+| 阶段 | 本批正常实图通过，24.594 FPS；小笔画0.178s、拖动0.431s、矩形0.637s；CPU59.21ms/帧。稳态Private多20.76MiB，整体优秀目标未完成。 |
+| 基线提交 | 第二十七批产品e99cd0b（C源84d34d1）；正式1e0e118实图通过，上一profile-r23。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、effect_frame.go、attachment_runtime.go、新ordinary_preview_test.go；必要直接私有调用测试适配。根文档/一次单帧诊断/组合/实图。纯核/render/FW/libs不改。 |
-| 下一步 | 根build-r26/combined-r26；提交结果后profile-r24。52WT已清，恢复峰值与第二十批保留。 |
+| 下一步 | 提交第二十七批正常结果后profile-r24，按新热点再定施工。52WT已清，恢复峰值与第二十批保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 单帧6618普通动态节点中5648无其它CPU消费者，包含3565 PRE2及2083无PRE2；同步节拍可省大批重复准备，实际收益待验。恢复峰值原因仍未证。 |
-| 最近验证 | 本批C五旧父首过，新父修RIBB夹具后定向通过；根R80/R79/R92e三父0.501s首过。新正常实图尚待，未跑全套/新race。 |
+| 待证假设 | 正常FPS提高8.64%、CPU少7.13ms/帧，下一profile核节点/标量准备剩余成本；稳态多20.76MiB与恢复峰值原因仍未证。 |
+| 最近验证 | C五旧父首过，新父修RIBB夹具后通过；根三消费者首过。build-r26/combined-r26首过，三类编辑/历史/恢复/保存冷开、256项Scalar及三图已核；无全套/新race。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -42,6 +42,10 @@ GPU分工已核当前源：render/assets/model.vert按samplePage矩阵在GPU处�
 复用pre2_preview_app代理，在新tmp/wt/perf-ordinary-preview独立施工；Go1.26.0/遥测off、2GiB、固定FW临时modfile沿旧环境，不删占位/建junction。根串行合并并清新WT，旧已拒目标/config/原图/用户文件保持。此合同落实已有用户“屏外低频、入镜补算”许可，不另请求许可，也不称全部动画分级完成。
 
 实施与组合：C源84d34d1→主线e99cd0b，五个授权app文件，未改纯核/render。根核冷资格、原clock/完整来源前置、作者dirty不重置动态hint F、两族共同延期、实际取样头/每槽pose列与零附件绑定返回；原publishEffectModel在PRE2为nil时本来立即返回，收进PRE2分支为等价删除空调用。C r0五旧父全部通过，新父plain/plain_pre2通过，mixed新夹具误把共同Time.GlobalElapsedMS期望为40而实际为0。根核原ribbon_pose.go及model_publication.go：共同Time只填Sequence/FrameMS，实际全局时钟另存publication.PreviewGlobalElapsedMS；仅修新mixed字面为0并额外核独立全局值40，不改产品/旧expected。r0包1.261s为保留失败原件；r1只新父三子全过0.825s。根e99cd0b的R80灯/R79 PREM/R92e事件附件三父首轮0.501s通过。原件ordinary-preview-cpu-r{0,1}.*、combined27-r0.jsonl及source/status/go-env；无新race/全套。新WT标准Git移除，累计52；旧拒绝目标/正式与验证原件保持。build-r26/combined-r26尚待，不将单帧资格数当实际FPS提升。
+
+正常实图：1e0e118正式perf-ordinary-preview-r26，combined-r26一次通过。494次Present/20.086s，24.594 FPS（前22.639，提高8.64%），CPU59.21ms/帧（前66.34，少7.13ms）。小笔画apply/Undo/Redo中位0.178/0.172/0.246s，前0.168/0.251/0.172；拖动0.431/0.172/0.278s，前0.514/0.232/0.269；矩形0.637/0.576/0.606s，前0.657/0.651/0.621。服务端apply小笔画0.1151→0.0857s、拖动0.3842→0.3285s、矩形0.5757→0.5277s；拖动作者0.1716→0.1535s。小笔画客户端apply/Redo与拖动Redo没有同向改善，沿原100ms轮询口径，不把服务端与客户端差额全当网络或计算。冷开10.270s（少0.632）、保存1.820s（少0.151），稳态Private1477.27MiB（多20.76），最终/峰值1724.60MiB（峰值少24.28）。本轮rect末Private1461.83MiB，recover后升到1724.60；仍不能由峰值下降排除恢复内存问题。条件为同图/机位、新PID、暖10秒/两窗10秒，无并行构建测试、未清OS缓存；单次观察不作统计显著或单模块全因果结论。
+
+三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar查询，sample1212/40、revision35/1；逐槽实际pose允许旧于当前Frame。默认/广角/返回29/292/29发射器、19/29/19绘制、可见存活5976/4797/4637；完整稳态21349发射器/6710模型/310962存活/429437槽。三PNG根已看，未见明显新增缺失，不作全视角、持续长笔画、原机像素或独立GPU时间保证。原件profile/xfsj-combined-r26/result.json、save-audit.json、build-r26/build-result.json及normal-summary.json。先提交本结果，再profile-r24；普通节点函数签名已增加共同节拍输入，overlay沿原20阶段仅适配该签名，不新增诊断范围。
 
 ## 第二十六批整笔作者FIFO合同（2026-11-07）
 
