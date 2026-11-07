@@ -13,8 +13,8 @@ var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 // 冷核覆盖原水/坡道/悬崖/特殊terrain区域；是否允许新编辑这些区域仍由显示政策决定。
 // 原5E8540的六类许可分别反置到内部1/2/4/8/10/20位。
 type terrainPathingKernel struct {
-	// 只有维护核借用冻结阶段；即时作者核仍使用原pointPlan。
-	stage            *cliff.State
+	// 只有维护核使用不可变来源；即时作者核仍使用原pointPlan。
+	stage            cliff.SchedulePathingSource
 	groundDefinition *water.GroundDefinition
 	view             *pointPlan
 	palette          [][4]byte
@@ -590,7 +590,7 @@ func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.Chunk
 }
 
 // 维护只改六许可位；控制位、其它三层与两个计数属于既有暖态。
-func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage *cliff.State, id cliff.ChunkID) (cliff.SchedulePathingResult, error) {
+func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage cliff.SchedulePathingSource, id cliff.ChunkID) (cliff.SchedulePathingResult, error) {
 	var out cliff.SchedulePathingResult
 	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, p.source.width, p.source.height)
 	if e != nil || view == nil || view.d == nil {
@@ -645,7 +645,7 @@ func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage *cli
 	return out, view.err
 }
 
-func maintenanceChunkRect(stage *cliff.State, id cliff.ChunkID, width, height int) (x0, y0, x1, y1 int, err error) {
+func maintenanceChunkRect(stage cliff.SchedulePathingSource, id cliff.ChunkID, width, height int) (x0, y0, x1, y1 int, err error) {
 	if stage == nil || stage.Layout() == nil || width < 0 || height < 0 {
 		err = ErrInvalidEdit
 		return

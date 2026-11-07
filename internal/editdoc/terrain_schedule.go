@@ -67,21 +67,21 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		bp.ChangedCells = appendCellUnique(bp.ChangedCells, part.ChangedCells...)
 		return nil
 	}
-	consumePathing := func(step cliff.ScheduleExecution) (cliff.SchedulePathingResult, error) {
-		if step.Kind != cliff.SchedulePathing || step.Surface == nil {
+	consumePathing := func(step cliff.SchedulePathingReadExecution) (cliff.SchedulePathingResult, error) {
+		if step.Source == nil {
 			return cliff.SchedulePathingResult{}, ErrInvalidEdit
 		}
 		if pathing == nil {
 			// 整湖维护只保真实COW页，旧值直接从source读取，不逐格复制进哈希表。
 			pathing = &pathingPlan{source: d.pathing, pages: make(map[int][]pathingCell)}
 		}
-		view := pointPlan{d: d, native: step.Surface.NativePoints()}
-		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Surface, step.Chunk)
+		view := pointPlan{d: d, native: step.Source.NativePoints()}
+		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Source, step.Chunk)
 		if e != nil {
 			return cliff.SchedulePathingResult{}, e
 		}
 		if feedback.VisitedCells != 0 {
-			key, err := d.executedPathingStageKey(step.Surface, pathing, step.Chunk)
+			key, err := d.executedPathingStageKey(step.Source, pathing, step.Chunk)
 			if err != nil {
 				return cliff.SchedulePathingResult{}, err
 			}
@@ -89,7 +89,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		}
 		return feedback, nil
 	}
-	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{}, consume, consumePathing, nil)
+	sp, e := cliff.PrepareScheduleMarkerReadConsumed(r.surface, in, snapshot, cliff.Limits{}, consume, consumePathing)
 	if e != nil {
 		return ChangeSet{}, e
 	}
@@ -160,7 +160,7 @@ func (d *Document) executedPathingKeys(plan *pathingPlan, chunks []cliff.ChunkID
 }
 
 // 执行键只取该call实际输入与输出；不混入维护票据或结束后的另一个Surface。
-func (d *Document) executedPathingStageKey(stage *cliff.State, plan *pathingPlan, id cliff.ChunkID) (cliff.Key, error) {
+func (d *Document) executedPathingStageKey(stage cliff.SchedulePathingSource, plan *pathingPlan, id cliff.ChunkID) (cliff.Key, error) {
 	if stage == nil || plan == nil || plan.source == nil || d.terrainRuntime == nil || len(d.id) > math.MaxUint32 || len(plan.source.rules.ID) > math.MaxUint32 {
 		return cliff.Key{}, ErrInvalidEdit
 	}

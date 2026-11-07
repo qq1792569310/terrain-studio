@@ -129,7 +129,7 @@ type ScheduleNativePrefixHolder func() ([]*water.NativePointView, uint64)
 
 func PrepareScheduleMarkerConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer, _ ScheduleNativePrefixHolder) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil, true)
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, consume == nil, true)
 	})
 }
 
@@ -552,23 +552,23 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
 func prepareScheduleNative(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
-	return prepareSchedule(before, in, snapshot, limits, nil, nil, true, false)
+	return prepareSchedule(before, in, snapshot, limits, nil, nil, nil, true, false)
 }
 
 // consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
 func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, nil, false, false)
+		return prepareSchedule(before, in, snapshot, limits, consume, nil, nil, false, false)
 	})
 }
 
 // 生产Doc必须同步消费真实层0；nil不能冒作一次无净变化的执行。
 func PrepareSchedulePathingConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil, false)
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, nil, consume == nil, false)
 	})
 }
-func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, collect bool, markers bool) (SchedulePatch, error) {
+func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, readPathing SchedulePathingReadConsumer, collect bool, markers bool) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
 		return SchedulePatch{}, fault(IdentityMismatch, "schedule-input", "worker真实前驱、tick或冷根不符")
 	}
@@ -782,12 +782,20 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	pathingDeferred := false
 	pathing := func(id ChunkID, deferrable bool) error {
-		if pathingConsumer == nil {
+		if pathingConsumer == nil && readPathing == nil {
 			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
 		}
-		step := freezeStage(SchedulePathing, id)
-		step.Deferrable = deferrable
-		feedback, e := pathingConsumer(step)
+		var feedback SchedulePathingResult
+		var e error
+		if readPathing != nil {
+			source := &schedulePathingSource{state: *n}
+			source.state.schedule = nil
+			feedback, e = readPathing(SchedulePathingReadExecution{Chunk: id, Deferrable: deferrable, Source: source})
+		} else {
+			step := freezeStage(SchedulePathing, id)
+			step.Deferrable = deferrable
+			feedback, e = pathingConsumer(step)
+		}
 		if e != nil {
 			return e
 		}
