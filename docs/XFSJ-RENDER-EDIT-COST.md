@@ -28,7 +28,9 @@
 
 原GPU父首次通过包1.658s，未变CPU集合不重复。实图三类HTTP编辑、Undo/Redo、恢复、新帧、SaveAs独立审计及同EXE新PID冷开首次通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部改变，前缀和写集保全，冷开全点相同。返回/冷开各128项Scalar，sample1871/43、revision35/1。根已看默认/广角/返回PNG，未见明显新增失真；仅该图三机位，不冒全视角、长笔画或原机像素证明。
 
-统计改造依据是上阶段gpu-r3默认窗312包/314 Present：packet均值6.0736ms，统计区间5.4343ms（P95 5.6760），模拟0.5190、排序0.0092、主绘制0.0972。区间可能含同步，不能相加或冒独占kernel时间。对应源码确为单invocation遍历16672项；本轮正常改善后继续按合同更新profile-r35四窗和gpu-r4默认Passes，尚不宣称具体GPU时间缩短量。上一阶段CPU profile-r34与Frame gpu-r2保原来源，不重复测试。
+统计改造依据是上阶段gpu-r3默认窗312包/314 Present：packet均值6.0736ms，统计区间5.4343ms（P95 5.6760），模拟0.5190、排序0.0092、主绘制0.0972。区间可能含同步，不能相加或冒独占kernel时间。对应源码确为单invocation遍历16672项。阶段后gpu-r4已实测376包/378 Present（末两包缺样不补值）：统计均值0.109393ms（少约97.99%）、packet0.725288ms（少约88.06%），packet P95 0.825248ms；模拟0.496168、排序0.009156、主绘制0.096840ms。诊断FPS37.738单列，正常仍39.252。源6251eef、产品28a9b67；[新分段原件](../tmp/perf-20261107/profile/xfsj-gpu-r4/gpu-summary.json)。上一Frame证据不重复。
+
+profile-r35四窗同源首过，24阶段/28替换。主发布16.514ms、Tick22.166、节点3.388、renderer4.654，与上一CPU主体接近；分配21.940MiB/35638次每Present，32自然GC/0强制。含采样37.564FPS不替换正常值。矩形三次维护317.039ms（前319.931），拖动四次193.956ms（前173.285），编辑并非同向；四窗没有恢复过程，不能解释内存峰值变化。维护采样0.30CPU秒，其中WPM核及执行键0.14，根据此选择下一批并行整段只读计算、原序提交。阶段事实及来源见[剖析对照](../tmp/perf-20261107/profile-comparison-r35.json)。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r37/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r37/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r37/build-result.json)。68个新开发WT均已合并清理，旧拒绝目标与证据保持；下一阶段路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 

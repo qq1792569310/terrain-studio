@@ -6,16 +6,31 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十八批：并行归约驻留粒子的GPU完成统计。 |
+| 轮次 | 第三十九批：编辑维护WPM整批并行计算、原序提交。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
-| 阶段 | 64路统计归约产品28a9b67已通过实图正常组；FPS提高，编辑有正反向；待阶段后profile与GPU分段时间。 |
-| 基线提交 | 施工3a30ed2（产品4f7d73e）；对照正式ef63e0b/profile源fab2306；当前产品28a9b67。 |
+| 阶段 | 第三十八批正常及CPU/GPU profile已完成；本批合同已审定，待A具体实现。 |
+| 基线提交 | 本批由6251eef（产品28a9b67）开始；正常正式bc8068f，profile-r35/gpu-r4真实源6251eef。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品实现/正常验收已收口；根profile-r35四窗与默认gpu-r4、现行文档。不另加优化。 |
-| 下一步 | 正常结果提交后运行既有profile-r35与gpu-r4，按新热点再定施工；不重复正常组或已过correctness。68WT已清，无施工WT。 |
+| 本批白名单 | A的cliff调度只读批入口、editdoc维护WPM核/执行键与PlanMaintenance接线、两个定向测试文件；详见本批合同。根文档/测试/集成。 |
+| 下一步 | 根建tmp/wt/perf-pathing-parallel，A完成批次计算及原序合入后集中CPU/race/宿主维护检查；一次正常build-r38/combined-r38，提交后profile-r36更新热点。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常FPS31.750→39.252，但编辑并非各项改善；统计区间缩减量及新CPU热点待测。稳态Private增5.69MiB、累计峰值增110.89MiB继续记录。 |
-| 最近验证 | B源7282e79原GPU父首过1.658s；正式bc8068f正常实图首过，16672条GPU完成数量/容量与请求一致，9927点编辑、保存审计/恢复/新PID冷开通过，三图已看。 |
+| 待证假设 | 同冻源的WPM六许可与执行键可并行，减少矩形维护关键路径；实际线程竞争/编辑收益待测，不按核数保证加速。不改FPS其它路径。 |
+| 最近验证 | 第三十八批正常39.252FPS；profile-r35四窗首过。gpu-r4统计5.434→0.109ms、packet6.074→0.725ms；376包/378Present，缺末两包保留。全部来源见下文。 |
+
+## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
+
+根按新profile-r35选编辑关键路径：矩形三次PlanMaintenance共317.039ms、0.30CPU秒，其中WPM回调0.14秒（核0.08、执行键0.06），占维护采样约47%；拓扑0.09秒为后续候选。本批处理整个WPM回调段，不继续GPU统计微调。源码schedule.go的EditorPathingEnabled早期0100遍历只修改schedule位；每次给消费者的source明确剥离schedule，底层Native/作者页/palette/special在整段保持相同。16×16细格chunk写域不相交；后面的resident销毁/Build串行路径可能改变来源，不能并入该批。
+
+WPM许可/四层/计数与selector反馈需在作者维护提交前由CPU消费。GPU批处理并非禁止，但当前还需上传地形/特殊纹理规则和读回；先利用现有CPU纯核在多个核上并行该整段，保原保存正文，不为此建设GPU回读接口。work82局部重建/按实际消费者组织工作的建议继续采用；其旧全量CPU粒子和“不停屏外”描述已被现阶段GPU驻留/用户授权覆盖，不按旧报告再次施工。
+
+- A新GPT-6.1 Sol/max，tmp/wt/perf-pathing-parallel、codex/perf-pathing-parallel。白名单`internal/war3/cliff/{schedule.go,schedule_pathing_source.go,schedule_pathing_batch_test.go}`、`internal/editdoc/{terrain_schedule.go,pathing_terrain.go,pathing_maintenance_parallel.go,pathing_maintenance_parallel_test.go}`。不改app/render/FW、冷开并行核、全局作者/历史算法或其它产品文件。根负责调研、源审、测试、合并和清理，A只实施及gofmt/静态编译自检，不另派子代理。
+- 保留现有串行API及延期行为。新增`SchedulePathingReadBatchConsumer func(SchedulePathingSource, []ChunkID) ([]SchedulePathingResult, error)`和`PrepareScheduleMarkerReadBatchConsumed`接线：与原只读入口相同，再给batch参数。仅EditorPathingEnabled的第一段0100遍历收集原ColdChunkOrder中的全部dirty项，共用本段开始时的不可变source；一次batch返回逐项真实结果，再按原序更新Dirty/selector/Actions/PathingChunks。batch合同为全部同步完成，不返回Deferred；必要的长度/返回字段检查在此唯一边界完成。空批不调用；无batch仍走原串行消费者。后面的非延期resident/Build回调继续按其实际source串行执行。
+- editdoc将本次WPM每块求值拆成只读计算与串行写回：每块自有pointPlan错误槽、kernel缓存和有界最多256个pathingCell结果，保原x外y内访问、特殊terrain逐像素、普通2×2复用、六许可位/其它层/计数、VisitedCells与selector比较。计算读取本次aggregate尚未写入的不可变pathing来源；chunk写域不相交。各worker不写共享map、pathing页、lastKeys或Doc。执行键按原domain/完整source字段/row-major三LE32正文在各自结果上并行计算，不能换算法、漏字段或复用另一个stage键。仅抽取必要的cell读函数以复用原编码，不另建序列化框架。
+- 并行度取min(GOMAXPROCS,既有pathingColdWorkers,块数)，单worker直接执行；不设新运行模式、内存额度或持久池。完成后先按原块序确认错误，返回第一个原序错误；失败不提交任何本批WPM结果或Doc状态。成功再按原块序、原x外y内调用现set，合入同一私有页候选并写lastKeys；旧页/旧stage只读，最终发布仍在原PlanMaintenance事务。所有异步工作在函数返回前join，不保留live Doc到下一次候选。后续非延期回调读已合入的真实前态，不命中过期批结果。
+- 两个精简新父：cliff核早期批共冻源/原序、后续非延期新源、与原串行Actions/目录/反馈相等；editdoc核多块并行结果对照原串行及既有独立六许可预期，Native=false/true、裁边/特殊像素、四层计数/selector/执行键、旧源持有，以及多块含坏读时首个原序错误和零发布。不复制完整旧测试，沿原公开fixture/参考。根CPU一次：两个新父、原TestSchedulePathingReadSourceSnapshot、TestMaintenancePathingQuadReuse、TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback、TestR21HeightPathingScheduleAndFailureAtomicity；新并发只对新editdoc父跑一次race。宿主只跑TestR21ControllerPathingMaintenanceAndWarmTail。无整仓/FW全套，不新增GPU夹具。
+- 组合正常build-r38/combined-r38沿同实图、三类HTTP编辑/历史/恢复/保存冷开与三机位，重点看矩形维护/服务端尾和CPU线程竞争；正常结果先提交，再profile-r36复用24阶段/28替换四窗。未改GPU代码，本批不重复gpu-r4。不能以局部正确性或孤立CPU并行倍数宣称编辑实际收益。
+
+本批tmp额度2GiB，版本0.17.52、固定FW/libs、既有Go1.26/遥测off与临时modfile规则保持。原图/config、用户文件、旧暂停/拒绝清理目标与证据不动；新WT合并后及时清理，不push/tag。
 
 ## 第三十八批GPU统计并行归约合同（2026-11-08）
 
@@ -34,6 +49,10 @@
 正常实图检查点（2026-11-08）：正式源bc8068f5e208645bb55ef879fdc9fee91ff937ee、产品28a9b67，build-r37首次ready。combined-r37为788 Present/20.0752s，39.2524 FPS（上一31.7498，+23.63%）；CPU37.8728ms/帧近于37.5831。小/拖/矩形apply服务端61.09/195.63/332.90ms（上一74.97/208.61/338.40），客户端171.33/309.25/386.29ms（上一173.47/266.85/488.76）；拖动Undo/Redo与矩形Redo服务端反向，不能表述编辑全部提升。冷开10.0535s、保存1.8426s，稳态Private1538.165MiB（+5.69），编辑/恢复后1794.14MiB、累计峰值1794.14（+110.89）。全程原始结果及分段见XFSJ当前节，单次不作统计显著或因果独占保证。
 
 实际初始/稳态/广角/返回/冷开五快照均核GPU真实CompletedToken/Submission/DeviceEpoch有效，Emitters=PreparedEmitters=CPU ResidentEmitters=16672，Capacity=RequestedCapacity=CPU ResidentCapacity；前四438030、冷开437360。覆盖整目录跨64-lane尾部，非单项夹具外推。三类HTTP编辑/Undo/Redo、恢复/新帧、SaveAs独立审计与新PID冷开首过，9927点、仅doo/w3e/wpm改变，3110成员无增删/内部改变、前缀/写集与冷开全点一致；返回/冷开各128项Scalar，sample1871/43。根已看默认/广角/返回三PNG，未见明显新增失真，限此三机位。正常运行退出；原件tmp/perf-20261107/profile/xfsj-combined-r37与build-r37，正常汇总/verification-summary已更新。正常检查点后才更新profile-r35/gpu-r4，不追加产品更改。
+
+阶段后profile（2026-11-08）：profile-r35源6251eef/产品28a9b67，24阶段28替换四窗首过。752Present/20.0194s，诊断37.5636FPS/38.6677CPUms每帧；正常仍39.2524。Tick22.1665ms、发布16.5136、节点3.3880、标量0.7138、globalStep0.8816、renderer4.6545、Capture1.2772；与r34主体近似，不能把GPU加速冒CPU主发布减少。每Present分配21.9403MiB/35638次（前22.5608/36567）、32自然GC/0强制；样本CPU28.57s/20.08wall，主发布9.04秒、节点worker5.56、renderer3.27；inclusive不相加。帧数变化后不直接拿累计CPU差当单帧加速。small/drag/rect维护总193.139/193.956/317.039ms；drag16stamp108.247、整笔127.003ms；三窗最长Tick33.477/36.743/53.542ms，平均含空轮不作有效帧提升。四窗无恢复，不解释正常1794.14MiB峰值。
+
+gpu-r4同源默认10秒Passes首过：Token(374,752]，376包/378Present，缺751/752原样保留；全部750行含暖场。Scene/Revision/View/ViewEpoch/DeviceEpoch/CameraRevision均1。packet均0.725288ms、中位0.722832、P95 0.825248、最大1.048096；统计均0.109393ms/P95 0.112640（前5.434259），模拟0.496168、排序0.009156、主绘制0.096840。统计约少97.99%，packet约少88.06%；区间含同步可能且可重叠，不相加或冒独占kernel时间。诊断37.7379FPS单列，不替换正常值。不再重复Frame两窗或旧GPU测试。原件profile/xfsj-{profile-r35,gpu-r4}、profile-comparison-r35.json、profile-{cum,publish-cum,nodes-cum,publish-lines,rect-cum,rect-maintenance,rect-author,topology-lines,drag-author}-r35.txt；各构建命令/source/status/env已记录。新profile已支持下一批编辑WPM整段并行合同。
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
