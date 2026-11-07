@@ -632,9 +632,17 @@ func (r *NodePoseResult) ReuseStatic(stamp RibbonFrameStamp, time ClassicTime, c
 	return next, nil
 }
 
-func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error) {
+// ValidateReframe 校验节点结果能否使用指定帧标记重封。
+func (r *NodePoseResult) ValidateReframe(stamp RibbonFrameStamp) error {
 	if r == nil || !r.info.Published || stamp.DocID != r.info.DocID || stamp.PosePublishSerial < r.info.PosePublishSerial || stamp.SampleSerial <= r.info.SampleSerial {
-		return nil, fmt.Errorf("节点pose重封身份不符")
+		return fmt.Errorf("节点pose重封身份不符")
+	}
+	return nil
+}
+
+func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error) {
+	if err := r.ValidateReframe(stamp); err != nil {
+		return nil, err
 	}
 	v := *r
 	v.info.RibbonFrameStamp = stamp
