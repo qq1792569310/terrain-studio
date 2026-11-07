@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十四批：renderer稳定对象/来源/可见工作列表复用，合并多消费者的全目录重复扫描。 |
+| 轮次 | 第二十五批：高度依赖Query用有界位集合与区间写入，减少编辑整段哈希/排序成本。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式95960ef／perf-render-workset-r23，后续仍独立槽。 |
 | 阶段 | 本批功能实图通过，正常21.869 FPS；小笔画0.248s、拖动0.651s、矩形0.810s较前回退，综合性能未收口，整体优秀目标未完成。 |
-| 基线提交 | 第二十四批产品25b81ec（B源f67d3f1），正式95960ef，combined-r23功能首轮通过；结果dade1e2提交后profile-r21已完成。 |
+| 基线提交 | 32355dc维护检查点，产品25b81ec、正式95960ef；阶段结果dade1e2提交后profile-r21已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | B：render/renderer.go、doodad_visibility.go、model_sample.go、model_sample_parallel.go、ribbon_frame.go、pre2_frame.go、local_light.go、新model_scene_workset.go及直接测试；model_snapshot.go仅摘要原字流写入复用所需。根文档/组合/实图，不改app/纯核/FW/libs。 |
-| 下一步 | profile-r21已定位renderer降到6.23ms与编辑相位；下一批优先HeightDependencies.Query整段集合成本，先落具体合同。49WT已清，第二十批WT保留。 |
+| 本批白名单 | A：war3/cliff/dependencies.go仅Query/资格区域、可新增height_query_set.go及直接测试，height_qualification_test.go适配私有集合参数；根文档/editdoc组合/实图。其它算法、app、render、FW/libs不改。 |
+| 下一步 | A在tmp/wt/perf-height-sets实施；根源审、两项editdoc组合及build-r24/combined-r24。提交本阶段结果后profile-r22。49WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 本批FPS高9.30%、CPU少7.97ms/帧，但三类apply慢0.061/0.131/0.092s；因果待profile定位，不能归为确定波动，也不据单次回退否定整段复用。 |
 | 最近验证 | B七父分两轮通过，根R16/R46首过；95960ef编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。编辑延迟回退待处理。 |
@@ -24,6 +24,19 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十五批高度依赖有界集合合同（2026-11-07）
+
+r21矩形三次作者/维护中HeightDependencies.Query仍占0.50CPU秒，行级资格扩展0.22s，另外多次map插入与各输出排序；原始修改到作者提交约0.44s，作者依赖是当前编辑关键路径。本批更换Query整段临时集合表示，不继续在单一比较器或小分配上微调。该闭包供CPU作者候选、实际地形读取和历史原子发布立即消费，直接放GPU仍要等待读回，先利用网格ID连续/有界这一已知结构。
+
+- A仅更换HeightDependencies.Query的局部去重/并集/升序输出及expandHeightQualificationRegions的集合写入。采用按layout的point/cell/chunk实际数量定长的私有位集合，批量填充同一行闭区间，通过置位枚举直接产生原升序输出；无全局池、永久缓存、线程、新额度或按尺寸切换多套算法。只存位和本次输出，不能复制原地图或持旧State回链。
+- ordered输入合法性/重复点错误、PlanNativeVisits的精确坐标与首次访问序完全保持；ReverseVisits仍只含不在native中的反向依赖并升序，Execution仍是native原前缀加reverse。PointNormalWrites、SurfaceCells、QualificationPoints/Cells/Chunks保持原完整集合及升序，空查询保原nil形状。rawAt/normalAt/readAt、paged依赖与State写时复制不改。
+- 资格区域仍由进入扩展前的种子决定，必须先冻结初始种子再写新位，禁止新增点递归扩展。保持首层低18位alias、半径4、实际布局裁剪、邻点第二次alias及半径2；可用位区间或替代现间隔排序/逐点map插入，但不能缩依赖范围、改x87坐标、略H7/二级别名或只取值真的变化的格。闭区间末端与字边界按实际点数处理，不引入额外拒绝门。
+- Query之外PlanNativeVisits、deferredHeightTargets、normalCandidates/incident的现有逻辑保持；本批不顺手改时钟、FIFO、全局FX步进或加载/保存算法。每次Query局部独占位集合，多次调用与旧冻结结果互不覆盖。
+- 新TestHeightDependencyDenseSetsAndOrdering用现真实surface夹具，核有序Native前缀/完整闭包升序、重复/越界/空输入及后次查询不改前次输出；已有17×17平坦中心点独立预期可直接复用，不新增大矩阵或复制整份Query充当expected。私有位集合的跨64位/尾字区间可用小字面点列检验。现TestHeightQualificationRegionUnion只适配新集合入口，保独立旧map参照与empty/corners/带洞/dense81×81/奇宽/二次alias原用例，不改预期或读存档。
+- A CPU仅一次六父：新父、TestHeightQualificationRegionUnion、TestR6CliffHeightNativeAndValueReverseReference、TestR6CliffHeightWholeChunkNormalReference、TestR10TopologyCOWDependenciesRuntimeGroundAndLimits、TestR9SpecialHeightDependenciesCOWAndRestore。没有新增并发，不跑race。根两项editdoc：TestTerrainGlobalSmoothMatchesBrushAndHistory、TestR21HeightPathingScheduleAndFailureAtomicity，再单次正式build-r24/combined-r24；提交结果后profile-r22。先记录失败、修实际原因，仅复验受改集合。
+
+A由新Sol/max代理在tmp/wt/perf-height-sets具体施工，根不代写产品；临时modfile引用固定主仓FW，不删占位/建junction，沿Go1.26.0/遥测off与2GiB。根串行合并、标准Git清本批WT，保用户文件/原图/config/旧暂停或已拒WT。当前仅合同审定，是否改善small/drag/rect与FPS待实图，不预填结果。
 
 ## 第二十四批渲染器场景工作列表合同（2026-11-07）
 
