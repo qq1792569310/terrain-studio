@@ -1,0 +1,13 @@
+#version 450
+layout(local_size_x=1) in;
+layout(set=0,binding=0,std430) readonly buffer Catalog {uint w[];} cat;
+layout(set=0,binding=1,std430) readonly buffer States {uint w[];} state;
+layout(set=0,binding=2,std430) readonly buffer Particles {uint w[];} particles;
+layout(set=0,binding=3,std430) readonly buffer Commands {uint w[];} inputData;
+layout(set=0,binding=4,std430) buffer Output {uint w[];} outputData;
+void main() {
+    for(uint i=0u;i<16u;i++) outputData.w[i]=0u;
+    outputData.w[0]=inputData.w[4];outputData.w[1]=inputData.w[5];outputData.w[2]=inputData.w[6];
+    for(uint i=0u;i<inputData.w[6];i++) {outputData.w[3]+=state.w[i*8u+4u];outputData.w[4]+=cat.w[i*64u+1u];}
+    outputData.w[8]=inputData.w[8];outputData.w[9]=inputData.w[9];
+}

@@ -84,6 +84,8 @@ type Renderer struct {
 	// 仅owner同步Capture使用的CPU工作区，不挂到page、draw或旧packet。
 	nativeExecutionScratch []modelExecutable
 	pre2Spare              *pre2GeometryStorage
+	pre2Resident           *pre2ResidentStore
+	pre2ResidentQuad       rendering.SceneResourceRef
 	terrainDesired         cliff.Key
 	terrainCamera          cliff.ScheduleCamera
 	terrainCycle           uint64
@@ -968,7 +970,8 @@ func (r *Renderer) Close() error {
 		lease.releasePageLocked()
 	}
 	r.mu.Unlock()
-	err := r.resources.Destroy()
+	err := errors.Join(r.resources.Destroy(), r.pre2Resident.release())
+	r.pre2Resident = nil
 	r.scene = nil
 	r.dropModelFrame()
 	r.modelSnapshots = nil

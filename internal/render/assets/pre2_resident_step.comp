@@ -1,0 +1,77 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Catalog {uint w[];} cat;
+layout(set=0,binding=1,std430) buffer States {uint w[];} state;
+layout(set=0,binding=2,std430) buffer Particles {uint w[];} particles;
+layout(set=0,binding=3,std430) readonly buffer Commands {uint w[];} inputData;
+layout(set=0,binding=4,std430) buffer Output {uint w[];} outputData;
+float f(uint at) {return uintBitsToFloat(inputData.w[at]);}
+float randomValue(inout uint seed) {
+    seed=seed*1664525u+1013904223u;
+    return float(seed>>8u)*(1.0/16777216.0);
+}
+vec3 transform(uint c,vec3 p,float w) {
+    return vec3(f(c+4u),f(c+5u),f(c+6u))*p.x+vec3(f(c+7u),f(c+8u),f(c+9u))*p.y+
+        vec3(f(c+10u),f(c+11u),f(c+12u))*p.z+vec3(f(c+13u),f(c+14u),f(c+15u))*w;
+}
+void spawn(uint at,uint c,float dt,inout uint seed) {
+    float age=randomValue(seed)*dt;
+    float y=randomValue(seed)*2.0-1.0, x=randomValue(seed)*2.0-1.0;
+    vec3 p=vec3(f(c+24u)*x*.5,f(c+25u)*y*.5,0.0);
+    float lat=(randomValue(seed)*2.0-1.0)*f(c+19u);
+    float lon=(randomValue(seed)*2.0-1.0)*f(c+20u);
+    float speed=(1.0+(randomValue(seed)*2.0-1.0)*f(c+18u))*f(c+17u);
+    vec3 v=vec3(cos(lon)*sin(lat),sin(lon)*sin(lat),cos(lat))*speed;
+    if((inputData.w[c+2u]&0x200u)==0u) {p=transform(c,p,1.0);v=transform(c,v,0.0);}
+    particles.w[at]=floatBitsToUint(p.x);particles.w[at+1u]=floatBitsToUint(p.y);particles.w[at+2u]=floatBitsToUint(p.z);
+    particles.w[at+3u]=0u;
+    particles.w[at+4u]=floatBitsToUint(v.x);particles.w[at+5u]=floatBitsToUint(v.y);particles.w[at+6u]=floatBitsToUint(v.z);
+    particles.w[at+7u]=floatBitsToUint(age);
+}
+void main() {
+    uint job=gl_GlobalInvocationID.x;
+    if(job>=inputData.w[0]) return;
+    uint j=16u+job*4u, i=inputData.w[j], s=i*8u, m=i*64u;
+    uint base=cat.w[m]*8u, count=state.w[s+4u], seed=state.w[s+2u];
+    float accumulator=uintBitsToFloat(state.w[s+3u]);
+    for(uint command=0u;command<inputData.w[j+2u];command++) {
+        uint c=inputData.w[j+1u]+command*32u;
+        uvec2 serial=uvec2(inputData.w[c],inputData.w[c+1u]);
+        uvec2 last=uvec2(state.w[s],state.w[s+1u]);
+        if(serial.y<last.y || (serial.y==last.y && serial.x<=last.x)) continue;
+        uint flags=inputData.w[c+2u];
+        if((flags&0x80u)!=0u) {state.w[s]=serial.x;state.w[s+1u]=serial.y;continue;}
+        uint capacity=max(count,min(cat.w[m+1u],inputData.w[c+3u]));
+        float dt=clamp(f(c+16u),0.0,.5), gravity=f(c+21u), life=f(c+23u);
+        if((flags&0x180u)==0u) {
+            if((flags&0x20u)!=0u) {
+                uint births=uint(clamp(f(c+26u)*f(c+22u),0.0,float(capacity-count)));
+                for(uint k=0u;k<births;k++) spawn(base+(count++)*8u,c,0.0,seed);
+            }
+            if((flags&3u)==3u) {
+                accumulator+=f(c+26u)*(f(c+22u)*dt);
+                uint births=uint(clamp(accumulator,0.0,float(capacity-count)));
+                for(uint k=0u;k<births;k++) spawn(base+(count++)*8u,c,dt,seed);
+                accumulator-=float(births);
+            }
+        }
+        for(uint k=0u;k<count;) {
+            uint at=base+k*8u, stage=particles.w[at+3u];
+            float age=uintBitsToFloat(particles.w[at+7u])+dt;
+            while(stage<2u && age>uintBitsToFloat(cat.w[m+8u+stage*21u+11u])) stage++;
+            if(age>=life || stage>=2u) {
+                count--;
+                for(uint w=0u;w<8u;w++) particles.w[at+w]=particles.w[base+count*8u+w];
+                continue;
+            }
+            vec3 p=uintBitsToFloat(uvec3(particles.w[at],particles.w[at+1u],particles.w[at+2u]));
+            vec3 v=uintBitsToFloat(uvec3(particles.w[at+4u],particles.w[at+5u],particles.w[at+6u]));
+            p+=v*dt;p.z-=.5*gravity*dt*dt;v.z-=gravity*dt;
+            particles.w[at]=floatBitsToUint(p.x);particles.w[at+1u]=floatBitsToUint(p.y);particles.w[at+2u]=floatBitsToUint(p.z);
+            particles.w[at+3u]=stage;particles.w[at+6u]=floatBitsToUint(v.z);particles.w[at+7u]=floatBitsToUint(age);
+            k++;
+        }
+        state.w[s]=serial.x;state.w[s+1u]=serial.y;
+    }
+    state.w[s+2u]=seed;state.w[s+3u]=floatBitsToUint(accumulator);state.w[s+4u]=count;
+}

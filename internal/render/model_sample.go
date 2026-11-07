@@ -42,6 +42,7 @@ type classicFrame struct {
 	blight                                                     *blightFrame
 	terrain                                                    terrainBoundary
 	pre2                                                       *pre2Frame
+	resident                                                   *pre2ResidentPrepared
 	ribbon                                                     *ribbonFrame
 	weather                                                    *weatherFrame
 	lights                                                     *localLightFrame
@@ -167,6 +168,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	}
 	r.filterScheduledBlightFrame(f)
 	work := r.modelSceneWorkset()
+	if err = r.preparePRE2ResidentFrame(input, f); err != nil {
+		return err
+	}
 	if err = r.preparePRE2Frame(input, f, work); err != nil {
 		return err
 	}
@@ -306,6 +310,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	f.hash = digest.finish()
 	r.finishWaterFrame(f)
 	// 之前任何实例失败都不触缓存；现在只有无错目录操作，与整frame一起发布。
+	r.commitPRE2ResidentFrame(f)
 	r.modelSnapshots.commit(pending, &f.stats)
 	r.scene.derived, r.scene.modelTokens = derived, tokens
 	if f.water != nil {
@@ -320,6 +325,12 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.ReadySampleSerial = f.sample
 	r.status.Models = f.stats
 	r.status.PRE2 = PRE2FrameStats{}
+	r.status.PRE2GPU.PreparedEmitters, r.status.PRE2GPU.PreparedUpdates, r.status.PRE2GPU.RequestedCapacity = 0, 0, 0
+	if f.resident != nil {
+		r.status.PRE2GPU.PreparedEmitters = uint64(len(f.resident.entries))
+		r.status.PRE2GPU.PreparedUpdates = uint64(len(f.resident.updates))
+		r.status.PRE2GPU.RequestedCapacity = r.pre2Resident.requestedCapacity
+	}
 	r.status.Ribbon = RibbonFrameStats{}
 	r.status.Weather = WeatherFrameStats{}
 	if f.weather != nil {

@@ -297,6 +297,9 @@ func (r *Renderer) pre2Pipeline(k nativePipelineKey) (rendering.SceneResourceRef
 }
 
 func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPacketPage, d *pre2Draw, f *pre2Frame) error {
+	if d.emitter.Resident {
+		return r.appendPRE2ResidentRun(pass, page, d, f)
+	}
 	if len(d.indices) == 0 {
 		return nil
 	}

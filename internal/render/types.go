@@ -344,6 +344,7 @@ type ModelFrameInput struct {
 	Water                            *WaterFrameInput
 	Weather                          *weather.RenderSnapshot
 	PRE2                             *mdx.PRE2RenderSnapshot
+	PRE2Resident                     *mdx.PRE2ResidentFrame
 	PRE2Bindings                     PRE2BindingSource
 	PRE2ObjectInstances              map[ObjectID]uint64
 	PRE2DrawModels                   []PRE2ModelIdentity
@@ -759,6 +760,16 @@ type PRE2FrameStats struct {
 	Vertices, Indices, OwnedBytes            uint64
 }
 
+// 准备数量来自CPU命令；其余数量只来自CompletedToken的64B真实GPU完成摘要。
+type PRE2ResidentStats struct {
+	PreparedEmitters, PreparedUpdates, RequestedCapacity uint64
+	CompletedToken, CompletedSubmission, DeviceEpoch     uint64
+	Emitters, LiveParticles, Capacity, VisibleParticles  uint64
+	Draws, Vertices, Indices                             uint64
+	// 本完成帧引用的持续布局和排序/间接输出申请字节；不含其他在途页，不是驱动物理显存。
+	StorageBytes uint64
+}
+
 // 这是成功准备的逻辑消费，不冒GPU实际执行、显存或物理并发测量。
 type RibbonFrameStats struct {
 	Models, Emitters                  uint64
@@ -782,6 +793,7 @@ type Status struct {
 	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
 	Models                                                                ModelFrameStats
 	PRE2                                                                  PRE2FrameStats
+	PRE2GPU                                                               PRE2ResidentStats
 	Ribbon                                                                RibbonFrameStats
 	Weather                                                               WeatherFrameStats
 	Water                                                                 WaterFrameStats

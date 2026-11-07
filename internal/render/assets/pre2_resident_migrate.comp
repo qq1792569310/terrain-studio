@@ -1,0 +1,23 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Catalog {uint w[];} cat;
+layout(set=0,binding=1,std430) buffer States {uint w[];} state;
+layout(set=0,binding=2,std430) buffer Particles {uint w[];} particles;
+layout(set=0,binding=3,std430) readonly buffer PreviousStates {uint w[];} previousState;
+layout(set=0,binding=4,std430) readonly buffer PreviousParticles {uint w[];} previousParticles;
+layout(push_constant) uniform Migration {uint count;} migration;
+void main() {
+    uint i=gl_GlobalInvocationID.x;
+    if(i>=migration.count || state.w[i*8u+5u]!=0u) return;
+    uint m=i*64u, s=i*8u, old=cat.w[m+2u];
+    if(old==0xffffffffu) {
+        state.w[s+2u]=cat.w[m+4u];
+    } else {
+        for(uint j=0u;j<8u;j++) state.w[s+j]=previousState.w[old*8u+j];
+        uint count=min(state.w[s+4u],cat.w[m+1u]);
+        state.w[s+4u]=count;
+        for(uint j=0u;j<count*8u;j++) particles.w[cat.w[m]*8u+j]=previousParticles.w[cat.w[m+3u]*8u+j];
+    }
+    // 重送迁移不能复写已经推进的目标状态。
+    state.w[s+5u]=1u;
+}

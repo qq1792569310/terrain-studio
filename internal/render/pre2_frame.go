@@ -125,6 +125,19 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame, work
 			return fmt.Errorf("%w：PRE2实例身份重复或为空", ErrConflict)
 		}
 		seen[e.EmitterInstanceID] = true
+		if e.Resident {
+			if f.resident == nil || e.Retired || len(e.Live) != 0 {
+				return fmt.Errorf("%w：PRE2驻留投影包含CPU粒子或缺命令目录", ErrConflict)
+			}
+			i, ok := f.resident.indices[e.EmitterInstanceID]
+			if !ok {
+				return fmt.Errorf("%w：PRE2驻留投影身份不在目录", ErrConflict)
+			}
+			identity := f.resident.entries[i].identity
+			if identity.ModelInstanceID != e.ModelInstanceID || identity.Generation != e.Generation || identity.DefinitionKey != e.DefinitionKey || identity.SourceOrdinal != e.SourceOrdinal {
+				return fmt.Errorf("%w：PRE2驻留投影完整来源不符", ErrConflict)
+			}
+		}
 		a, k, err := input.PRE2Bindings.ResolvePRE2Binding(e.ModelInstanceID)
 		if err != nil {
 			return err
@@ -432,6 +445,11 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 		return nil
 	}
 	w := newSnapshotDigest("v3/pre2-completed-packet/v2\x00")
+	if f.resident != nil {
+		w = newSnapshotDigest("v3/pre2-resident-command-packet/v1\x00")
+		resident := f.resident.frame.Info()
+		w.bytes(resident.Digest[:])
+	}
 	i := f.pre2.info
 	w.bytes([]byte(i.DocID))
 	w.u64(i.Revision)
@@ -472,6 +490,9 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 		b := d.descriptor.bytes()
 		w.bytes(b[:])
 		w.flag(e.Retired)
+		if f.resident != nil {
+			w.flag(e.Resident)
+		}
 		w.flag(eligible)
 		w.flag(d.collected)
 		w.flag(d.visible)

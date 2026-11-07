@@ -1,0 +1,41 @@
+#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Catalog {uint w[];} cat;
+layout(set=0,binding=1,std430) readonly buffer States {uint w[];} state;
+layout(set=0,binding=2,std430) readonly buffer Particles {uint w[];} particles;
+layout(set=0,binding=3,std430) readonly buffer Commands {uint w[];} inputData;
+layout(set=0,binding=4,std430) buffer Output {uint w[];} outputData;
+float depth(uint particle,uint visible) {
+    uint p=particle*8u;
+    vec3 v=uintBitsToFloat(uvec3(particles.w[p],particles.w[p+1u],particles.w[p+2u]));
+    return dot(v,uintBitsToFloat(uvec3(inputData.w[visible+6u],inputData.w[visible+9u],inputData.w[visible+12u])))+uintBitsToFloat(inputData.w[visible+15u]);
+}
+void sift(uint at,uint root,uint count,uint visible) {
+    uint value=outputData.w[at+root];float z=depth(value,visible);
+    while(root*2u+1u<count) {
+        uint child=root*2u+1u;
+        if(child+1u<count && depth(outputData.w[at+child+1u],visible)<depth(outputData.w[at+child],visible)) child++;
+        if(z<=depth(outputData.w[at+child],visible)) break;
+        outputData.w[at+root]=outputData.w[at+child];root=child;
+    }
+    outputData.w[at+root]=value;
+}
+void main() {
+    uint draw=gl_GlobalInvocationID.x;
+    if(draw>=inputData.w[2]) return;
+    uint visible=inputData.w[3]+draw*16u, emitter=inputData.w[visible], flags=inputData.w[visible+1u];
+    uint count=state.w[emitter*8u+4u], base=cat.w[emitter*64u], at=inputData.w[7]+base;
+    for(uint i=0u;i<count;i++) outputData.w[at+i]=base+i;
+    if((flags&0x10u)!=0u && count>1u) {
+        // 最小堆原地输出降深度序，保持原透明粒子的远近规则。
+        for(uint i=count/2u;i>0u;i--) sift(at,i-1u,count,visible);
+        for(uint end=count-1u;end>0u;end--) {
+            uint value=outputData.w[at];outputData.w[at]=outputData.w[at+end];outputData.w[at+end]=value;
+            sift(at,0u,end,visible);
+        }
+    }
+    uint quads=((flags&4u)!=0u?1u:0u)+((flags&8u)!=0u?1u:0u), command=16u+emitter*5u;
+    outputData.w[command]=6u;outputData.w[command+1u]=count*quads;outputData.w[command+2u]=0u;outputData.w[command+3u]=0u;outputData.w[command+4u]=0u;
+    atomicAdd(outputData.w[5],count>0u?1u:0u);atomicAdd(outputData.w[6],count*quads*4u);atomicAdd(outputData.w[7],count*quads*6u);
+    atomicAdd(outputData.w[10],count);
+}

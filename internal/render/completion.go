@@ -17,6 +17,7 @@ type frameProgress struct {
 	receipt              Receipt
 	pixels               []byte
 	captures             []string
+	residentSummary      rendering.SceneBufferRange
 }
 type captureEntry struct {
 	request             CaptureRequest
@@ -93,6 +94,33 @@ func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 		return
 	}
 	r.lastSubmission = max(r.lastSubmission, value.Submission)
+	if f.residentSummary.Resource.Valid() {
+		found := false
+		for _, result := range value.Results {
+			if result.Tag != pre2ResidentSummaryTag {
+				continue
+			}
+			if found || result.Source != f.residentSummary {
+				r.failFrameLocked(f.identity.Token, "readback", value.Submission, fmt.Errorf("PRE2驻留Summary来源不符或重复"), true)
+				return
+			}
+			found = true
+			stats, err := decodePRE2ResidentSummary(result.Bytes, f.identity.Token)
+			if err != nil {
+				r.failFrameLocked(f.identity.Token, "readback", value.Submission, err, true)
+				return
+			}
+			if stats.CompletedToken > r.status.PRE2GPU.CompletedToken {
+				stats.PreparedEmitters, stats.PreparedUpdates, stats.RequestedCapacity = r.status.PRE2GPU.PreparedEmitters, r.status.PRE2GPU.PreparedUpdates, r.status.PRE2GPU.RequestedCapacity
+				stats.CompletedSubmission, stats.DeviceEpoch = value.Submission, value.Flight.DeviceEpoch
+				r.status.PRE2GPU = stats
+			}
+		}
+		if !found {
+			r.failFrameLocked(f.identity.Token, "readback", value.Submission, fmt.Errorf("PRE2驻留缺少GPU完成Summary"), true)
+			return
+		}
+	}
 	if len(f.captures) > 0 {
 		found := false
 		for _, image := range value.Results {

@@ -45,6 +45,7 @@ type modelPacketPage struct {
 	pre2Streams     []pre2StreamPage
 	pre2Active      int
 	pre2Revision    uint64
+	resident        *pre2ResidentPage
 	ribbonBindings  map[waterBindingKey]rendering.SceneResourceRef
 	ribbonGeometry  map[AssetKey]ribbonGeometryRef
 	ribbonBytes     uint64
@@ -58,6 +59,7 @@ type modelPageLease struct {
 	page               *modelPacketPage
 	gpu                rendering.SceneFrameLease
 	identity           FrameIdentity
+	resident           *pre2ResidentSubmission
 	released, finished bool
 }
 
@@ -65,6 +67,7 @@ func (l *modelPageLease) RecordSubmission(n uint64) {
 	if s, ok := l.gpu.(rendering.SceneSubmissionLease); ok {
 		s.RecordSubmission(n)
 	}
+	l.resident.record(n)
 }
 func (l *modelPageLease) Release() {
 	l.once.Do(func() {
@@ -107,6 +110,10 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 	page.busy = true
 	r.mu.Unlock()
 	if page.epoch != r.target.epoch {
+		if err := r.clearPRE2ResidentBindings(page); err != nil {
+			r.releaseModelPage(page)
+			return nil, err
+		}
 		refs := make([]rendering.SceneResourceRef, 0, len(page.bindings))
 		for _, ref := range page.bindings {
 			refs = append(refs, ref)

@@ -188,6 +188,14 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 			r.releaseModelPage(page)
 		}
 	}()
+	if r.token == math.MaxUint64 {
+		return nil, fmt.Errorf("帧token耗尽")
+	}
+	resident, err := r.preparePRE2ResidentPacket(page, r.token+1)
+	if err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
+		return nil, err
+	}
 	pass, stats, err := r.buildPass(page)
 	if err != nil {
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
@@ -216,9 +224,6 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
 	}
-	if r.token == math.MaxUint64 {
-		return nil, fmt.Errorf("帧token耗尽")
-	}
 	r.token++
 	sample := r.modelFrame
 	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: sample.author, View: 1, ViewEpoch: sample.viewEpoch, CameraRevision: sample.camera, EnvironmentRevision: sample.environment, SimulationRevision: sample.simulation, SampleSerial: sample.sample}
@@ -239,6 +244,13 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	uploads = append(uploads, modelUploads...)
 	uploads = append(uploads, skyUploads...)
 	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: uploads, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
+	if resident != nil {
+		pass.Barriers = append([]rendering.SceneBarrier{pre2ResidentBarrier(rendering.SceneStageIndirect|rendering.SceneStageVertex, rendering.SceneAccessIndirectRead|rendering.SceneAccessShaderRead)}, pass.Barriers...)
+		pass.AfterBarriers = append(pass.AfterBarriers, pre2ResidentBarrier(rendering.SceneStageTransfer, rendering.SceneAccessTransferRead))
+		p.Passes = append(resident.passes, pass)
+		p.Uploads = append(p.Uploads, resident.uploads...)
+		p.Readbacks = resident.readbacks
+	}
 	if len(frame.Views) > 0 {
 		p.View = frame.Views[0]
 	}
@@ -250,6 +262,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, err
 	}
 	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color, receipt: Receipt{TimelineMS: sample.timeline, GlobalElapsedMS: sample.global, ModelSampleHash: sample.hash}}
+	if resident != nil {
+		f.residentSummary = resident.summary
+	}
 	if sample.pre2 != nil {
 		f.receipt.PRE2SampleHash = sample.pre2.hash
 	}
@@ -291,6 +306,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	r.mu.Unlock()
 	// 捕获时先固定资源，局部编辑/resize才可退休旧Ref；无需借用可写作者正文。
 	lease := &modelPageLease{renderer: r, page: page, identity: id}
+	if resident != nil {
+		lease.resident = resident.submission
+	}
 	if r.packer != nil {
 		// R86：地表族小网格的虚Ref在此换成共享页几何与页内索引起点。
 		if e := r.packer.translate(&p); e != nil {
