@@ -238,11 +238,15 @@ func (t frozenModelTimes) ResolveClassicTime(id render.ObjectID, asset render.As
 	if !ok || a.asset.key != asset {
 		return mdx.ClassicTime{}, errors.New("采样对象/generation/资源身份已过期")
 	}
-	d, ok := t.clock.assets[a.asset]
+	return t.resolveAnchoredTime(a)
+}
+
+func (t frozenModelTimes) resolveAnchoredTime(anchor playbackAnchor) (mdx.ClassicTime, error) {
+	d, ok := t.clock.assets[anchor.asset]
 	if !ok {
 		return mdx.ClassicTime{}, errors.New("采样缺少冷定义")
 	}
-	return resolveAnchor(a, d, t.timeline, t.global)
+	return resolveAnchor(anchor, d, t.timeline, t.global)
 }
 
 // 恢复时低频深拷贝锚点；定义元数据只读，不在普通tick复制全对象。

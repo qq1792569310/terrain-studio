@@ -325,7 +325,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		if definition != nil && source.scalarKey != before.fullKey {
 			return errors.New("普通标量完整源策略改变")
 		}
-		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
+		modelTime, err := times.resolveAnchoredTime(anchor)
 		if err != nil {
 			return err
 		}

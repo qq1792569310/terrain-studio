@@ -138,7 +138,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			if !ok || anchor.asset != before.asset {
 				return errors.New("普通节点目录与同代播放来源不符")
 			}
-			modelTime, err := times.ResolveClassicTime(id, before.asset.key)
+			modelTime, err := times.resolveAnchoredTime(anchor)
 			if err != nil {
 				return err
 			}
