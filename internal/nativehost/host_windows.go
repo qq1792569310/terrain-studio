@@ -151,8 +151,14 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			pending = pending[:0]
 			dragging = false
 		}
-		if err := controller.Tick(); err != nil {
-			ui.showIssue(uiFrameError, err)
+		// 先交付已完成的 GPU 回执，让本次 Tick 在准备新帧前消费。
+		frameErr := host.Window.GpuInstance.PrimaryDevice().PollSceneCompletions()
+		tickErr := controller.Tick()
+		if frameErr == nil {
+			frameErr = tickErr
+		}
+		if frameErr != nil {
+			ui.showIssue(uiFrameError, frameErr)
 		} else {
 			ui.clearIssue(uiFrameError)
 		}
