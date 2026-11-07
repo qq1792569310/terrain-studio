@@ -11,11 +11,11 @@
 | 阶段 | 最近正常实图13.615 FPS、冷开11.924s、保存1.915s、稳态Private1491.95MiB、小笔画0.245s；综合优秀目标未完成。 |
 | 基线提交 | 第十五批产品e101443，正式及诊断e5a484a；上批65e0192与旧诊断13259f3保各原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：PRE2容量已入d21c075；另在mdx/node_pose.go、model_publication.go及直接测试落实按需BodyKey。C：app/scalar_runtime.go同帧Time读面及直接测试。公开Info形状/HTTP/shader/保存/实际求值不改。 |
-| 下一步 | A/C独立WT落实下列按需摘要合同；根源审/组合/正常实图，合入后清WT。此前35WT已清，不重跑r13剖析或旧基线，被拒临时目录保持。 |
+| 本批白名单 | A容量d21c075、A节点按需摘要944a3d7、C同帧读面31b4484均已合入；剩根构建/实图与现行记录。公开Info形状/HTTP/shader/保存/实际求值不改。 |
+| 下一步 | 根以本批完整产品做一次正常combined-r15。三个新WT/junction已清，累计37WT，分支保留；不重跑r13剖析或旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新r13池分配约162万次、每帧总分配57.284MiB，但池字节有取整增加且正常帧率下降；不能归因为单一函数。去掉未被利用的额外cap可减预留/清零，保实际1.15倍槽数与出生行为，实际综合收益待测。 |
-| 最近验证 | A六父checkptr=2、根两父首轮通过；e5a484a正式HTTP编辑/历史/恢复/保存审计/新PID冷开和两次128项查询通过，三图已看；新稳态r13一次完成。未跑整包/race/独立GPU计时，不称本批整机性能改善。 |
+| 最近验证 | 本批容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115新夹具缺接线失败，补真实消费者后仅R115通过）；C三父与根三父首过。最近实图仍为e5a484a，不能用当前CPU替代本批整机结果。 |
 
 ## 综合性能第十六批实施合同（2026-11-07）
 
@@ -43,6 +43,10 @@
 - C只将本帧已准备节点Time从Info().Time改为既有ClassicInput(before.opacity).Time，不增加公共getter或缓存，不改变原节点/无节点/Ribbon分支、clock检查、求值和接纳顺序。三父一次：TestR36HostLocalScalarHistory、TestR86axStaticNodePublication、TestR16ControllerRibbonPostorderTickAndMixedPublication；沿已有时间/旧根断言，不为单行读面写镜像测试。
 
 复用A/C在tmp/wt/perf-node-lazy-key及perf-scalar-node-input实施；证据node-lazy-key-race-r0.jsonl、scalar-node-input-cpu-r0.jsonl及各实际go-env-r0.json。根组合调整为R13时钟/暂停、R84事件与R79 PREM三父（R16由C覆盖），再单次正常combined-r15。继续原2GiB/工具与来源策略；无新的完整地图基线或独立子模块性能矩阵。
+
+节点/读面实施与CPU：A源fafd240→944a3d7、C源d497df8→31b4484。根核全部产品diff、原字流gold、缓存CAS发布与clone/动态复用只借值、visitor精确32字节及旧根断言。A八父race首轮七父通过，R115新增Ribbon夹具漏真实PRE2消费者，被原输入门拒绝，尚未进入clone断言；补同源r13Construct/r16PRE2Candidate并把PublishPRE2Node接真实PublishModelNode后，仅R115父race复验通过（1.338s），未改产品或原gold，不称同一次八父全绿。原件node-lazy-key-race-r0/r1.jsonl；两次未报数据竞争。
+
+C三个既有父一次通过（1.006s），只改一行读面、未加镜像测试。根944a3d7上`go test -json -count=1 ./internal/app -run '^(TestR13EffectsIntegerClockPauseWarmAndFrozenInput|TestR84EventCrossingSpawnSplatPauseSeekHideReframe|TestR79PREMEmitPauseHideReuseReframeAndRemove)$'`首过（包输出0.461s），原件combined16-r0.jsonl与同名source/status及实际Go环境。均Go1.26.0、遥测off及原项目目录。三个新WT/junction已清、累计37WT；主线只保两用户未跟踪文件，未扩大整包或重跑普通节点同组。
 
 ## 综合性能第十五批实施合同（2026-11-07）
 
