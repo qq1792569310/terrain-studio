@@ -45,9 +45,25 @@ func TestR84EventDefinitionCompilePositionAndRoots(t *testing.T) {
 	if events[0].Kind != EventSplat || events[0].ID != "BLD1" || len(events[0].Frames) != 3 || events[3].GlobalSequence != 0 || events[1].Kind != EventSound {
 		t.Fatal("源对象分类／原键序不符", events)
 	}
+	if globalSequence, duration := d.Events.EventGlobalClock(0); globalSequence != -1 || duration != 0 {
+		t.Fatal("非全局事件时钟不符", globalSequence, duration)
+	}
+	if globalSequence, duration := d.Events.EventGlobalClock(3); globalSequence != 0 || duration != 400 {
+		t.Fatal("全局事件时钟不符", globalSequence, duration)
+	}
 	events[0].Frames[0] = 9
-	if d.Events.Events()[0].Frames[0] != 250 {
+	events[0].GlobalSequence = 0
+	events[3].GlobalSequence = -1
+	globals := d.Events.GlobalSequences()
+	globals[0] = 9
+	if d.Events.Events()[0].Frames[0] != 250 || d.Events.GlobalSequences()[0] != 400 {
 		t.Fatal("getter副本污染不可变定义")
+	}
+	if globalSequence, duration := d.Events.EventGlobalClock(0); globalSequence != -1 || duration != 0 {
+		t.Fatal("事件getter副本污染非全局时钟", globalSequence, duration)
+	}
+	if globalSequence, duration := d.Events.EventGlobalClock(3); globalSequence != 0 || duration != 400 {
+		t.Fatal("事件／全局getter副本污染全局时钟", globalSequence, duration)
 	}
 	// 只有可视类节点入needed；纯声音／MRF节点不入。
 	pose := d.NodePose

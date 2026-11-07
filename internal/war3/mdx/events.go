@@ -119,6 +119,15 @@ func (d *EventDefinition) GlobalSequences() []uint32 {
 	return append([]uint32(nil), d.globals...)
 }
 
+// EventGlobalClock按已冷校验的源序号返回全局编号与周期；非全局事件周期为0。
+func (d *EventDefinition) EventGlobalClock(ordinal uint32) (globalSequence int32, duration uint32) {
+	globalSequence = d.events[ordinal].GlobalSequence
+	if globalSequence >= 0 {
+		duration = d.globals[globalSequence]
+	}
+	return globalSequence, duration
+}
+
 func (d *EventDefinition) NodePoseDefinition() *NodePoseDefinition {
 	if d == nil {
 		return nil

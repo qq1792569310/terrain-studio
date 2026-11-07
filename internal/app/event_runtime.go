@@ -548,25 +548,24 @@ func (f *eventFrame) visit(src eventSource) error {
 		next.global = nil
 	}
 	definition := asset.Events
-	events, globals := definition.Events(), definition.GlobalSequences()
 	for _, binding := range asset.EventResources {
-		info := events[binding.SourceOrdinal]
+		globalSequence, globalDuration := definition.EventGlobalClock(binding.SourceOrdinal)
 		w := window
-		if info.GlobalSequence >= 0 {
-			duration := int64(globals[info.GlobalSequence])
-			frame, err := src.pose.GlobalFrame(uint32(info.GlobalSequence))
+		if globalSequence >= 0 {
+			duration := int64(globalDuration)
+			frame, err := src.pose.GlobalFrame(uint32(globalSequence))
 			if err != nil {
 				return err
 			}
 			w = mdx.EventWindow{Span: duration, Looping: true, From: int64(frame), To: int64(frame), Inclusive: true}
-			if last, ok := next.global[info.GlobalSequence]; ok && !fresh && f.global >= old.globalMS {
+			if last, ok := next.global[globalSequence]; ok && !fresh && f.global >= old.globalMS {
 				w = mdx.EventWindow{Span: duration, Looping: true, From: last, To: last + int64(f.global-old.globalMS)}
 			}
 			global := make(map[int32]int64, len(next.global)+1)
 			for k, v := range next.global {
 				global[k] = v
 			}
-			global[info.GlobalSequence] = w.To
+			global[globalSequence] = w.To
 			next.global = global
 		}
 		if !fire {
