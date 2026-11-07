@@ -50,6 +50,8 @@ NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内
 
 第十八批PRE2的held/active/retired目录增长可使用标准Go slices.Grow以复用后续append预留；WarmClone仅复制有效ID并令候选cap=len，源与兄弟仍隔离。目录cap不属于完整摘要或数量Cost，原目录顺序、随机、退休及身份不变；粒子池继续按第十六批实际槽数容量，不随此目录策略变化。
 
+第十九批HeightDependencies.Query资格扩展可按扫描行区间求原区域的精确并集，保初始点、18bit双别名、裁剪和最终升序集合；未发生第二别名变化的半径2子区域已包含于首层半径4，允许省重复插入。Native/Reverse执行序、实际法线/高度、QualificationPoints/Cells/Chunks及未知读资格不变，不以包围盒补洞或缩小读域。
+
 
 
 

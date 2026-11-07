@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十八批目录增长当前范围已验；阶段提交后更新profile，按用户新优先级选择大瓶颈。 |
+| 轮次 | 综合性能第十九批：依据已更新r15，优先优化大矩形编辑的高度资格区域并集；GPU路线按实际数据依赖评估。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式ff4e4b2／perf-directory-growth-r17，后续仍独立槽。 |
 | 阶段 | 小笔画0.282s、拖动0.854s、矩形1.136s，正常15.525 FPS；冷开10.444s、保存1.923s、稳态Private1463.70MiB，整体优秀目标未完成。 |
-| 基线提交 | 第十八批产品57e93d0、正式ff4e4b2；当前最近诊断仍a4b3c8f/r14，待阶段提交后更新。 |
+| 基线提交 | 第十八批产品57e93d0、正式ff4e4b2；阶段提交05d4967之后更新profile-r15，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 目录增长57e93d0已合入及实图验证；当前仅根更新profile与审定下一步，本阶段不再增加地形/保存或其他产品项。 |
-| 下一步 | 正式combined-r17验收并提交后更新profile-r15稳态及small/drag/rect，再按编辑≥渲染>载入>内存排序，评估主要CPU工作迁GPU。42WT已清，旧基线不重跑。 |
+| 本批白名单 | A新代理仅internal/war3/cliff/dependencies.go资格区域并集及直接测试；不改作者数值、GPU、保存或资格门。根继续核主要GPU候选，不派小绘制叶微调。 |
+| 下一步 | A独立WT落实下列并集合约，根组合/正式实图；该阶段完成提交后再更新profile。42WT已清，旧基线不重跑。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
-| 最近验证 | 本批A五父及根R13时钟/R16混合两父首过；ff4e4b2实图三类编辑/历史/恢复/保存审计/冷开和两次128查询通过，三图已看；新的编辑profile尚待执行。 |
+| 最近验证 | 第十八批CPU和ff4e4b2正式实图通过；05d4967上profile-r15稳态/small/drag/rect首轮完成，更新结果见下文，下一批并集实现尚待执行。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,27 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第十八批提交后的profile更新与第十九批决定
+
+阶段提交05d4967后沿当前20阶段overlay（25替换）与原xfsj-cost.py profile模式完成r15，无新框架/产品改动。稳态20.028s/310帧，含采样15.478 FPS、CPU98.84ms/帧；正常仍为ff4e4b2的15.525 FPS。分配15367.96MiB/20390398次、30自然GC/0强制GC，约49.574MiB/65775次每帧。inclusive墙钟Tick60.839ms、publishEffects45.352ms、普通节点7.810ms、Renderer.Prepare13.843ms；父子不相加。
+
+编辑新结果：small窗口3.77s/5.94CPU秒，三个runBrushStroke共52.25ms、三个StampBrush共12.14ms，主要仍受帧链影响；drag窗口2.03s/3.05CPU秒，runBrushStroke567.64ms、16个StampBrush共282.59ms；rect窗口3.25s/4.74CPU秒，HeightDependencies.Query累计0.82s（mapassign0.54s）、planTerrain1.13s、PlanMaintenance0.72s（CPU样本），三个维护墙钟共755.10ms。原件profile-{small,drag,rect}-{cum,author}-r15.txt、profile-rect-height-{cum,lines}-r15.txt及原profile JSON。只依据新源定位，不把采样窗口客户端时长当正常验收数据。
+
+根按源码定位到Query的资格扩展：每个初始qual点先取18bit别名a，向9×9区域逐点写map，再对a的3×3邻点各取第二次18bit别名b并逐点写5×5区域。大矩形区域高度重叠，带来大量重复哈希插入。新阶段先消掉这种算法级重复，保原资格集合；它直接影响作者计划及Undo/Redo，优先于小分配微调。
+
+GPU评估的当前证据：固定FW已提供SceneDispatch、CreateComputePipeline、buffer/barrier及间接绘制入口，不需因缺API先停工。r15 CPU节点Prepare累计5.47s、PRE2 publishParams4.84s/stepEmitter2.47s是值得评估的成组候选；单独PRE2可画投影materialize只有0.53s/310帧，不先围绕该小叶迁移。NodePose还同步供PRE2、附件与灯的CPU消费者使用（pre2_sample.go:140、attachment.go:171、local_light.go:160）；只搬矩阵或积分并逐帧读回会引入同步，应评估连同运行状态驻留的完整链。尚无本轮GPU端到端计时，不把CPU profile当GPU耗时；当前先落编辑依赖并集，GPU候选继续由根据这些实际依赖审定，未授权新GPU产品写入。
+
+### 第十九批高度资格并集合同
+
+- 仅替换HeightDependencies.Query中现有资格区域展开子步骤，可提一个私有helper用于这段独立算法及直接比较；不扩成通用集合框架。初始qual仍由原ordered、native/reverse执行块、法线候选和readAt形成，不能边遍历边递归扩展；其它NativeVisits/ReverseVisits/Execution/PointNormalWrites/SurfaceCells顺序及构造保持。
+- 将每个合法矩形区域拆为裁剪后的扫描行闭区间，用点线性索引表示，按起点排序、重叠或相邻区间合并后，每个并集点只写入qual一次。保初始qual全部点，不用全局包围矩形补洞，不建全地图bitset/常驻缓存/新预算。
+- 对a=(p&0x3ffff)先加入原半径4区域。a周围合法3×3邻点的未掩码线性索引若与b=(raw&0x3ffff)相同，其半径2区域必在a半径3内，已包含于半径4，可省重复；仅对真正发生第二别名变化的b继续加入半径2区域。裁剪均用原Width/Height，不能以地图较小或普通位置为由删除第二别名。GridLayout已约束点数≤MaxUint32，合并端点按有效PointID处理，不加新输入门。
+- QualificationPoints/Cells/Chunks仍按原升序输出，原未知位/远端special读资格和失败语义完整保持。无需修改公开类型、来源/Revision/lease门或实际高度/法线求值；旧root只读。
+- 新TestHeightQualificationRegionUnion以实施前旧嵌套逐点展开作独立参考（固定在测试源码，注明05d4967的dependencies.go:222–248），比较完整集合，不读取归档文件、不用新输出反算预期。固定空/角点/相离区域含洞、81×81重叠区域、非2次幂宽度及跨0x3ffff/0x40000的二级别名边界；用CompileLayout建合法形状，不另建大随机矩阵。旧完整Query数值/资格expected保持。
+- A五父一次：新父、TestR6CliffHeightNativeAndValueReverseReference、TestR6CliffHeightColdHotReadPlanReference、TestR6CliffHeightWholeChunkNormalReference、TestR9SpecialHeightDependenciesCOWAndRestore（含已有真实远端18bit子项）。根组合TestTerrainGlobalControllerOffsetUndo与TestBrushStrokeMatchesSeparateCallsAndRollsBack，再正常combined-r18/build-r18；阶段验收提交后更新稳态/编辑profile-r16，不重跑旧基线或整包。
+
+新A在tmp/wt/perf-height-qualification-union实施，证据height-qualification-cpu-r0.jsonl和go-env-r0.json；沿tmp/perf-20261107/2GiB与固定工具/FW环境。根负责源审、集成、实图与清WT，代理只实施。该路线来自更新后的编辑大头，不把旧冷开/保存热点或内存指标当下一阶段优先项。
 
 ## 综合性能第十八批实施合同（2026-11-07）
 
