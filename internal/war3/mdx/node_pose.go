@@ -597,18 +597,25 @@ func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error
 }
 func (r *NodePoseResult) bodyKey() [32]byte {
 	h := sha256.New()
-	var b [64]byte
+	var b [512]byte
 	for i, v := range r.info.InstanceWorld {
 		binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
 	}
-	h.Write(b[:])
+	used := 64
 	for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
 		for _, matrix := range matrices {
 			for i, v := range matrix {
-				binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
+				binary.LittleEndian.PutUint32(b[used+i*4:], math.Float32bits(v))
 			}
-			h.Write(b[:])
+			used += 64
+			if used == len(b) {
+				h.Write(b[:])
+				used = 0
+			}
 		}
+	}
+	if used != 0 {
+		h.Write(b[:used])
 	}
 	var key [32]byte
 	h.Sum(key[:0])

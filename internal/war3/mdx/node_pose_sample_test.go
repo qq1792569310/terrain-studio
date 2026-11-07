@@ -1,12 +1,41 @@
 package mdx
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"math"
 	"slices"
 	"strings"
 	"testing"
 	"unsafe"
 )
+
+// 参照冻结自f5bc349的逐44B小端记录，独立于产品的缓冲写法。
+func nodeSampleOldRecordKey(samples []nodePoseSample) [32]byte {
+	h := sha256.New()
+	var b [44]byte
+	for _, sample := range samples {
+		for i, v := range sample.translation {
+			binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
+		}
+		for i, v := range sample.scale {
+			binary.LittleEndian.PutUint32(b[12+i*4:], math.Float32bits(v))
+		}
+		for i, v := range sample.rotation {
+			binary.LittleEndian.PutUint32(b[24+i*4:], math.Float32bits(v))
+		}
+		write := uint32(0)
+		if sample.rotationWrite {
+			write = 1
+		}
+		binary.LittleEndian.PutUint32(b[40:], write)
+		h.Write(b[:])
+	}
+	var key [32]byte
+	h.Sum(key[:0])
+	return key
+}
 
 // 私有观察来源为node_pose.go的冻结body和node_pose_sample.go的本次采样槽；
 // expected始终使用同一before和输入、Previous=nil的完整求值，不从复用结果回填。
@@ -162,6 +191,45 @@ func TestNodePoseSampleInputReuseGlobalsAndAllocations(t *testing.T) {
 }
 
 func TestNodePoseSampleInputReuseBoundaries(t *testing.T) {
+	t.Run("sample_key_byte_stream", func(t *testing.T) {
+		bits := [...]uint32{0, 0x80000000, 0x7fc01234, 0x7fa00001, 0xffc05678, 0x7f800000, 0xff800000, 1, 0x00800000, 0x7f7fffff}
+		// gold在产品修改前独立按T／S／Q／rotationWrite的44B小端记录生成。
+		// 128条恰好填满11个512B块，129条再保留44B尾块。
+		for _, tc := range []struct {
+			name, gold string
+			count      int
+		}{
+			{"empty", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", 0},
+			{"one_record", "e1cbae87e6bf747e7d004f0f97ee2c833a27610bdd8b54cdd396fdd8022903af", 1},
+			{"before_buffer_boundary", "55ec05e6ba6fb7f966ef37dd07047e85ba2c504061e7a406d5046d1e1172aa31", 11},
+			{"cross_buffer_boundary", "e2f99c7c24687ee55f1bed462a38fdd64df2fd538bdc52c5fdbd736283e9f353", 12},
+			{"full_buffers", "0792cce4908b6b076d6a07e37fa35c6207b3775e077378d70c94d5921e9829dd", 128},
+			{"full_buffers_and_tail", "c88cbb3022f80e70acdf78f5a408f2a6e58affa362ea2966c00377d04e18c0c2", 129},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				samples := make([]nodePoseSample, tc.count)
+				for i := range samples {
+					for j := range samples[i].translation {
+						samples[i].translation[j] = math.Float32frombits(bits[(i+j)%len(bits)])
+					}
+					for j := range samples[i].scale {
+						samples[i].scale[j] = math.Float32frombits(bits[(i+3+j)%len(bits)])
+					}
+					for j := range samples[i].rotation {
+						samples[i].rotation[j] = math.Float32frombits(bits[(i+6+j)%len(bits)])
+					}
+					samples[i].rotationWrite = i%2 != 0
+				}
+				want := nodeSampleOldRecordKey(samples)
+				if hex.EncodeToString(want[:]) != tc.gold {
+					t.Fatal("旧44B记录偏离事前冻结gold", hex.EncodeToString(want[:]), tc.gold)
+				}
+				if got := nodePoseSampleKey(samples); got != want {
+					t.Fatal("缓冲写改变T／S／Q／rotationWrite字节流", got, want)
+				}
+			})
+		}
+	})
 	source := r46BankSource(`Translation 1 { DontInterp, 0:{3,4,5}, }`, "")
 	d := r37Compile(t, source).nodePose
 	cold, err := d.NewState()

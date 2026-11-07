@@ -62,24 +62,24 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 			},
 			{13: 0x7fc0beef, 15: 0x80000000},
 		}
-		// 两个字面gold在产品修改前由旧逐4B LE32流生成，只针对产品BodyKey向量。
+		// 字面gold在产品修改前由旧逐4B LE32流生成，只针对产品BodyKey向量。
 		for _, tc := range []struct {
-			name, gold string
-			matrices   bool
+			name, gold             string
+			stackCount, worldCount int
 		}{
-			{"empty_body", "c89dd8ec6b8aac30788cb897f6e35129f36dc6fe6d946c6ede6e212e0c251a6f", false},
-			{"multiple_matrices_ieee", "bd58e8ed3c55675bef230e9d3abd7ece8400a11b6b7241a5dc8a39c284531ba2", true},
+			{"empty_body", "c89dd8ec6b8aac30788cb897f6e35129f36dc6fe6d946c6ede6e212e0c251a6f", 0, 0},
+			{"multiple_matrices_ieee", "bd58e8ed3c55675bef230e9d3abd7ece8400a11b6b7241a5dc8a39c284531ba2", 2, 2},
+			{"full_buffer", "94f26c1e0ba6baa42f072ccb6d2f375be8f6fc41db2f53f90363bf8cd78d725c", 4, 3},
+			{"cross_buffers_with_tail", "eb05ef0f7bbd102ce60cb820b099b5a597b2b4daa2c053cb06ee74fc5f7ded7d", 8, 8},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				pose := &NodePoseResult{body: &nodePoseBody{globals: []uint32{17, 29}}}
 				pose.info.InstanceWorld = [16]float32(r115NodeMatrix(world))
-				if tc.matrices {
-					for _, bits := range stacks {
-						pose.body.stacks = append(pose.body.stacks, r115NodeMatrix(bits))
-					}
-					for _, bits := range worlds {
-						pose.body.worlds = append(pose.body.worlds, r115NodeMatrix(bits))
-					}
+				for i := 0; i < tc.stackCount; i++ {
+					pose.body.stacks = append(pose.body.stacks, r115NodeMatrix(stacks[i%len(stacks)]))
+				}
+				for i := 0; i < tc.worldCount; i++ {
+					pose.body.worlds = append(pose.body.worlds, r115NodeMatrix(worlds[i%len(worlds)]))
 				}
 				want := r115NodePoseOldWordKey(pose)
 				if hex.EncodeToString(want[:]) != tc.gold {

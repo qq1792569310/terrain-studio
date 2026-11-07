@@ -65,23 +65,34 @@ func (d *NodePoseDefinition) sampleNode(i int, next *NodeHintState, input *NodeP
 
 func nodePoseSampleKey(samples []nodePoseSample) [32]byte {
 	h := sha256.New()
-	var b [44]byte
+	var b [512]byte
+	used := 0
+	put := func(value uint32) {
+		binary.LittleEndian.PutUint32(b[used:], value)
+		used += 4
+		if used == len(b) {
+			h.Write(b[:])
+			used = 0
+		}
+	}
 	for _, sample := range samples {
-		for i, v := range sample.translation {
-			binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
+		for _, v := range sample.translation {
+			put(math.Float32bits(v))
 		}
-		for i, v := range sample.scale {
-			binary.LittleEndian.PutUint32(b[12+i*4:], math.Float32bits(v))
+		for _, v := range sample.scale {
+			put(math.Float32bits(v))
 		}
-		for i, v := range sample.rotation {
-			binary.LittleEndian.PutUint32(b[24+i*4:], math.Float32bits(v))
+		for _, v := range sample.rotation {
+			put(math.Float32bits(v))
 		}
 		write := uint32(0)
 		if sample.rotationWrite {
 			write = 1
 		}
-		binary.LittleEndian.PutUint32(b[40:], write)
-		h.Write(b[:])
+		put(write)
+	}
+	if used != 0 {
+		h.Write(b[:used])
 	}
 	var key [32]byte
 	h.Sum(key[:0])
