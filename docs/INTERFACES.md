@@ -2,6 +2,8 @@
 
 ## 综合性能优化合同（2026-11-07）
 
+brush.stroke作者批次可作为一次ProcessRuntime FIFO事件执行，内部Begin/有序Stamp/End及Commit或Abort保持原事务含义，逐点保取消检查。第一渲染槽预留在事件前，回执发布、delta尾交付及GPU/槽等待在事件后；预览FX只能在整笔作者段前后穿插，笔刷自身随机次序、Doc/Revision/generation和最终新帧完成语义保持。
+
 高度依赖Query允许用本次局部、按实际网格数量定长的位集合替代临时map与结果排序；公开HeightClosure不变。NativeVisits保持首次原序，ReverseVisits与其它集合保完整升序、Execution保native前缀；资格只从初始种子展开原低18位与二级别名区域，旧State/查询结果不被改写，不缩读写依赖。
 
 渲染器内部可按实际scene对象目录及View.Revision冻结有序元数据/工作列表，供普通收集、取样计划、RIBB准备、DOO过滤和FX灯接收槽复用。对象成功事件与视图改变使之失效，失败不发布新资格；对外DoodadCullSelection仍不持scene或GPU资源。每帧映射、时间、姿态、效果与帧身份不缓存，屏外RIBB及完整输入过滤保原行为；可见性摘要只复用原逐对象字流，主帧身份、资源退休与旧冻结正文所有权保持。
