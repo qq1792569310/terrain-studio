@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
+
 NodePoseResult.PublishedAt(sampleSerial, posePublishSerial)只读Published与本帧两个序号，nil返回false，不触发完整Info/BodyKey；完整摘要及来源验证入口不变。宿主普通效果可复用同次成功节点候选已核的锚/实际Time，延期旧Time不得进入实际PRE2更新。工作量按冻结源目录计数，真实附件根按原槽序冻结，不持可写作者或跨帧时钟缓存。
 
 作者调度页可在单次prepareAuthor最终updates循环内使用既有私有页写器，封口撤销写权后发布同身份不可变根；维护WPM仅在同一次冻结Stage中复用普通2×2细格的六许可结果，特殊terrain纹理仍逐像素。实际逐格访问/selector反馈、错误、旧根与作者历史/保存写集保持，缓存不跨Stage或进入可变作者核。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十九批：普通效果发布复用同帧已准备数据与冻结源目录，去掉无消费者工作。 |
+| 轮次 | 第三十批：编辑资格复用已读Before/After湿角，干阶段跳过无消费者的岸浪选择。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f63396b／perf-ordinary-publish-r28，后续独立槽。 |
-| 阶段 | 第二十九批正常与r26已收口，正常29.160 FPS；追加正常拖动服务端中位未复现持续回退，客户端仍略高。整体优秀目标未完成。 |
-| 基线提交 | 产品0583c32＋4691b68；正常f63396b，profile源29dec5e。 |
+| 阶段 | r26及追加拖动已收口；本批合同审定，单个C实施WT，性能尚待。 |
+| 基线提交 | 272bbeb文档检查点，产品4691b68；正常f63396b、profile源29dec5e。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：war3/mdx/node_pose.go及新node_pose_publication_test.go。C：app/effect_frame.go、effect_objects.go、shore_runtime.go、node_runtime.go、scalar_runtime.go、attachment_runtime.go、event_runtime.go及新ordinary_publish_reuse_test.go；必要直接私有调用适配。根文档/集中实图；render/FW/libs不改。 |
-| 下一步 | 优先编辑作者/维护的能力策略检查：rect约0.14CPU秒，其中岸浪资格0.11；核实际湿格消费者与重复投影后形成合同。56WT已清。 |
+| 本批白名单 | C：sceneimport/terrain_policy.go、topology_policy.go、新shore_policy_gate_test.go。根文档/集中组合/实图；editdoc、纯核、app/render/FW/libs不改。 |
+| 下一步 | 新shore_policy_gate代理实施→根源审/串行合并/一父组合→build-r29/combined-r29→提交→profile-r27。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 追加拖动服务端306.63→302.57ms、客户端353.39→378.58ms，样本有限；能力策略可否按实际消费者消除重复工作待确认，恢复峰值根因未证。 |
-| 最近验证 | A/C定向、根两父、combined-r28和profile-r26首过；因正常/profile方向冲突追加两正式EXE各三次drag，全点恢复通过。无新race/全套。 |
+| 待证假设 | r26矩形策略0.14CPU秒内岸浪资格0.11，ShoreCellRead0.09（project0.06）；复用资格已有水标记可省干阶段重复读取/计算，实际收益待验。 |
+| 最近验证 | 上一批定向/实图/profile/追加拖动已完成；本批未实施，不重跑旧基线或旧追加组。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,18 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十批岸浪资格湿角复用合同（2026-11-07）
+
+r26矩形能力策略0.14CPU秒，其中checkShoreSelection0.11，ShoreCellRead0.09（Native/project0.06、native32 0.02、height0.01）。根核terrain_policy/topology_policy：普通、完整Topology、组合前缀的资格格已按原顺序投影四角Before/After的0x70位，随后岸浪又对两阶段读同一Native的water/layer并做选择。water/shore.go只有水标记0x40的角进入Mask；两阶段任一阶段无湿角，不可能产生其岸浪族/位姿。本批按真实消费者省整段干阶段工作，不改float算术或Layer算法，不新加缓存/预检。CPU政策要立即决定真实资源闭合，当前成本主要是重复Native读取，不先引入GPU上传/读回。
+
+- 新C Sol/max在tmp/wt/perf-shore-policy-wet-gate，只改terrain_policy.go、topology_policy.go及新shore_policy_gate_test.go。三个既有资格cell遍历在已成功取得a/b的地方，各累计本格Before、After是否至少一个water bit；不能另读一遍水标记，不改变原投影mask、四角顺序或其它资格门。完整Topology、组合leaf、legacy terrainPolicyRead.cell均接入，不只修当前矩形一条路径。
+- 私有checkShoreSelection显式接收这对湿角事实（固定Before/After次序），保持原s=nil、waterCreated/Plan.WaterInfo、after TypeCreated/Enabled/岸门及BaseReady早退/拒绝顺序；基础目录未准备仍按原错误。仅在原Before/After选择循环中，原TypeCreated为false或该阶段无湿角时跳过该次ShoreCellRead。其余阶段原GroundView.Native选取、同体Plan覆盖、读回调、Family Complete及错误传播全部保持；不扩大为跳过整格的height/ramp/blight/special或来源校验。
+- 干阶段只凭已成功投影的真实water位判断无岸浪消费者，不再为岸浪额外读取该阶段layer/height/PackedXY；真正湿阶段的未知/坏读仍返回原错误，不能降格缺失。无新持久缓存、generation、额度、nil兜底或规则finite预检；冷准备规则和公开ShoreCellRead纯核入口不变，未授权改旧expected。该边界按用户放弃逐项原生模拟与避免重复校验要求执行。
+- 新TestShorePolicyUsesObservedWetCorners保持精简，覆盖两个阶段独立判定（仅Before湿、仅After湿、都干）、实际水创建前缀，以及湿阶段坏读/必需坏族仍拒绝、BaseReady原门。优先复用现真实Native/资源夹具或既有terrainPrefixRead；若使用局部读计数，只作为证明未发生冗余读取，主要预期仍是实际资格/错误与作者零发布，不复制造矩阵或档案对照。
+- C CPU一次四父：新父、TestR13TrustedProfilesAndActualNeededShoreFamilies、TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan、TestR25SceneImportCompositeEveryPrefixQualification。无新并发，不加race/全套；首次失败保原件，修因后只复验受改项。根组合仅app.TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback，再单次build-r29/combined-r29，提交正常结果后profile-r27。不重复上一追加正常拖动组，除非出现新具体回退证据。
+
+本批tmp额度2GiB，沿Go1.26.0/遥测off、固定FW临时modfile；不删占位/建junction。根调研/合同/源审/集中测试/合并与新WT清理，C只实施及授权定向CPU。旧被拒WT/清理类型、config/原图/用户文件/正式证据保持，不push/tag。
 
 ## 第二十九批普通发布数据复用合同（2026-11-07）
 
