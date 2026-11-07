@@ -11,8 +11,8 @@
 | 阶段 | 小笔画0.282s、拖动0.854s、矩形1.136s，正常15.525 FPS；冷开10.444s、保存1.923s、稳态Private1463.70MiB，整体优秀目标未完成。 |
 | 基线提交 | 第十八批产品57e93d0、正式ff4e4b2；阶段提交05d4967之后更新profile-r15，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A新代理仅internal/war3/cliff/dependencies.go资格区域并集及直接测试；不改作者数值、GPU、保存或资格门。根继续核主要GPU候选，不派小绘制叶微调。 |
-| 下一步 | A独立WT落实下列并集合约，根组合/正式实图；该阶段完成提交后再更新profile。42WT已清，旧基线不重跑。 |
+| 本批白名单 | 资格区域并集8d57557已合入；当前剩根正式实图及阶段提交，之后更新profile，不追加其他产品项。 |
+| 下一步 | 正常combined-r18验收并提交后更新稳态/编辑profile-r16；43WT已清，按新数据决定下一大瓶颈，旧基线不重跑。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 当前每帧分配49.905MiB/65882次，下降未转成正常FPS收益；冷开reserveDirectory约762MiB、地形big.Float及保存复制/多次摘要是新直接线索，不能未经合同直接删身份门或模拟步骤。 |
 | 最近验证 | 第十八批CPU和ff4e4b2正式实图通过；05d4967上profile-r15稳态/small/drag/rect首轮完成，更新结果见下文，下一批并集实现尚待执行。 |
@@ -45,6 +45,8 @@ GPU评估的当前证据：固定FW已提供SceneDispatch、CreateComputePipelin
 - A五父一次：新父、TestR6CliffHeightNativeAndValueReverseReference、TestR6CliffHeightColdHotReadPlanReference、TestR6CliffHeightWholeChunkNormalReference、TestR9SpecialHeightDependenciesCOWAndRestore（含已有真实远端18bit子项）。根组合TestTerrainGlobalControllerOffsetUndo与TestBrushStrokeMatchesSeparateCallsAndRollsBack，再正常combined-r18/build-r18；阶段验收提交后更新稳态/编辑profile-r16，不重跑旧基线或整包。
 
 新A在tmp/wt/perf-height-qualification-union实施，证据height-qualification-cpu-r0.jsonl和go-env-r0.json；沿tmp/perf-20261107/2GiB与固定工具/FW环境。根负责源审、集成、实图与清WT，代理只实施。该路线来自更新后的编辑大头，不把旧冷开/保存热点或内存指标当下一阶段优先项。
+
+实施与CPU：A源b73dd3d→8d57557，只改dependencies.go及独立旧算法参照测试。根已核未掩码第二邻域确为首层半径4的子集、真实wrap仍执行、闭区间裁剪/合并不填洞，初始qual只在收集结束后写入。五父同次首过（8.014s），含六固定新子项与既有远端special别名；原件height-qualification-cpu-r0.jsonl。根8d57557组合使用TestTerrainGlobalControllerOffsetUndo与TestBrushStrokeMatchesSeparateCallsAndRollsBack，命令/源/status/实际环境保combined19原件。本WT/junction已清、累计43WT；根两父首轮通过（包输出1.021s）；尚待正常实图，不把等价CPU当性能收益。
 
 ## 综合性能第十八批实施合同（2026-11-07）
 
