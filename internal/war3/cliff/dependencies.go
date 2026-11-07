@@ -1,7 +1,6 @@
 package cliff
 
 import (
-	"cmp"
 	"math"
 	"slices"
 	"sort"
@@ -158,114 +157,100 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 	if d == nil || d.layout == nil {
 		return out, fault(InvalidInput, "dependencies", "计划为空")
 	}
+	if len(ordered) == 0 {
+		return out, nil
+	}
 	l := d.layout
-	seen := map[PointID]bool{}
+	pointCount := l.info.Width * l.info.Height
+	cellCount := l.info.CellWidth * l.info.CellHeight
+	chunkCount := l.info.ChunkWidth * l.info.ChunkHeight
+	qual := newHeightQuerySet[PointID](pointCount)
 	for _, p := range ordered {
-		if !l.validPoint(p) || seen[p] {
+		if !l.validPoint(p) || !qual.add(p) {
 			return out, fault(InvalidInput, "dependencies", "点越界或重复")
 		}
-		seen[p] = true
 	}
 	visits, e := PlanNativeVisits(l, ordered)
 	if e != nil {
 		return out, e
 	}
 	out.NativeVisits = visits
-	reverse := map[ChunkID]bool{}
-	normals := map[PointID]bool{}
+	reverse := newHeightQuerySet[ChunkID](chunkCount)
+	normals := newHeightQuerySet[PointID](pointCount)
 	for _, q := range ordered {
 		for _, p := range l.normalCandidates(q) {
-			normals[p] = true
+			if !normals.add(p) {
+				continue
+			}
 			for _, id := range d.normalAt(p) {
-				reverse[id] = true
+				reverse.add(id)
 			}
 			for _, cell := range l.incident(p) {
-				reverse[l.cellChunk(cell)] = true
+				reverse.add(l.cellChunk(cell))
 			}
 		}
 		for _, id := range d.rawAt(q) {
-			reverse[id] = true
+			reverse.add(id)
 		}
 	}
-	native := map[ChunkID]bool{}
 	for _, id := range visits {
-		native[id] = true
+		reverse.remove(id)
 	}
-	for id := range reverse {
-		if !native[id] {
-			out.ReverseVisits = append(out.ReverseVisits, id)
-		}
-	}
-	sort.Slice(out.ReverseVisits, func(i, j int) bool { return out.ReverseVisits[i] < out.ReverseVisits[j] })
+	out.ReverseVisits = reverse.ids()
 	out.Execution = append(append([]ChunkID(nil), visits...), out.ReverseVisits...)
-	surface := map[CellID]bool{}
-	qual := map[PointID]bool{}
-	for _, p := range ordered {
-		qual[p] = true
-	}
 	for _, id := range out.Execution {
 		for _, p := range l.chunkPoints(id) {
-			normals[p] = true
-			qual[p] = true
+			normals.add(p)
+			qual.add(p)
 		}
 		for _, p := range d.readAt(id) {
-			qual[p] = true
+			qual.add(p)
 		}
 	}
-	for p := range normals {
-		out.PointNormalWrites = append(out.PointNormalWrites, p)
+	surface := newHeightQuerySet[CellID](cellCount)
+	out.PointNormalWrites = normals.ids()
+	for _, p := range out.PointNormalWrites {
 		for _, cell := range l.incident(p) {
-			surface[cell] = true
+			surface.add(cell)
 		}
 		for _, q := range l.normalCandidates(p) {
-			qual[q] = true
+			qual.add(q)
 		}
 	}
+	out.SurfaceCells = surface.ids()
 	// 固定拓扑仍核完整H7/二级alias读资格，不能拿低14值域较小跳过未知消费者。
 	expandHeightQualificationRegions(l, qual)
-	qCells, qChunks := map[CellID]bool{}, map[ChunkID]bool{}
-	for p := range qual {
-		out.QualificationPoints = append(out.QualificationPoints, p)
+	out.QualificationPoints = qual.ids()
+	qCells := newHeightQuerySet[CellID](cellCount)
+	for _, p := range out.QualificationPoints {
 		for _, c := range l.incident(p) {
-			qCells[c] = true
-			qChunks[l.cellChunk(c)] = true
+			qCells.add(c)
 		}
 	}
-	for c := range surface {
-		out.SurfaceCells = append(out.SurfaceCells, c)
+	out.QualificationCells = qCells.ids()
+	qChunks := newHeightQuerySet[ChunkID](chunkCount)
+	for _, c := range out.QualificationCells {
+		qChunks.add(l.cellChunk(c))
 	}
-	for c := range qCells {
-		out.QualificationCells = append(out.QualificationCells, c)
-	}
-	for c := range qChunks {
-		out.QualificationChunks = append(out.QualificationChunks, c)
-	}
-	sort.Slice(out.PointNormalWrites, func(i, j int) bool { return out.PointNormalWrites[i] < out.PointNormalWrites[j] })
-	sort.Slice(out.SurfaceCells, func(i, j int) bool { return out.SurfaceCells[i] < out.SurfaceCells[j] })
-	sort.Slice(out.QualificationPoints, func(i, j int) bool { return out.QualificationPoints[i] < out.QualificationPoints[j] })
-	sort.Slice(out.QualificationCells, func(i, j int) bool { return out.QualificationCells[i] < out.QualificationCells[j] })
-	sort.Slice(out.QualificationChunks, func(i, j int) bool { return out.QualificationChunks[i] < out.QualificationChunks[j] })
+	out.QualificationChunks = qChunks.ids()
 	return out, nil
 }
 
-func expandHeightQualificationRegions(l *GridLayout, qual map[PointID]bool) {
-	type interval struct {
-		first, last PointID
-	}
+func expandHeightQualificationRegions(l *GridLayout, qual heightQuerySet[PointID]) {
 	const aliasMask = 0x3ffff
 	width := l.info.Width
 	maxX, maxY := int(width)-1, int(l.info.Height)-1
-	intervals := make([]interval, 0, len(qual)*min(9, int(l.info.Height)))
 	addRegion := func(x, y, radius int) {
 		left, right := max(0, x-radius), min(maxX, x+radius)
 		top, bottom := max(0, y-radius), min(maxY, y+radius)
 		for row := top; row <= bottom; row++ {
 			start := PointID(uint32(row) * width)
-			intervals = append(intervals, interval{start + PointID(left), start + PointID(right)})
+			qual.addRange(start+PointID(left), start+PointID(right))
 		}
 	}
-	// 先收集初始资格点的区域，新增点不再参与展开。
-	for p := range qual {
+	// 冻结初始资格点，新增点不再参与展开。
+	seeds := slices.Clone(qual)
+	seeds.forEach(func(p PointID) {
 		a := uint32(p) & aliasMask
 		ax, ay := int(a%width), int(a/width)
 		addRegion(ax, ay, 4)
@@ -279,20 +264,7 @@ func expandHeightQualificationRegions(l *GridLayout, qual map[PointID]bool) {
 				}
 			}
 		}
-	}
-	slices.SortFunc(intervals, func(a, b interval) int { return cmp.Compare(a.first, b.first) })
-	// 布局点数至多为MaxUint32，合法闭区间的末端加一仍可表示。
-	for i := 0; i < len(intervals); {
-		merged := intervals[i]
-		i++
-		for i < len(intervals) && intervals[i].first <= merged.last+1 {
-			merged.last = max(merged.last, intervals[i].last)
-			i++
-		}
-		for p := merged.first; p <= merged.last; p++ {
-			qual[p] = true
-		}
-	}
+	})
 }
 
 // deferredHeightTargets只在真实维护读取当前Built依赖，不执行PN或变形。

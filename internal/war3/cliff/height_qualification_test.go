@@ -2,6 +2,7 @@ package cliff
 
 import (
 	"maps"
+	"slices"
 	"testing"
 )
 
@@ -36,20 +37,22 @@ func TestHeightQualificationRegionUnion(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := make(map[PointID]bool, len(tc.seeds))
+			got := newHeightQuerySet[PointID](tc.width * tc.height)
+			want := make(map[PointID]bool, len(tc.seeds))
 			for _, p := range tc.seeds {
-				got[p] = true
+				got.add(p)
+				want[p] = true
 			}
-			want := maps.Clone(got)
 			expandHeightQualificationReference(layout, want)
 			expandHeightQualificationRegions(layout, got)
-			for p := range want {
-				if !got[p] {
-					t.Fatalf("缺少资格点 %d", p)
-				}
+			gotIDs := got.ids()
+			if len(gotIDs) != len(want) {
+				t.Fatalf("资格点数量不符，得到 %d，期望 %d", len(gotIDs), len(want))
 			}
-			if len(got) != len(want) {
-				t.Fatalf("资格点数量不符，得到 %d，期望 %d", len(got), len(want))
+			for i, p := range slices.Sorted(maps.Keys(want)) {
+				if gotIDs[i] != p {
+					t.Fatalf("资格点 %d 不符，得到 %d，期望 %d", i, gotIDs[i], p)
+				}
 			}
 		})
 	}
