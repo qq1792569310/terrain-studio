@@ -2,6 +2,7 @@ package mdx
 
 import (
 	"math"
+	"slices"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
@@ -261,7 +262,7 @@ func (s *PRE2System) detachPool(e *pre2Emitter) {
 }
 
 func p2copyDirectory(source []uint64) []uint64 {
-	out := make([]uint64, len(source), cap(source))
+	out := make([]uint64, len(source))
 	copy(out, source)
 	return out
 }
@@ -288,7 +289,7 @@ func (s *PRE2System) checkBudget(extraEmitters, extraParticles uint64) error {
 	return nil
 }
 
-// 目录整块扩容，保留索引表示范围约束。
+// 目录沿标准摊还扩容复用后续append预留，保留索引表示范围约束。
 func (s *PRE2System) reserveDirectory(directory *[]uint64, extra int) error {
 	if extra < 0 || extra > math.MaxInt-len(*directory) {
 		return ErrPRE2Budget
@@ -300,9 +301,7 @@ func (s *PRE2System) reserveDirectory(directory *[]uint64, extra int) error {
 	if uint64(size) > math.MaxUint64/8 {
 		return ErrPRE2Budget
 	}
-	buffer := make([]uint64, len(*directory), size)
-	copy(buffer, *directory)
-	*directory = buffer
+	*directory = slices.Grow(*directory, extra)
 	return nil
 }
 func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE2PrototypeID, key PRE2ModelKey, random *kkwerand.Transaction) (*pre2Emitter, error) {
