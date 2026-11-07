@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
 | 轮次 | 第二十六批：整笔brush.stroke作者段一次进入进程FIFO，保逐点取消及原渲染尾交付。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式8c317e2／perf-height-sets-r24，后续仍独立槽。 |
-| 阶段 | 本批正常实图通过，22.964 FPS；小笔画0.187s、拖动0.544s、矩形0.671s，三类apply实际服务端时间均下降；整体优秀目标未完成。 |
-| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87），定向/组合首过；上一正常8c317e2，profile-r22已完成。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d1212f7／perf-brush-runtime-batch-r25，后续仍独立槽。 |
+| 阶段 | 本批正常实图通过，22.639 FPS；小笔画0.168s、拖动0.514s、矩形0.657s；拖动作者/服务端时间下降，峰值多111MiB待新profile对照，整体优秀目标未完成。 |
+| 基线提交 | 第二十六批产品3a3d2ff（C源6d87d87）、正式d1212f7，combined-r25首轮通过；结果提交后profile-r23。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：internal/app/brush_stroke.go及新brush_stroke_runtime_test.go，必要时同文件旧直接测试适配；不改ProcessRuntime.run、纯核、render、FW/libs。根文档/组合/实图。 |
-| 下一步 | 根build-r25/combined-r25；阶段结果提交后profile-r23。51WT已清，第二十批WT保留。 |
+| 下一步 | 提交本阶段结果后profile-r23，定位剩余编辑/效果成本并观察本轮峰值差异。51WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r22拖动作者290.70ms、Stamp151.80ms，合批可减少预览事件穿插/重复排队；整笔375.36ms还含尾交付，不预填全部差额可省，也不把正常FPS小涨视为本批目标。 |
-| 最近验证 | 本批C五父CPU1.135s/两父race2.057s、根R13组合0.542s均首过。新正常实图尚待，保客户端与实际服务端时间分列。 |
+| 待证假设 | 正常拖动作者0.2646→0.1716s、服务端0.4455→0.3842s；峰值1637.83→1748.88MiB，先对照新profile，不以稳态持平宣称无内存回退。 |
+| 最近验证 | C五父CPU/两父race/根R13首过；d1212f7编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首过，客户端与服务端分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -40,6 +40,10 @@ r22拖动16个Stamp合计151.80ms、job作者阶段290.70ms、整runBrushStroke3
 C由新Sol/max代理在tmp/wt/perf-brush-runtime-batch具体实施；沿Go1.26.0/遥测off/2GiB与固定主仓FW临时modfile，不删占位/建junction。根串行合并并清本批新WT，保原图/config/用户文件/旧暂停或已拒目标。本批还未实现或验收，整体优秀目标仍在继续。
 
 实施与组合：C源6d87d87→主线3a3d2ff，仅brush_stroke.go和新直接测试。BeginBrushStroke/逐点/Commit或步骤失败Abort同一run，work.ctx沿有效非nil队列；私有step直接执行，不套第二层FIFO。原committed仅等于err==nil，因此旧postCommitErr不可达分支删除，不是忽略已提交错误；Begin/重放和Commit失败仍原处理边界。根核首槽在前、尾交付/merge/job/后续reserve仍在外、逐点原校验与取消保留。C五父CPU首过1.135s，新竞争父及原并发FIFO父race首过2.057s；新父实际创建ProcessRuntime，在已有pending处用通道/真实票号同步后继消费者，分别核Commit终态或取消后原terrain/pathing。原Raise/Noise/Cliff及Redo预期未变。根3a3d2ff的R13共享进程/owner/Abort组合首轮0.542s通过。原件brush-runtime-batch-{cpu,race}-r0.*、combined26-r0.jsonl及source/status/go-env；无全套。新WT标准Git移除，累计51；旧拒绝目标/正式产物和证据保持。build-r25/combined-r25仍待，不预称实际性能改善。
+
+正常实图：d1212f7正式perf-brush-runtime-batch-r25，combined-r25一次通过。456次Present/22.639 FPS（前22.964，低1.42%），CPU66.34ms/帧（前67.09，少0.75ms）。小笔画apply/Undo/Redo中位0.168/0.251/0.172s，前0.187/0.185/0.157；拖动0.514/0.232/0.269s，前0.544/0.283/0.324；矩形0.657/0.651/0.621s，前0.671/0.611/0.666。目标拖动作者阶段0.2646→0.1716s（少0.0930），服务端从排队至呈现0.4455→0.3842s（少0.0612），客户端只少0.0300s，仍有100ms轮询量化。小笔画服务端0.1105→0.1151s、矩形0.5344→0.5757s，未全面改善；本批只改整笔作者调度，不把未改路径波动都归因合批。冷开10.902s（多0.342）、保存1.971s（多0.066），稳态Private1456.510MiB（多1.495），最终1748.78/峰值1748.88MiB（峰值多111.05）。峰值差异保留为新profile需对照项，不能只凭新代码无长期缓存就宣称无回退。保持同图/机位、新PID、暖10秒/两窗10秒、无并行编译/测试、未清OS缓存，不作统计显著或全因果结论。
+
+三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全，冷开全点相同。返回/冷开各128项Scalar查询，sample1112/28；默认/广角/返回29/292/29发射器、19/27/19绘制，可见存活5942/4829/4727，完整稳态21349发射器/6710模型/310852存活/429723槽。三PNG根已看，未见明显新增缺失；非全视角、长笔画持续刷新、原机像素或独立GPU计时保证。原件profile/xfsj-combined-r25/result.json、save-audit.json、build-r25/build-result.json及normal-summary.json。先提交完整结果，再profile-r23核作者等待、尾交付与分配/GC，不重复旧基线。
 
 ## 第二十五批高度依赖有界集合合同（2026-11-07）
 
