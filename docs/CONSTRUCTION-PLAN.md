@@ -9,13 +9,13 @@
 | 轮次 | 综合性能第八批：按查询生成标量观测、EVTS全局时钟元数据按值读取；前七批保正式来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f387e25／perf-frustum-r6。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.383 FPS、冷开11.947s、保存1.833s、稳态Private1518MiB、小笔画0.309s；综合优秀目标未完成。 |
-| 基线提交 | 第七批产品418b2b0，正式构建f387e25；正常测量不随维护HEAD更新而改写来源。 |
+| 基线提交 | 正常对照f387e25／第七批产品418b2b0；第八批产品b15275f（含4980e2f、98d3d6d）已合入，待正式实图。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go及直接测试；A1：mdx/events.go、app/event_runtime.go及R84直接测试；A2：mdx/pre2_sample.go和私有sampleNodes直接消费者测试。公开HTTP字段不改。 |
-| 下一步 | 观测与事件两路已合入、WT已清；追加已有NodePose的PRE2节点只读视图复用，再集中组合／正式实图对照f387e25。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
+| 下一步 | 三路已合入，根组合五父通过；构建perf-observe-r7后正式实图对照f387e25。三WT已清、分支保留，新增播放查询放在全部性能计时后。粒子池复制留后续设计。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 第六批已去map细分分配，但仍每帧主动填完整ScalarObservation；共享冻结scalar结果并在查询时构造可继续减值复制。EventDefinition.Events的热调用深复制可由所需两个时钟字段的读取替代。收益须组合实测，旧r5数字不冒当前剩余总量。 |
-| 最近验证 | 第七批两调度父首轮通过；正式f387e25实图三类编辑／历史／恢复、三成员审计、新PID全点冷开及广角返回通过。FPS基本持平，稳态内存/保存和小笔画/峰值方向不同；非最终全仓、未测独立GPU时间。 |
+| 最近验证 | 第八批A1两父、C五父、A2四父／七子分源首轮通过；根b15275f组合五父通过（combined8-r0.jsonl）。本批正式实图未验，最近正常仍为f387e25的11.383 FPS及完整编辑／保存冷开。 |
 
 ## 综合性能第八批实施合同（2026-11-07）
 
@@ -36,7 +36,9 @@ C定向CPU沿TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirecto
 - PublishParams的publicationOrder、参数写、绑定时机、固定轴修正、sort center、delta与随机／出生顺序保持；借用矩阵只读且不写入系统或返回可写旧根。旧private测试改按视图取矩阵，数值expected不变。
 - A2用新WT perf-pre2-node-view，沿用PRE2代理。最小CPU为TestR13PRE2TracksTRSPivotAndCurrentDrawWorld、TestR46NodePoseCommonConsumersAndReframe、TestR49GameNodeLockZAndConsumers、TestR113PRE2WarmCloneFirstWriteIsolation四父；其余直接私有调用仅机械适配以编译。可在R46现公共消费者用例补借用身份及旧矩阵不变断言，不扩大测试矩阵。
 
-前两路检查点：A1 9db34b4→4980e2f，C bac5a63已合入；分别两父／五父首轮通过，原件event-clock-cpu-r0.jsonl、scalar-observe-cpu-r0.jsonl。根源审及两WT清理已完成，本批尚未构建正式产品或实图验收。
+三路实现检查点：A1 9db34b4→4980e2f，C bac5a63→98d3d6d，A2 6e183d0→b15275f；分别两父、五父、四父／七子首轮通过，原件event-clock-cpu-r0.jsonl、scalar-observe-cpu-r0.jsonl、pre2-node-view-cpu-r0.jsonl。根源审后在b15275f组合app四父／render一父通过（combined8-r0.jsonl）。三WT及junction已清、分支保留，均实际遥测off，未跑整包／race；尚待正式产品或实图验收。
+
+验收工具只在原全部性能窗口、编辑／保存／峰值采样及返回截图之后增加GET /v1/playback首128项查询，冷开后再查一次；固定核Doc／作者／运行态身份、实际非空标量、Frame与逻辑pose字段，保留原页。原FPS、编辑与SaveAs计时区间不动，不回填旧结果；首次运行须确认进入非空标量断言。
 
 ## 综合性能第七批实施合同（2026-11-07）
 
