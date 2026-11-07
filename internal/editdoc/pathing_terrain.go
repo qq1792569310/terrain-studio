@@ -317,7 +317,12 @@ func (k *terrainPathingKernel) waterAbove(x, y int) bool {
 func (k *terrainPathingKernel) isRampTile(x, y int) (bool, bool) {
 	any, score := false, 0
 	for _, c := range terrainCorners {
-		switch k.rampClass(x+c[0], y+c[1]) {
+		cx, cy := x+c[0], y+c[1]
+		// 未标记角只会分为A或B，两类都不计入R/S汇总。
+		if !k.ramp(cx, cy) {
+			continue
+		}
+		switch k.rampClass(cx, cy) {
 		case 'R':
 			any = true
 			score++
