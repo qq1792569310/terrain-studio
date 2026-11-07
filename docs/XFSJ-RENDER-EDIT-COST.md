@@ -24,6 +24,10 @@ C首轮七父六过（含新真实发布父）及14子通过，R36旧坏时钟�
 
 冷开慢0.166s、保存快0.026s；稳态Private多16.98MiB，峰值多107.16MiB。rect末1470.68与前1473.29接近，recover后升至1705.38；本批确有新的冻结关联，不能排除持有影响，也不能凭单次把全部峰值归于它。恢复峰值根因仍未证，优先级低于编辑/渲染。先提交正常结果，再23阶段profile-r30（仅适配节点/标量两签名），核实际省工、拖动反向变化及下一热点。
 
+阶段后profile-r30（源b9c93eb）四窗通过：主发布24.185→21.571ms，节点4.439→3.392、标量0.889→0.787、renderer6.007ms；617 Present/20.131s，诊断30.649 FPS/47.96CPUms每帧，正常仍31.866。分配27.6087MiB/35180次每Present，33自然GC/0强制。drag整笔203.29→190.24ms、服务端303.81→289.56ms，但这没有复现正常方向；最大Tick small/drag/rect为51.64/100.25/67.95ms。各入口inclusive，端点617/618不同，无独立GPU时间。
+
+为处理这次矛盾，复用原驱动及两正式EXE，各新PID暖10秒做三次正常拖动。服务端apply中位前281.35→后323.54ms（多42.19ms），客户端380.74→400.89ms；Undo服务端116.71→129.98ms，Redo155.08→121.60ms。两版各12命令与回原点通过，原件[前版](../tmp/perf-20261107/profile/xfsj-bindings-drag-prev-r0/result.json)、[后版](../tmp/perf-20261107/profile/xfsj-bindings-drag-current-r0/result.json)。这是小样本对照，不作统计显著推断，但拖动回退尚未解决，不能用帧率收益覆盖编辑优先项。下一步核整笔16段渲染尾的重复准备及预览竞争，不重复此对照点。
+
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r32/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r32/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r32/build-result.json)。开发WT累计61个已清，旧拒绝目标与正式证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 2026-11-07 第十四批组合结果
