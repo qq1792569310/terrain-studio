@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十九批：编辑维护WPM整批并行计算、原序提交。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
-| 阶段 | 第三十八批正常及CPU/GPU profile已完成；本批合同已审定，待A具体实现。 |
-| 基线提交 | 本批由6251eef（产品28a9b67）开始；正常正式bc8068f，profile-r35/gpu-r4真实源6251eef。 |
+| 阶段 | WPM早期批并行已合入c53c0c7，根六CPU父、新并发race与宿主维护父首次全过；综合实图尚待。 |
+| 基线提交 | 施工b42f650，A源b05c813→主线c53c0c7；上一正式bc8068f（产品28a9b67），profile源6251eef。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A的cliff调度只读批入口、editdoc维护WPM核/执行键与PlanMaintenance接线、两个定向测试文件；详见本批合同。根文档/测试/集成。 |
-| 下一步 | 根建tmp/wt/perf-pathing-parallel，A完成批次计算及原序合入后集中CPU/race/宿主维护检查；一次正常build-r38/combined-r38，提交后profile-r36更新热点。 |
+| 本批白名单 | 产品与定向检查已合入；根build-r38/combined-r38与现行文档，正常结果提交后profile-r36。 |
+| 下一步 | 正式build-r38/combined-r38比较编辑服务端、呈现FPS及线程竞争；69个新WT已清，无施工WT。正常结果提交后更新profile-r36，不重跑未变GPU。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 同冻源的WPM六许可与执行键可并行，减少矩形维护关键路径；实际线程竞争/编辑收益待测，不按核数保证加速。不改FPS其它路径。 |
-| 最近验证 | 第三十八批正常39.252FPS；profile-r35四窗首过。gpu-r4统计5.434→0.109ms、packet6.074→0.725ms；376包/378Present，缺末两包保留。全部来源见下文。 |
+| 最近验证 | A源b05c813：cliff两父0.353s/editdoc四父0.603s首过；新并发父race包1.904s、宿主维护两子包0.627s首过，exit0且stderr空；实图待。 |
 
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 
@@ -31,6 +31,12 @@ WPM许可/四层/计数与selector反馈需在作者维护提交前由CPU消费�
 - 组合正常build-r38/combined-r38沿同实图、三类HTTP编辑/历史/恢复/保存冷开与三机位，重点看矩形维护/服务端尾和CPU线程竞争；正常结果先提交，再profile-r36复用24阶段/28替换四窗。未改GPU代码，本批不重复gpu-r4。不能以局部正确性或孤立CPU并行倍数宣称编辑实际收益。
 
 本批tmp额度2GiB，版本0.17.52、固定FW/libs、既有Go1.26/遥测off与临时modfile规则保持。原图/config、用户文件、旧暂停/拒绝清理目标与证据不动；新WT合并后及时清理，不push/tag。
+
+实施与定向检查点（2026-11-08）：A源b05c81379c50bd340393b1855d1d148818d3aecc→主线c53c0c72e21fa15026d98ddd05297aab7827c3f2，七白名单文件468增/60删，其中两个新父271行。根源审确认仅早期0100共冻源，worker各持有界cells/错误和原执行键，join后原序查错/合入；p.pages/lastKeys只由串行尾写，晚resident/Build仍用新source。原核抽为一次只读求值再写回，六许可与执行键字流保持；无GPU/其它产品改动。
+
+集中CPU首次全过：cliff新批原序/晚Native根父与原只读来源父，包0.353s；editdoc新并行父、原四象限/特殊像素复用、低六位/selector、真实高度维护失败原子性共四父，包0.603s。新父实际GOMAXPROCS=2，Native=false/true、多块/裁边、独立六许可/四层计数、执行键、旧页/旧源，以及两个真实未知位的原序首错和PlanMaintenance零发布；不同RGB逐像素复用本轮旧父覆盖，不另复制夹具。只对新editdoc父跑race首过（父0.50s/包1.904s）；宿主TestR21ControllerPathingMaintenanceAndWarmTail的Native两子首过（父0.14s/包0.627s）。全部exit0/stderr空，无整仓/FW全套/GPU重复。原件tmp/perf-20261107/pathing-parallel-{cpu,race,app}-r0.*，均记录原A源/工作区/命令和Go1.26实际遥测off；编译modfile只将固定FW路径改为主仓绝对路径。
+
+根串行合入后按已核绝对目标标准Git移除干净新WT，累计69，分支/证据保持。当前仅定向correctness通过，正式实图编辑/保存冷开/性能仍待build-r38/combined-r38；不把并行线程数或CPU夹具通过当性能结论。
 
 ## 第三十八批GPU统计并行归约合同（2026-11-08）
 
