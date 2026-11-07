@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十三批：冻结普通节点/标量/效果的播放锚与目录关联，移除每帧重复联查。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式3585011／perf-author-preview-r31。 |
-| 阶段 | 第三十三批冷关联已合入，首轮夹具问题经两项定向复验闭合，根帧回执/暖恢复组合通过；正常实图待运行。综合优秀未完成。 |
-| 基线提交 | 产品31e8118；上一正常3585011、profile源4e3002b。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式246175d／perf-ordinary-bindings-r32。 |
+| 阶段 | 第三十三批正常实图首过：31.866 FPS、CPU每帧少4.73ms；拖动服务端和恢复峰值反向，待新profile定位。综合优秀未完成。 |
+| 基线提交 | 产品31e8118；正常246175d，上一profile源4e3002b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/playback_clock.go、playback.go、node_runtime.go、scalar_runtime.go、effect_frame.go，新ordinary_frame_bindings.go及测试；R84仅seek写入改走现commit，scalar_cursor_r36_test.go/scalar_r34_test.go仅两处坏时钟夹具改走clone。根文档/集中验收。 |
-| 下一步 | 根build-r32/combined-r32；提交正常结果后23阶段profile-r30，两处prepare签名按实际新源适配。61WT已清。 |
+| 下一步 | 提交正常结果后23阶段profile-r30，两处prepare签名按实际新源适配；核主发布省工和拖动反向变化，再决定后续。61WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 节点worker的播放锚查找/来源比较约2.05CPU秒，另有多消费者目录联查；冷绑定能否显著缩小整体24.185ms发布及编辑竞争，须正常与新profile证明。 |
-| 最近验证 | C r0六父/14子通过，R36夹具一子失败保留；r1仅R36/R34两子通过，根帧回执/暖恢复两父首过。未跑race/全套，不预称性能收益。 |
+| 最近验证 | C首轮/两子复验与根组合按上述范围通过；build-r32/combined-r32编辑/历史/恢复/保存冷开/三PNG首过。未跑race/全套，拖动服务端回退保留。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -45,6 +45,10 @@ tmp额度2GiB，Go1.26.0/遥测off及固定FW临时modfile；C只实施及授权
 首轮夹具更正：ordinary-frame-bindings-cpu-r0七父中六父通过（含新真实发布父），R36/candidate_failure_budget_and_accepted_retry失败。根复核R36:394、R34:277实际均为bad := *clock，随后直接置空objects，浅拷贝保留了此前关联；原合同称其“经clone”不准确。实际生产锚写口均按本合同失效，新父的真实clone缺锚断言已通过。批准只把这两处夹具改为clock.clone及相应指针传参，仍置空objects并保原错误/零发布断言；生产不加map形状预检。r0原件保留；仅复验R36该子和同因R34/logical_abort_budget_and_rng_rollback，其它已过范围复用原源与r0，不重跑七父或全套。
 
 实施与组合：C源76582f2→31e8118，六个应用生产文件（含48行冻结关联）、150行新父及三处旧夹具改口。根核关联在并行准备之前建立，原anchor/source匹配事实分列，两个方向均取本帧值列，缺项维持原语义；times所持frozenClock不额外持关联，真实锚写口/clone清缓存，两index变更重建，旧行不改。新父实际Game普通槽0与FX槽1错位，含仅FX/仅scalar，真正发布/延期/seek/换源/移除验证各消费者及旧节点保留。r0六父与14子通过、仅上述R36子失败；生产未再修改，r1只复验R36/R34两子，包0.772s、退出0。根31e8118的帧回执/完整暖恢复尾两父首过0.548s。原件ordinary-frame-bindings-cpu-r{0,1}.*、combined33-r0.*及source/status/command/go-env；未加race/全套。新WT已干净标准Git移除，累计61，分支/证据保留；build-r32/combined-r32尚待。
+
+正常实图：246175d正式perf-ordinary-bindings-r32，combined-r32一次通过。638次Present/20.021s，31.866 FPS（前29.185，高9.19%）、CPU46.34ms/帧（前51.07，少4.73ms）。小笔画apply/Undo/Redo中位0.159/0.170/0.152s，拖动0.376/0.244/0.259s，矩形0.460/0.389/0.405s。小笔画/矩形服务端apply从0.0925/0.3764降至0.0814/0.3466s，少11.08/29.80ms；拖动服务端0.2549→0.3096s多54.69ms（21.45%），作者0.1065→0.1166s、作者至Apply0.0695→0.1048s、呈现尾0.0789→0.0883s均反向。客户端拖动虽少25.47ms，不能掩盖此服务端回退。drag Undo客户端多87.16ms而服务端少23.55ms；rect Undo服务端多16.66ms。保原轮询/状态检查口径，先记录完整结果，不以FPS改善代替编辑验证。
+
+冷开10.150s（多0.166）、保存1.760s（少0.026）、稳态Private1478.29MiB（多16.98）、最终/峰值1705.38MiB（多107.16）；rect末1470.68与前1473.29接近，recover后升至1705.38。本批有新增冻结关联，不能排除持有影响，也不能凭单次把峰值全归给它。原同图/机位、新PID、暖10秒/两窗10秒、无并行构建测试、未清OS缓存，不作统计显著或单因结论。HTTP三类编辑/历史/恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化、前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar，sample1535/45、revision35/1。默认/广角/返回29/292/29发射器、19/27/19绘制、存活5995/4932/4842；完整稳态21349发射器/6710模型/310033存活/429705槽。三PNG根已看未见明显新增缺失，非全视角/持续长笔画/原机像素/独立GPU时间保证。原件profile/xfsj-combined-r32/result.json、save-audit.json、build-r32/build-result.json、normal-summary.json。提交后更新profile-r30，优先核冷关联省工与拖动服务端反向，不先分派新小优化。
 
 ## 第三十二批作者与预览分离合同（2026-11-08）
 
