@@ -39,6 +39,7 @@ type sceneData struct {
 	slots                                    map[uint32]ObjectID
 	order                                    []ObjectID
 	indices                                  map[ObjectID]int
+	doodadCull                               *DoodadCullSelection
 	shadowRestoreRevision, shadowReplayCount uint64
 	terrainBoundary                          terrainBoundary
 	terrainMaterials                         *terrainMaterialData
@@ -790,6 +791,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 }
 
 func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
+	if len(events) != 0 {
+		s.doodadCull = nil
+	}
 	for _, event := range events {
 		if event.kind == ObjectEventRemove {
 			id := event.before.object.ID

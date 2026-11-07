@@ -279,6 +279,11 @@ func TestR13EffectsIntegerClockPauseWarmAndFrozenInput(t *testing.T) {
 	}
 }
 
+type effectDoodadCullMap map[render.ObjectID]bool
+
+func (m effectDoodadCullMap) Contains(id render.ObjectID) bool { return m[id] }
+func (m effectDoodadCullMap) Count() int                       { return len(m) }
+
 func TestPRE2RenderScopeKeepsOffscreenRuntime(t *testing.T) {
 	ctx := context.Background()
 	owner, err := NewProcessRuntime(r8AppProcess(t))
@@ -297,8 +302,8 @@ func TestPRE2RenderScopeKeepsOffscreenRuntime(t *testing.T) {
 	clock, view := r13EffectClock(t, p), r13EffectView(t)
 	now := time.Unix(100, 0)
 	id := p.Scene.Objects[0].ID
-	culled := map[render.ObjectID]bool{id: true}
-	publish := func(ms int64, excluded map[render.ObjectID]bool) (render.ModelFrameInput, EffectSnapshot) {
+	culled := effectDoodadCullMap{id: true}
+	publish := func(ms int64, excluded doodadCullSelection) (render.ModelFrameInput, EffectSnapshot) {
 		t.Helper()
 		at := now.Add(time.Duration(ms) * time.Millisecond)
 		if e := owner.globalStep(ctx, at, clock.paused, mdx.PRE2ClockStamp{DocID: doc.docID}); e != nil {
@@ -315,7 +320,7 @@ func TestPRE2RenderScopeKeepsOffscreenRuntime(t *testing.T) {
 	}
 	publish(0, nil)
 	publish(250, nil)
-	visible, _ := publish(500, nil)
+	visible, _ := publish(500, effectDoodadCullMap{})
 	old, err := visible.PRE2.Emitter(0)
 	if err != nil || len(old.Live) != 2 {
 		t.Fatal("首批两粒子未进入真实快照", err, old.Live)
@@ -375,7 +380,7 @@ func TestPRE2RenderScopeKeepsDerivedShore(t *testing.T) {
 	}
 	clock, view := r13EffectClock(t, p), r13EffectView(t)
 	id := p.Scene.Objects[0].ID
-	input, status, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, time.Unix(200, 0), true, map[render.ObjectID]bool{id: true})
+	input, status, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, time.Unix(200, 0), true, effectDoodadCullMap{id: true})
 	if err != nil || deferred {
 		t.Fatal("合法岸浪混合目录未发布", err, deferred)
 	}

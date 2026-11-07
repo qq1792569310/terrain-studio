@@ -396,7 +396,7 @@ func (d *effectDocument) shoreScalarReadout(chunks map[uint32][]effectModel, sta
 }
 
 // 重送只为新attempt重封头；原pose的preF、carry、时间和数值均不再求值。
-func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock, view render.ViewState, culled map[render.ObjectID]bool) (render.ModelFrameInput, EffectSnapshot, error) {
+func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock, view render.ViewState, culled doodadCullSelection) (render.ModelFrameInput, EffectSnapshot, error) {
 	b := d.lastBundle
 	nextClock := *b.clock
 	nextClock.lastSerial = max(clock.lastSerial, b.input.SampleSerial)

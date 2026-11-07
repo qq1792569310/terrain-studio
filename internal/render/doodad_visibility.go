@@ -78,17 +78,32 @@ func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
 	return
 }
 
-// CulledDoodadObjects只读当前scene/View，供同owner提前选择普通PRE2渲染投影。
-// 返回独立集合；renderer收集时仍按自己的当前视图重新核定，不接纳外部剔除标记。
-func (r *Renderer) CulledDoodadObjects() map[ObjectID]bool {
+// DoodadCullSelection只读拥有一次scene/View的剔除结果，不持有场景或GPU资源。
+type DoodadCullSelection struct {
+	objects      map[ObjectID]bool
+	viewRevision uint64
+}
+
+func (s *DoodadCullSelection) Contains(id ObjectID) bool {
+	return s != nil && s.objects[id]
+}
+
+func (s *DoodadCullSelection) Count() int {
+	if s == nil {
+		return 0
+	}
+	return len(s.objects)
+}
+
+// CulledDoodadObjects复用当前scene/View的冻结选择，供同owner提前选择普通PRE2渲染投影。
+// 对象或View变化只发布新集合；renderer收集时仍取自己的当前选择，不接纳外部剔除标记。
+func (r *Renderer) CulledDoodadObjects() *DoodadCullSelection {
 	if r.scene == nil {
 		return nil
 	}
-	return r.doodadCulled()
-}
-
-// 声明盒在视外的普通对象：在收集记录前求出，使队列上限只对可见记录计；无被剔除者返回nil。
-func (r *Renderer) doodadCulled() map[ObjectID]bool {
+	if selection := r.scene.doodadCull; selection != nil && selection.viewRevision == r.view.Revision {
+		return selection
+	}
 	var objects map[ObjectID]bool
 	for _, id := range r.scene.order {
 		o := r.scene.objects[id].object
@@ -98,13 +113,23 @@ func (r *Renderer) doodadCulled() map[ObjectID]bool {
 		a := r.scene.modelSources[sourceID(o)].asset
 		if a.HasRootExtent && !mdx.DoodadVisibleInView(mdx.DoodadDeclaredCullBox(a.RootExtent, [3]float32{o.World[12], o.World[14], o.World[13]}, o.Appearance.EffectiveScale), r.doodadView) {
 			if objects == nil {
-				// 首个被剔除对象出现时按全部实例数预留，免大图每帧数万项逐级扩容重散列。
+				// 首个被剔除对象出现时按全部实例数预留，免数万项逐级扩容重散列。
 				objects = make(map[ObjectID]bool, len(r.scene.order))
 			}
 			objects[id] = true
 		}
 	}
-	return objects
+	selection := &DoodadCullSelection{objects: objects, viewRevision: r.view.Revision}
+	r.scene.doodadCull = selection
+	return selection
+}
+
+// 收集仍只读renderer自身当前选择的私有map；空集合保留已计算身份。
+func (r *Renderer) doodadCulled() map[ObjectID]bool {
+	if selection := r.CulledDoodadObjects(); selection != nil {
+		return selection.objects
+	}
+	return nil
 }
 
 // 实际提交的取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。

@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
@@ -64,6 +65,11 @@ func r108Open(t *testing.T, s InitialScene, view ViewState) (*Renderer, *fakeRes
 }
 
 func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
+	var nilSelection *DoodadCullSelection
+	var zeroSelection DoodadCullSelection
+	if nilSelection.Count() != 0 || nilSelection.Contains(ObjectID{1, 1}) || zeroSelection.Count() != 0 || zeroSelection.Contains(ObjectID{1, 1}) || (&Renderer{}).CulledDoodadObjects() != nil {
+		t.Fatal("零值／nil选择或未开场景不是空集合")
+	}
 	normal := mdx.ModelExtent{Radius: 64, Minimum: [3]float32{-64, -64, -64}, Maximum: [3]float32{64, 64, 64}}
 	inverted := mdx.ModelExtent{Radius: 2000, Minimum: [3]float32{2000, -64, -64}, Maximum: [3]float32{-2000, 64, 64}}
 	outside2D := mdx.ModelExtent{Radius: 2, Minimum: [3]float32{1024, -1, -1}, Maximum: [3]float32{1026, 1, 1}}
@@ -136,13 +142,19 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 			frame := rt.Input(t, r)
 			frame.PRE2DrawModels = []PRE2ModelIdentity{}
 			culled := r.CulledDoodadObjects()
+			if culled == nil || r.CulledDoodadObjects() != culled {
+				t.Fatal("相同scene/View未复用已计算选择，含空集合")
+			}
 			for _, object := range s.Objects {
-				if !culled[object.ID] {
+				if !culled.Contains(object.ID) {
 					frame.PRE2DrawModels = append(frame.PRE2DrawModels, PRE2ModelIdentity{frame.PRE2ObjectInstances[object.ID], uint64(object.ID.Generation)})
 				}
 			}
 			if err := r.PrepareModelFrame(frame); err != nil {
 				t.Fatal("完整三族取样未成功", err)
+			}
+			if r.CulledDoodadObjects() != culled || culled.Count() != 2-int(input.want) {
+				t.Fatal("renderer收集重新建立选择或改变剔除数量")
 			}
 			f := r.modelFrame
 			if input.stage != "" {
@@ -187,7 +199,7 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		s, rt := r108MixedSource(t, outside2D, true, false)
 		r, resources := r108Open(t, s, testView())
 		culled := r.CulledDoodadObjects()
-		if len(culled) != 1 || !culled[ObjectID{1, 1}] || culled[ObjectID{2, 1}] {
+		if culled.Count() != 1 || !culled.Contains(ObjectID{1, 1}) || culled.Contains(ObjectID{2, 1}) {
 			t.Fatal("公开选择不是当前scene/View的普通对象集合", culled)
 		}
 		// 来源是已有R108真实运行体；只按公开模型选择入口冻结剩余同源实例。
@@ -215,6 +227,11 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		old := r13Freeze(t, r)
 		defer old.Lease.Release()
 		push := append([]byte(nil), old.Passes[0].Push...)
+		runs := append([]rendering.SceneDrawRun(nil), old.Passes[0].Runs...)
+		uploads := make([][]byte, len(old.Uploads))
+		for i, upload := range old.Uploads {
+			uploads[i] = append([]byte(nil), upload.Source...)
+		}
 		geometry := map[rendering.SceneResourceRef]fakeGeometry{}
 		for ref, body := range resources.geometry {
 			geometry[ref] = fakeGeometry{append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)}
@@ -231,8 +248,61 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		}
 		retry := r13Freeze(t, r)
 		defer retry.Lease.Release()
-		if r.modelFrame != oldFrame || !bytes.Equal(push, old.Passes[0].Push) {
+		if r.modelFrame != oldFrame || r.CulledDoodadObjects() != culled || !bytes.Equal(push, old.Passes[0].Push) {
 			t.Fatal("失败后不能冻结原frame或改写旧push")
+		}
+		wide := r.view
+		wide.Revision++
+		wide.Projection[0] = 1.0 / 4096
+		if err := r.SetView(wide); err != nil {
+			t.Fatal("合法宽视图未接纳", err)
+		}
+		visibleSelection := r.CulledDoodadObjects()
+		if visibleSelection == nil || visibleSelection == culled || visibleSelection.Count() != 0 || r.CulledDoodadObjects() != visibleSelection {
+			t.Fatal("真实SetView未发布并复用新的空选择")
+		}
+		badView := wide
+		badView.Revision++
+		badView.Projection = [16]float32{}
+		if err := r.SetView(badView); !errors.Is(err, ErrInvalidInput) || r.CulledDoodadObjects() != visibleSelection {
+			t.Fatal("失败SetView替换了原选择", err)
+		}
+		// 无对象事件的真实地形维护不改变普通声明盒输入。
+		pointBefore := r.scene.terrain.source.Points[0]
+		pointAfter := pointBefore
+		binary.LittleEndian.PutUint16(pointAfter[:2], 8192+256)
+		if err := r.Apply(ChangeSet{DocID: s.DocID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{Index: 0, Before: pointBefore, After: pointAfter}}}); err != nil || r.CulledDoodadObjects() != visibleSelection {
+			t.Fatal("无对象事件的地形维护丢失已冻结选择", err)
+		}
+		before := s.Objects[0]
+		moved := before
+		moved.World[12] = 8192
+		pointNext := pointAfter
+		binary.LittleEndian.PutUint16(pointNext[:2], 8192+512)
+		delta := ChangeSet{DocID: s.DocID, BaseRevision: 2, Revision: 3, Terrain: []TerrainPointChange{{Index: 0, Before: pointAfter, After: pointNext}}, Updated: []ObjectUpdate{{Before: before, After: moved, ChangeMask: ObjectChangePosition}}, ObjectEvents: []ObjectEvent{{Kind: ObjectEventUpdate, ID: moved.ID}}}
+		// 候选对象已准备后注入既有资源失败，核失败Apply不提前撤销选择。
+		resources.failGeometry = resources.geometryCalls + 1
+		if err := r.Apply(delta); err == nil || resources.geometryCalls != resources.failGeometry || r.scene.revision != 2 || r.scene.objects[before.ID].object != before || r.CulledDoodadObjects() != visibleSelection {
+			t.Fatal("真实失败Apply没有保留原对象与剔除选择", err)
+		}
+		resources.failGeometry = 0
+		if err := r.Apply(delta); err != nil || r.scene.doodadCull != nil {
+			t.Fatal("成功对象事件未撤销原选择引用", err)
+		}
+		movedSelection := r.CulledDoodadObjects()
+		if movedSelection == nil || movedSelection == visibleSelection || movedSelection == culled || movedSelection.Count() != 1 || !movedSelection.Contains(moved.ID) || r.CulledDoodadObjects() != movedSelection {
+			t.Fatal("成功对象事件后未按真实输入新建并复用选择")
+		}
+		if culled.Count() != 1 || !culled.Contains(before.ID) || culled.Contains(ObjectID{2, 1}) || visibleSelection.Count() != 0 || visibleSelection.Contains(before.ID) {
+			t.Fatal("新视图或成功对象事件改写了旧冻结集合")
+		}
+		if !bytes.Equal(push, old.Passes[0].Push) || !reflect.DeepEqual(runs, old.Passes[0].Runs) {
+			t.Fatal("新视图或对象事件改写了旧packet的push／run")
+		}
+		for i, upload := range old.Uploads {
+			if !bytes.Equal(uploads[i], upload.Source) {
+				t.Fatal("新视图或对象事件改写了旧packet上传正文", i)
+			}
 		}
 		for ref, body := range geometry {
 			if !reflect.DeepEqual(resources.geometry[ref], body) {
@@ -245,7 +315,7 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		s, rt := r108MixedSource(t, outside2D, true, false)
 		s.Objects[1].DoodadVisibility = true
 		r, _ := r108Open(t, s, testView())
-		if len(r.CulledDoodadObjects()) != 2 {
+		if r.CulledDoodadObjects().Count() != 2 {
 			t.Fatal("空选择夹具没有实际剔除全部普通对象")
 		}
 		in := rt.Input(t, r)
