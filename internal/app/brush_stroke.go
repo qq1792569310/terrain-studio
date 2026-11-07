@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"time"
@@ -36,30 +37,26 @@ func cloneBrushStrokeCommand(cmd *Command) error {
 	return nil
 }
 
-// brushStrokeStep沿同一进程FIFO执行内部begin/stamp/end，失败由整笔事务回滚。
-func (c *Controller) brushStrokeStep(item work, sub Command, doc *editdoc.Document, prepared *sceneimport.Prepared) (editdoc.BrushReceipt, bool, error) {
+// brushStrokeStep由整笔作者事件直接执行，保留每步的正文校验和取消检查。
+func (c *Controller) brushStrokeStep(ctx context.Context, sub Command, doc *editdoc.Document, prepared *sceneimport.Prepared) (editdoc.BrushReceipt, error) {
 	meta := editdoc.Meta{CommandID: sub.ID, ExpectedRevision: sub.ExpectedRevision}
-	var receipt editdoc.BrushReceipt
-	item.command = sub
-	if err := cloneBrushCommand(&item.command); err != nil {
-		return receipt, false, err
+	if err := cloneBrushCommand(&sub); err != nil {
+		return editdoc.BrushReceipt{}, err
 	}
-	err := c.runtime.run(item.ctx, func() error {
-		var err error
-		switch sub.Action {
-		case "brush.begin":
-			if err = c.prepareStrokeBegin(doc, prepared, item.command.BrushBegin, sub.ExpectedRevision); err != nil {
-				return err
-			}
-			receipt, err = doc.BeginBrush(meta, *item.command.BrushBegin)
-		case "brush.stamp":
-			receipt, err = doc.StampBrush(meta, *item.command.BrushStamp)
-		default:
-			receipt, err = doc.EndBrush(meta, *item.command.BrushEnd)
+	if err := ctx.Err(); err != nil {
+		return editdoc.BrushReceipt{}, err
+	}
+	switch sub.Action {
+	case "brush.begin":
+		if err := c.prepareStrokeBegin(doc, prepared, sub.BrushBegin, sub.ExpectedRevision); err != nil {
+			return editdoc.BrushReceipt{}, err
 		}
-		return err
-	})
-	return receipt, err == nil, err
+		return doc.BeginBrush(meta, *sub.BrushBegin)
+	case "brush.stamp":
+		return doc.StampBrush(meta, *sub.BrushStamp)
+	default:
+		return doc.EndBrush(meta, *sub.BrushEnd)
+	}
 }
 
 // 同原brush.begin：借短锁下的不可变资源视图做水/坡道前缀准备。
@@ -81,8 +78,8 @@ func (c *Controller) prepareStrokeBegin(doc *editdoc.Document, prepared *sceneim
 	return prepareRampBegin(doc, &view, begin, revision)
 }
 
-// runBrushStroke在唯一worker内一次完成begin+有序stamp+end：文档侧作为一笔事务，任一步失败整笔回到笔前；
-// 成功后才把各stamp的同体delta按序交给渲染尾，作业到最终revision的新帧呈现才completed。
+// runBrushStroke在一次进程FIFO事件内完成作者事务，成功后按序把同体delta交给渲染尾。
+// 作业到最终revision的新帧呈现才completed。
 func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *sceneimport.Prepared, state editdoc.State) {
 	stroke := *item.command.BrushStroke
 	id := item.command.ID
@@ -91,83 +88,74 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 		return
 	}
 	meta := editdoc.Meta{CommandID: id, ExpectedRevision: item.command.ExpectedRevision}
-	replay, replayed, err := doc.BeginBrushStroke(meta, stroke)
+	var receipt editdoc.BrushReceipt
+	var replayed bool
+	var deltas []editdoc.ChangeSet
+	var pending []int
+	err := c.runtime.run(item.ctx, func() error {
+		var err error
+		receipt, replayed, err = doc.BeginBrushStroke(meta, stroke)
+		if err != nil || replayed {
+			return err
+		}
+		revision := meta.ExpectedRevision
+		step := func(sub Command) (editdoc.BrushReceipt, error) {
+			sub.ID, sub.DocID, sub.ExpectedRevision = id, state.DocID, revision
+			v, err := c.brushStrokeStep(item.ctx, sub, doc, prepared)
+			if err == nil {
+				revision = v.Change.Revision
+			}
+			return v, err
+		}
+		begin := stroke.Begin(id)
+		if _, err := step(Command{Action: "brush.begin", BrushBegin: &begin}); err != nil {
+			return errors.Join(err, doc.AbortBrushStroke())
+		}
+		// 预分配保证各delta地址稳定，直到按序交给渲染尾。
+		deltas = make([]editdoc.ChangeSet, 0, len(stroke.Points))
+		for n, point := range stroke.Points {
+			v, err := step(Command{Action: "brush.stamp", BrushStamp: &editdoc.BrushStamp{StrokeID: id, Sequence: uint64(n + 1), World: point.World, Shift: point.Shift}})
+			if err != nil {
+				return errors.Join(err, doc.AbortBrushStroke())
+			}
+			deltas = append(deltas, v.Change)
+			if terrainNeedsRender(v.Change) {
+				pending = append(pending, n)
+				c.mu.Lock()
+				c.strokePending = append(c.strokePending, &deltas[n])
+				c.mu.Unlock()
+			}
+		}
+		end, err := step(Command{Action: "brush.end", BrushEnd: &editdoc.BrushEnd{StrokeID: id, LastSequence: uint64(len(stroke.Points))}})
+		if err != nil {
+			return errors.Join(err, doc.AbortBrushStroke())
+		}
+		receipt, err = doc.CommitBrushStroke(meta, end)
+		return err
+	})
 	if err != nil || replayed {
+		if len(pending) != 0 {
+			c.mu.Lock()
+			c.strokePending = nil
+			c.mu.Unlock()
+		}
 		c.releaseRenderReservation()
 		if err != nil {
 			c.fail(item.job, err)
 			return
 		}
 		c.updateJob(item.job, func(j *Job) {
-			b := replay
+			b := receipt
 			b.Change = editdoc.ChangeSet{}
-			j.DocID, j.Revision, j.Replayed, j.Noop, j.Brush = replay.Change.DocID, replay.Change.Revision, true, replay.Change.Noop, &b
+			j.DocID, j.Revision, j.Replayed, j.Noop, j.Brush = receipt.Change.DocID, receipt.Change.Revision, true, receipt.Change.Noop, &b
 			j.AuthorCommittedUTC = time.Now().UTC()
 			j.Status, j.CompletedUTC = "completed", time.Now().UTC()
 		})
 		return
 	}
-	dropPending := func() {
-		c.mu.Lock()
-		c.strokePending = nil
-		c.mu.Unlock()
-	}
-	abort := func(err error) {
-		err = errors.Join(err, doc.AbortBrushStroke())
-		dropPending()
-		c.releaseRenderReservation()
-		c.fail(item.job, err)
-	}
-	revision := item.command.ExpectedRevision
-	step := func(sub Command) (editdoc.BrushReceipt, bool, error) {
-		sub.ID, sub.DocID, sub.ExpectedRevision = id, state.DocID, revision
-		v, committed, err := c.brushStrokeStep(item, sub, doc, prepared)
-		if committed {
-			revision = v.Change.Revision
-		}
-		return v, committed, err
-	}
-	begin := stroke.Begin(id)
-	if _, _, err := step(Command{Action: "brush.begin", BrushBegin: &begin}); err != nil {
-		abort(err)
-		return
-	}
-	// 预分配保证各delta地址稳定，直到按序交给渲染尾。
-	deltas := make([]editdoc.ChangeSet, 0, len(stroke.Points))
-	var pending []int
-	for n, point := range stroke.Points {
-		v, _, err := step(Command{Action: "brush.stamp", BrushStamp: &editdoc.BrushStamp{StrokeID: id, Sequence: uint64(n + 1), World: point.World, Shift: point.Shift}})
-		if err != nil {
-			abort(err)
-			return
-		}
-		deltas = append(deltas, v.Change)
-		if terrainNeedsRender(v.Change) {
-			pending = append(pending, n)
-			c.mu.Lock()
-			c.strokePending = append(c.strokePending, &deltas[n])
-			c.mu.Unlock()
-		}
-	}
-	end, committed, err := step(Command{Action: "brush.end", BrushEnd: &editdoc.BrushEnd{StrokeID: id, LastSequence: uint64(len(stroke.Points))}})
-	if !committed {
-		abort(err)
-		return
-	}
-	postCommitErr := err
-	receipt, err := doc.CommitBrushStroke(meta, end)
-	if err != nil {
-		dropPending()
-		c.releaseRenderReservation()
-		c.fail(item.job, err)
-		return
-	}
 	merged := mergeStrokeDeltas(receipt.Change, deltas)
 	copyDelta := deltaSize(merged) <= 256
 	c.updateJob(item.job, func(j *Job) {
-		if postCommitErr != nil {
-			j.Error = postCommitErr.Error()
-		}
 		j.DocID, j.Revision, j.Noop = merged.DocID, merged.Revision, merged.Noop
 		j.AuthorCommittedUTC = time.Now().UTC()
 		j.Status = "author_committed"
