@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十八批：并行归约驻留粒子的GPU完成统计。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；本批待build-r37，上一正式ef63e0b保持。 |
-| 阶段 | 64路统计归约已合入28a9b67，根原GPU父首过；实图完整目录与综合收益尚待。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
+| 阶段 | 64路统计归约产品28a9b67已通过实图正常组；FPS提高，编辑有正反向；待阶段后profile与GPU分段时间。 |
 | 基线提交 | 施工3a30ed2（产品4f7d73e）；对照正式ef63e0b/profile源fab2306；当前产品28a9b67。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品实现已合入；根build-r37/combined-r37与当前文档，正常结果提交后profile-r35/默认gpu-r4，不另加优化。 |
-| 下一步 | 实图核所有驻留项Capacity与稳定RequestedCapacity一致，并比较编辑/呈现FPS；正常提交后更新profile与pass时间。68WT已清，本批无施工WT。 |
+| 本批白名单 | 产品实现/正常验收已收口；根profile-r35四窗与默认gpu-r4、现行文档。不另加优化。 |
+| 下一步 | 正常结果提交后运行既有profile-r35与gpu-r4，按新热点再定施工；不重复正常组或已过correctness。68WT已清，无施工WT。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 统计并行后能释放多少实际FPS/编辑呈现尾待正常实图，不以理论64倍保证整体加速；稳态Private增量继续排后。 |
-| 最近验证 | B源7282e79的TestPRE2ResidentSimulationGPU根首次通过（父0.99s/包1.658s），仍4存活/9容量及真实完成；未重复未变CPU集合，实图尚待。 |
+| 待证假设 | 正常FPS31.750→39.252，但编辑并非各项改善；统计区间缩减量及新CPU热点待测。稳态Private增5.69MiB、累计峰值增110.89MiB继续记录。 |
+| 最近验证 | B源7282e79原GPU父首过1.658s；正式bc8068f正常实图首过，16672条GPU完成数量/容量与请求一致，9927点编辑、保存审计/恢复/新PID冷开通过，三图已看。 |
 
 ## 第三十八批GPU统计并行归约合同（2026-11-08）
 
@@ -30,6 +30,10 @@
 本批tmp额度1GiB，既有工具环境、固定FW/libs、版本0.17.52与产品/证据目录规则不变。根调研/源审/集中测试/合并/新WT清理，B只具体实施/gofmt/GLSL与静态编译自检；首错保留、修因后按受影响范围复验。原图/config、用户文件、旧拒绝清理目标/证据不动，不push/tag。
 
 实施/GPU检查点（2026-11-08）：B7282e79efb6e66c820962c3ec2aaa534e807223c→主线28a9b67d76207b19554c18e780b668b07c24accc，四白名单文件18增/9删。根核64-lane步长、每层shared barrier与lane0唯一输出，pipeline/dispatch均一组64，输出/模拟/排序/生命周期未改。原GPU父根首次通过0.99s（包1.658s）、exit0/stderr空，末回执scene902/token4/submission8、4存活/9容量，像素与取消/增容/续态断言通过；仅此小夹具，不冒完整目录统计。原件pre2-resident-reduce-gpu-r0.*与对应bin验证槽。CPU业务未变，不重复集合；PNG已由原父保存，本批不额外重复查看小夹具。根串行合入后标准Git移除该干净新WT，累计68，分支与证据保持。
+
+正常实图检查点（2026-11-08）：正式源bc8068f5e208645bb55ef879fdc9fee91ff937ee、产品28a9b67，build-r37首次ready。combined-r37为788 Present/20.0752s，39.2524 FPS（上一31.7498，+23.63%）；CPU37.8728ms/帧近于37.5831。小/拖/矩形apply服务端61.09/195.63/332.90ms（上一74.97/208.61/338.40），客户端171.33/309.25/386.29ms（上一173.47/266.85/488.76）；拖动Undo/Redo与矩形Redo服务端反向，不能表述编辑全部提升。冷开10.0535s、保存1.8426s，稳态Private1538.165MiB（+5.69），编辑/恢复后1794.14MiB、累计峰值1794.14（+110.89）。全程原始结果及分段见XFSJ当前节，单次不作统计显著或因果独占保证。
+
+实际初始/稳态/广角/返回/冷开五快照均核GPU真实CompletedToken/Submission/DeviceEpoch有效，Emitters=PreparedEmitters=CPU ResidentEmitters=16672，Capacity=RequestedCapacity=CPU ResidentCapacity；前四438030、冷开437360。覆盖整目录跨64-lane尾部，非单项夹具外推。三类HTTP编辑/Undo/Redo、恢复/新帧、SaveAs独立审计与新PID冷开首过，9927点、仅doo/w3e/wpm改变，3110成员无增删/内部改变、前缀/写集与冷开全点一致；返回/冷开各128项Scalar，sample1871/43。根已看默认/广角/返回三PNG，未见明显新增失真，限此三机位。正常运行退出；原件tmp/perf-20261107/profile/xfsj-combined-r37与build-r37，正常汇总/verification-summary已更新。正常检查点后才更新profile-r35/gpu-r4，不追加产品更改。
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
@@ -1476,7 +1480,7 @@ R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-RO
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bf6bc68／perf-shore-policy-r29，后续独立槽。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bc8068f／perf-pre2-resident-reduce-r37，build-r37 ready。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
