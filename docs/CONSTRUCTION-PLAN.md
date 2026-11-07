@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第三十七批：普通非RIBB PRE2的GPU驻留模拟与绘制。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a6e2015／perf-pre2-sparse-state-r35。 |
-| 阶段 | A纯核已过根集中三父并合入33cf4c0；C接线已提交19c1d31，B完整GPU路径继续实现/夹具。组合、实际GPU及正式实图尚未验证。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；当前待build-r36，上一正式a6e2015保持。 |
+| 阶段 | A/B/C完整实现已合入4f7d73e，根定向CPU及真实GPU父通过；实图正常性能、覆盖与恢复尚待，不宣称整批完成。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx的PRE2驻留参数/快照/生命周期；B：render的驻留缓冲、compute/quad/排序shader、帧/完成/恢复接线；C：app的能力选择、普通构造、帧输入及同设备暖恢复接线。逐文件见下节，根只文档/临时工具/集中验收。 |
-| 下一步 | B/C已获得A真实接口，根继续审查及集中组合/GPU验证，整合后一次正常实图再更新profile。65WT已清，本批B/C两WT保留；不重测旧GPU两机位。 |
+| 本批白名单 | 实现范围已合入；根构建/一次正常实图/当前文档与临时测量，失败按原owner范围打回，不另加新优化。 |
+| 下一步 | 根build-r36/combined-r36核实际驻留覆盖、三类编辑/历史/保存冷开/恢复与三机位；正常结果提交后profile-r34。67WT已清，本批无施工WT；不重测已通过CPU/GPU同点。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | GPU计时已证限定两机位余量；驻留实现能省多少CPU发布/复制/几何尚未证，不把算术核搬迁等同整段20.328ms消失。恢复峰值根因仍未证，优先级低于编辑/渲染。 |
-| 最近验证 | A源c448ce8根集中TestPRE2ResidentPublication、TestPRE2SparseStateWrites、TestR13PRE2PublicationPostorderAndNativeGlobalSkip首次通过0.241s；无GPU/实图。上一正式与gpu-r1证据保持各自范围。 |
+| 最近验证 | A三父0.241s、B一父三子0.597s、C组合三父0.522s；GPU r0因夹具拒绝-0失败，8fd685b只修夹具，r1实际GPU父通过1.617s，两PNG已看。无race/全套/本批实图。 |
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
@@ -41,6 +41,7 @@
 - B使用少量打包storage buffer，不为两万发射器创建两万个Vulkan buffer/descriptor。冷目录、粒子槽、每发射器seed/累计/游标/最后Serial、活动输出/间接参数驻留。CPU每帧上传本次参数更新与可见目录；PerFlight作者输入不与持续状态混用。容量/成员变化用GPU复制/重排保旧粒子，初始化/复制也要在取消重送时幂等；旧资源及旧区间不在真实最后使用完成前回收复写。
 - compute完成出生、年龄/阶段/寿命回收和重力运动；按发射器并行，粒子积分可组内并行。允许Go/GLSL现代浮点与独立随机序列造成细微分布差异，保持速率/寿命、发射宽长/方向/球面或线性等形态、头尾、局部/世界空间及暂停语义。不得仅实现积分、保CPU全量模拟或用固定数量静态粒子冒驻留。
 - 可见性沿原普通声明盒与材质/纹理/来源门，GPU生成活动索引和draw count，quad在GPU展开，继续原透明队列中的发射器顺序与PriorityPlane。需深度排序的源在GPU排序；不通过禁用排序或隐藏复杂效果取得性能。保图集、阶段色/Alpha/scale、头尾、unshaded/受光与混合/深度/雾等原可见材质语义，浮点末位与相等深度顺序不要求原生一致。
+- 实施接线更正：根初读SceneDrawRun结构时把无Geometry直接draw与间接draw混为同一能力。B施工发现后根已核固定FW scene_tape.vk.go实际只接有Mesh、Stride≥20且具DrawIndirectFirstInstance的indexed indirect。改用一份固定四点/六索引quad，GPU写20B索引间接参数、instanceCount取live×头尾数，VS按gl_InstanceIndex读GPU粒子；不升级FW、不退回CPU展开，也不复制旧CPU WORD索引溢出。能力门、ABI和GPU夹具随此实际接口一起改。
 - Frame packet的compute→compute、compute→indirect/vertex、上一帧读→本帧写屏障显式写齐，GPU操作仍只在宿主owner。小型SceneReadbackSummary用于已完成Token的驻留统计，合计≤64B；只在定向GPU夹具明确请求时用Observation读取粒子以验证公式。统计新增独立GPU字段与对应Token，不拿准备数量替代完成数量，不把GPU Live=0的CPU字段解释为效果缺失。
 - B提供`Renderer.PRE2ResidentAvailable() bool`和`Renderer.SharePRE2ResidentState(previous *Renderer) error`。C在同Doc、同设备、新renderer Open成功后、安装提交前调用后者；共享仅含模拟store/未提交命令，绘制目标/绑定随新renderer重建。候选失败旧store仍可重试，成功接续seed/粒子/累计/Serial，不重播已提交步。Close/换Doc/真正删除实例按真实lease/完成退役，不能无限保留整张旧图。
 - C的installEffects可用末尾可选bool传设备资格，旧调用默认CPU；实际产品冷开传B能力。effectDocument冻结该模式；创建/换源的普通模型在CloneInstance后按资格EnableResidentInstance，同源World/Opacity更新保持模式和已活粒子。暖恢复保持旧Doc模式；重新打开新Doc重新选择。帧发布从同candidate冻结CPU投影与ResidentFrame；reframe沿上次ResidentFrame.Reframe，不重建空更新而丢失未提交步。
@@ -59,6 +60,12 @@
 A纯核检查点（2026-11-08）：c448ce8830e23388b1579544c01bcf677272536f→主线33cf4c0c47b85ba9d883351aa709f43e91fa5bbf，7文件595增/14删。驻留小头/参数容量与CPU池分开，首发/暂停标记按本次delta生成，帧目录只读共享；GPU没有CPU active/retired池模拟。根已审实际纯核与153行公开夹具：参数-only保爆发、正常继续消费、0.75钳0.5、CPU fallback真实4粒子、旧帧/兄弟隔离、延期零命令、换代新身份。三父集中首次全过，包0.241s、exit0/stderr空；无race/全套。原件tmp/perf-20261107/pre2-resident-core-cpu-r0.{source,status,command,go-env,jsonl,stderr.log}，实际Go1.26.0/遥测off及临时modfile指向固定FW。
 
 根把同A提交带入B/C（89740dd/6c6e924），没有伪造接口替身；A干净新WT已按指定路径移除，累计65，分支和证据保留。C提交19c1d31仅四生产文件与一个新父，根源审了冷开/普通构造/同候选两输入/reframe及Share时机；尚未组合编译和运行，暂不合入主线。B实际完成统计命名为Status.PRE2GPU，CPU准备三项与CompletedToken/Submission/DeviceEpoch分列；StorageBytes表示该完成帧引用的打包布局和排序/间接输出申请字节，不是驱动物理显存。根只给原xfsj-cost.py snapshot增加PRE2GPU读取，时间窗/编辑/保存主流程不变，AST语法通过。
+
+B/C组合与GPU检查点（2026-11-08）：B源a7de132→主线85922f1，五shader、打包store/参数/状态/粒子、迁移/模拟/统计/排序、实例化quad绘制及真实提交/完成接线；GPU按发射器并行，单发射器内部模拟和排序串行，收益待实图。C源19c1d31→主线4f7d73e，真实冷开选择、普通构造、两路冻结输入、重送、同设备恢复接续。B一父三子CPU首过0.597s；根将B带入C后组合源54f6232三父首过0.522s，含新驻留发布/暖模式、原屏外入镜、原Controller恢复。原件pre2-resident-{render,app}-cpu-r0.*；仅测试后续GPU夹具变化，不重复这两CPU集合。
+
+GPU r0在真实scene901/token2/submission1完成并Present后，夹具把x/y的0x80000000（-0）按uint32拒为非零；属于新夹具的过严位型判断，产品未改，首错原件pre2-resident-gpu-r0.*保留。B修复8fd685b→主线054ddc9仅改GPU父为数值零判断（±0通过、NaN仍拒），并提前保存首张PNG。根只重跑GPU父r1：0.93s父/1.617s包，exit0，验证出生/运动/寿命、真实活动排序和索引间接数、材质像素、取消保多增量、同Serial/迁移重送幂等、暂停、同设备续态与rate4→8暖增容4→9。末完成scene902/token4/submission8，GPU一发射器/4存活/9容量，1draw/16vertices/24indices，所引用布局与输出696B；仅小夹具，不作实图覆盖或性能结论。
+
+根已看bin/0.17.52/verification/perf-pre2-resident-gpu-r1/images两PNG，均为夹具预期红色quad；运动/排序/seed/Serial由独立数值断言和真实Observation承证，不把重叠quad像素当运动证明。原件pre2-resident-gpu-r1.*记录源8fd685b与实际工具环境。根串行合入B、其夹具修复、C，产品4f7d73e；C组合CPU与B GPU证据保各自实际来源，主线未重复。两个干净新WT已按指定绝对路径移除，累计67。接着只做既定正常实图，未新增性能优化。
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 

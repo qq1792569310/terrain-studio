@@ -1,6 +1,6 @@
 # V3 当前接口与所有权
 
-第三十七批合同新增普通PRE2驻留接口：mdx冻结真实身份目录和有序参数更新，render.ModelFrameInput.PRE2Resident传递同候选的完整stamp；驻留实例不再有CPU粒子池，CPU投影显式Resident标记。每更新Serial代表真实一次参数推进，Reframe保原更新，不重放已经提交的GPU模拟。GPU持续状态以独立owner与真实lease/提交完成管理，同Doc同设备恢复接续store；作者输入仍逐flight冻结。GPU统计只从对应完成Token的小型回执取得，与CPU逻辑数量分列。精确接口、白名单及验证状态见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，当前是施工合同，不代表已完成GPU迁移。
+普通PRE2驻留接口由mdx冻结真实身份目录和有序参数更新，render.ModelFrameInput.PRE2Resident传递同候选的完整stamp；驻留实例不再有CPU粒子池，CPU投影显式Resident标记。每更新Serial代表真实一次参数推进，Reframe保原更新，不重放已经提交的GPU模拟。GPU持续状态以独立owner与真实lease/提交完成管理，同Doc同设备恢复接续store；作者输入仍逐flight冻结。GPU统计只从对应完成Token的小型回执取得，与CPU逻辑数量分列。精确接口、白名单及验证范围只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 PRE2暖候选的参数状态按实际首次写入分离，未触发射器继续共享旧只读状态。系统私有的分批写槽不跨WarmClone继承写游标、不回收复写旧槽；原池首写、随机/时钟/目录、完整帧提交与快照/兄弟根隔离保持。
 
