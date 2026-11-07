@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十二批：节点hint按真实变化分离，普通scalar/node状态拆分固定作者数据与紧凑锚点。第十一批已验。 |
+| 轮次 | 综合性能第十二批：节点hint按真实变化分离，普通scalar/node状态拆分固定作者数据与紧凑锚点，岸线摘要批量写入。第十一批已验。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a2d2b81／perf-effect-columns-r10。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图14.531 FPS、冷开10.056s、保存1.768s、稳态Private1513MiB、小笔画0.312s；综合优秀目标未完成。 |
 | 基线提交 | 第十一批产品f8a3ea7（含1171629及测试修正e6d2eaa），正式实图a2d2b81；上批df82a5b保原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、必要私有hint候选文件和直接测试；C：app/scalar_runtime.go、node_runtime.go及事件/灯对固定数据的机械读取适配、直接私有测试。不改HTTP、shader、保存或原数值。 |
-| 下一步 | 根已核hint银行唯一热写入及普通作者数据写入口，按下列合同两WT独立实施；再根组合与一次正常实图。此前26WT已清，不重复同一剖析。 |
+| 本批白名单 | A：mdx/node_pose.go、node_pose_sample.go、必要私有hint候选文件和直接测试；C：app/scalar_runtime.go、node_runtime.go及事件/灯对固定数据的机械读取适配、直接私有测试；独立C岸线任务仅app/effect_frame.go中的shoreIdentity与shore_game_r32_test.go。不改HTTP、shader、保存或原数值。 |
+| 下一步 | 三WT独立实施；根审查、串行合入清理，再组合与一次正常实图。此前26WT已清，不重复同一剖析。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r11中hint约534万次分配，普通状态候选列约1488.6MiB；按实际变化共享hint、把固定字段移出每帧值列，可减少小对象及值复制。效果须结合FPS/内存/编辑实测，不直接按字节推收益。 |
 | 最近验证 | C六父首轮及单项Undo断言修正r1、A三父、根f8a3ea7组合三父通过；a2d2b81正式实图编辑/历史/恢复/保存审计/新PID冷开通过，两次128项Scalar查询通过，三图已看。 |
@@ -32,7 +32,12 @@
 - C保作者事务索引复用/重建、纯节点缺标量、事件/灯的world/opacity、重送及失败接纳语义。仅私有数据表达变化，不改playbackAnchor本体（其它消费者仍需要完整源）、HTTP字段或真实时间采样；不新增缓存账本或整表逐帧比较。可保/调整私有字段访问以减少机械改动，但不能因共享头而在测试或产品直接写旧字段。
 - C定向六父：TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR80LocalLightRuntimeSampling。补热候选共享作者头、真实作者变化只换自身头/旧根保留、紧凑锚的seek/global/首次F必要断言；其余直接私有测试机械适配，原数字/回执/失败expected保持。
 
-WT为tmp/wt/perf-node-hint-cow和perf-ordinary-author-head，A/C各自具体实施，不交叉写文件；根源审后串行合入清理，再以混合RIBB/事件消费组合及正常同图验收。仍用tmp/perf-20261107和2GiB证据范围，不重复r11剖析或旧正常基线。
+根沿同一r11分配剖析确认AppendUint32的1671194次与AppendUint64的491528次分配均来自app.shoreIdentity，不是renderer摘要。该函数每模型重复把标量append到nil再Write；可用固定108字节局部数组一次编码24字节共同前缀与84字节实例尾部，分别写入原两个SHA流。
+
+- 独立C岸线任务仅改shoreIdentity及R32直接测试。保orderedShoreChunks升序、块内原顺序、count/families、两个原域和所有字段位型/字宽/顺序；每模型同一局部数组写mask前24字节和instances完整108字节，不缓存旧摘要、不跳模型、不改shore运行或索引。结果Sum可写入既有32字节结果数组，消除零碎append与接口切片。
+- 只跑TestR32ShoreSlotsRandomLifecycleAndRecovery一父，补空目录及三模型固定双摘要：chunk2两项在前，chunk9一项在后，含负序列、负零旋转、完整64位实例与代次。expected由根按既定小端流独立计算后冻结，不从产品got回填；不新增基准框架或整包验证。结果归tmp/perf-20261107/shore-hash-cpu-r0.jsonl。
+
+WT为tmp/wt/perf-node-hint-cow、perf-ordinary-author-head和perf-shore-hash，A/C各自具体实施，不交叉写文件；根源审后串行合入清理，再以混合RIBB/事件消费组合及正常同图验收。仍用tmp/perf-20261107和2GiB证据范围，不重复r11剖析或旧正常基线。
 
 ## 综合性能第十一批实施合同（2026-11-07）
 

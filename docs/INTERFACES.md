@@ -32,6 +32,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十二批NodePose Prepare仍全量按原顺序取样，只在实际left变化时分离hint状态及对应bank，未变可共享旧不可变根；显式Ribbon/DNC Clone仍深克隆，LIGHT bank由原DNC候选独占。普通scalar/node运行表另持固定作者数据头，实际作者变化才新建；结果视图仍不持该头。历史锚只保实际序列/帧/时间/hold，当前完整asset/source门与源变更清历史保持，F/global/重送及公开字段不改。
 
+岸线mask/instance摘要可按每模型局部固定108字节缓冲批量写入：共同前24字节仍为chunk、CellX、CellY、Mask、Family、Rotation位型六个LE32；实例尾为ID/Generation两LE64、asset key/source各32原字节及sequence的LE32。两个原域、chunk升序与块内顺序不变，不缓存或省略实际目录。
+
 
 
 
