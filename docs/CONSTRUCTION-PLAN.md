@@ -6,16 +6,51 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十六批：PRE2参数状态改为实际首写时稀疏分离，配合屏外低频预览。 |
+| 轮次 | 第三十七批：普通非RIBB PRE2的GPU驻留模拟与绘制。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a6e2015／perf-pre2-sparse-state-r35。 |
-| 阶段 | 第三十六批已收口；新增真实GPU诊断完成，默认/广角全Host帧GPU均值0.195/0.230ms，主要限制仍在CPU；普通PRE2整体驻留合同待闭合。 |
+| 阶段 | GPU计时与当前消费者已核；本节合同审定，A/B/C在独立WT实施完整路径，尚未验证或启用新正式产物。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本次GPU诊断结束，仅维护当前合同和证据；产品/FW不改，未授权下一批产品文件。临时计时r0失败原件与r1有效原件保留。 |
-| 下一步 | 按下节选择普通非RIBB PRE2的完整GPU驻留方向，根闭合CPU消费者、出生/回收/绘制、暖恢复及回退合同后，再派A/B/C独立WT实施；不再重测这两个GPU机位。64WT已清。 |
+| 本批白名单 | A：mdx的PRE2驻留参数/快照/生命周期；B：render的驻留缓冲、compute/quad/排序shader、帧/完成/恢复接线；C：app的能力选择、普通构造、帧输入及同设备暖恢复接线。逐文件见下节，根只文档/临时工具/集中验收。 |
+| 下一步 | A先交共享接口；B/C按合同并行实施，根审查与集中验证，整合后一次正常实图再更新profile。64WT已清，新三WT施工中；不重测旧GPU两机位。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | GPU计时已证限定两机位余量；驻留实现能省多少CPU发布/复制/几何尚未证，不把算术核搬迁等同整段20.328ms消失。恢复峰值根因仍未证，优先级低于编辑/渲染。 |
 | 最近验证 | 原正确性/combined-r35/profile-r33保持；gpu-r1构建与两窗通过，默认330条全齐，广角278条缺末尾2条，诊断32.987/27.987 FPS。r0因terminate未触Close无GPU文件，已修工具，非产品失败。 |
+
+## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
+
+根据profile-r33与gpu-r1选择整段粒子路径，不继续调参数状态块。现系统有21349发射器、约31万存活/43万槽，CPU发布含参数、池首写、出生/回收和运动，renderer又复制可见快照、排序并展开quad。只迁积分保留这些消费者，不能达到本批目标。本批在支持compute的设备让可支持的普通非RIBB PRE2实例进入GPU模式；CPU仍采真实节点与发射参数，其粒子池、出生、年龄、运动、live/free及可见几何不再在CPU重复执行。岸浪、RIBB及附件/PREM/事件派生实例保原CPU模式；无compute设备保原CPU路径。不是全项目GPU化或游戏模拟扩展。
+
+根核固定FW：独立SceneResourceOwner可共用同设备目录，缓冲可PerFlight=false，compute/graphics可引用另一个owner的非退休资源；真实packet引用与完成序列负责释放。Controller.install在新renderer完整安装后才Close旧renderer，同Doc恢复使用同一GPUDevice，因此本批用单独owner持模拟状态，新renderer在安装候选中借同设备状态，失败释放候选引用、成功后旧renderer释放引用；不需要逐帧CPU备份或完整粒子读回。CPU ModelRecoveryState继续原职责，不把活GPU句柄塞进其纯值校验。实际DeviceEpoch不同须明确失败，不默默清空粒子或冒暖恢复。
+
+### 共用接口与帧语义
+
+- A新增`PRE2Definition.ResidentSupported() bool`与`PRE2System.EnableResidentInstance(key) error`。资格按真实定义决定，不按地图/测试名；只接受未发布、未退休、无CPU池的实例。普通合法正寿命/有效阶段、可支持的全部头尾/材质/发射形态走驻留；冷停用或退化数值定义留CPU。不删除冷错误，不把坏读当不支持。构造ID、完整来源、代次及原构造随机消费不变，GPU出生随机另用每发射器确定seed的独立流，允许形态相位近似。
+- A新增冻结的`PRE2ResidentFrame`：`Info() PRE2SnapshotInfo`、`EmitterCount() int`、`BorrowEmitter(i) (PRE2ResidentEmitter,error)`、`UpdateCount() int`、`BorrowUpdate(i) (PRE2ResidentUpdate,error)`及`Reframe(stamp) (*PRE2ResidentFrame,error)`；系统入口`SnapshotResident(input PRE2SnapshotInput)`。无驻留实例可返回nil。目录仅包含该Doc尚存驻留发射器，冷身份目录按真实成员变化冻结复用，不逐帧重抄/重算全目录摘要。
+- `PRE2ResidentEmitter`至少给DefinitionKey、ModelInstanceID、EmitterInstanceID、Generation、SourceOrdinal、InitialSeed。`PRE2ResidentUpdate`给EmitterInstanceID、Serial、NodeWorld、SortCenter、RuntimeFlags、Seconds、Capacity，以及Speed/Variation/Latitude/Longitude/Gravity/Rate/Life/Width/Length/Density数值。Serial为实际参数发布PosePublishSerial，Reframe保持原更新Serial与正文；帧Info仍用本次完整stamp。CPU只对真实到期/可见更新产生命令，250ms/16相位与入镜先补算保持。
+- `PRE2EmitterSnapshot`加Resident标记；可见驻留实例仍给原身份/世界/排序/材质资格，Live为空，不伪造CPU粒子。CPU快照原域对未驻留输入保持；有驻留数据采用显式新域纳入标记与参数帧摘要，不能把逻辑命令摘要说成GPU粒子正文摘要。B的ModelFrameInput增加`PRE2Resident *mdx.PRE2ResidentFrame`。
+- 驻留实例不运行CPU Step/spawn/粒子池COW，不因其它实例全局步推进自己；参数与track cache、不可变旧根和兄弟候选继续原隔离。所需Capacity按原rate×1.15×life公式并保当前最大值；不为CPU创建物理池，不随机释放GPU空池，真实实例退休后释放。原条数/溢出策略计入实际请求的驻留容量，不增加额度。Cost分别明确CPU已拥有粒子与驻留请求容量，GPU实存/存活由完成回执报告。
+- B保一个随同Doc/设备续态的待提交命令目录。Prepare成功只登记尚未提交的真实更新，不能以Capture或CPU准备视作执行。取消/录制未提交保留命令，真实RecordSubmission后解除CPU重放持有；GPU每发射器保存最后执行Serial，重复包不重复出生/推进。不同更新按原每发射器时间顺序执行，不能用新参数覆盖尚未提交的旧增量。旧帧CPU输入冻结，GPU持续状态通过同队列屏障排定读写。
+
+### GPU计算、绘制及恢复
+
+- B使用少量打包storage buffer，不为两万发射器创建两万个Vulkan buffer/descriptor。冷目录、粒子槽、每发射器seed/累计/游标/最后Serial、活动输出/间接参数驻留。CPU每帧上传本次参数更新与可见目录；PerFlight作者输入不与持续状态混用。容量/成员变化用GPU复制/重排保旧粒子，初始化/复制也要在取消重送时幂等；旧资源及旧区间不在真实最后使用完成前回收复写。
+- compute完成出生、年龄/阶段/寿命回收和重力运动；按发射器并行，粒子积分可组内并行。允许Go/GLSL现代浮点与独立随机序列造成细微分布差异，保持速率/寿命、发射宽长/方向/球面或线性等形态、头尾、局部/世界空间及暂停语义。不得仅实现积分、保CPU全量模拟或用固定数量静态粒子冒驻留。
+- 可见性沿原普通声明盒与材质/纹理/来源门，GPU生成活动索引和draw count，quad在GPU展开，继续原透明队列中的发射器顺序与PriorityPlane。需深度排序的源在GPU排序；不通过禁用排序或隐藏复杂效果取得性能。保图集、阶段色/Alpha/scale、头尾、unshaded/受光与混合/深度/雾等原可见材质语义，浮点末位与相等深度顺序不要求原生一致。
+- Frame packet的compute→compute、compute→indirect/vertex、上一帧读→本帧写屏障显式写齐，GPU操作仍只在宿主owner。小型SceneReadbackSummary用于已完成Token的驻留统计，合计≤64B；只在定向GPU夹具明确请求时用Observation读取粒子以验证公式。统计新增独立GPU字段与对应Token，不拿准备数量替代完成数量，不把GPU Live=0的CPU字段解释为效果缺失。
+- B提供`Renderer.PRE2ResidentAvailable() bool`和`Renderer.SharePRE2ResidentState(previous *Renderer) error`。C在同Doc、同设备、新renderer Open成功后、安装提交前调用后者；共享仅含模拟store/未提交命令，绘制目标/绑定随新renderer重建。候选失败旧store仍可重试，成功接续seed/粒子/累计/Serial，不重播已提交步。Close/换Doc/真正删除实例按真实lease/完成退役，不能无限保留整张旧图。
+- C的installEffects可用末尾可选bool传设备资格，旧调用默认CPU；实际产品冷开传B能力。effectDocument冻结该模式；创建/换源的普通模型在CloneInstance后按资格EnableResidentInstance，同源World/Opacity更新保持模式和已活粒子。暖恢复保持旧Doc模式；重新打开新Doc重新选择。帧发布从同candidate冻结CPU投影与ResidentFrame；reframe沿上次ResidentFrame.Reframe，不重建空更新而丢失未提交步。
+
+### 分工、白名单与集中验证
+
+- A复用pre2_sparse_states（GPT-6.1 Sol/max），新tmp/wt/perf-pre2-resident-core。白名单`internal/war3/mdx/pre2_{resident,resident_test,runtime,sample,snapshot,types,preview}.go`；新增resident文件可拆同前缀。负责模式/参数命令/冻结目录/生命周期和精简CPU用例。先提交接口与完整纯核，再通知根供B/C依赖，不改app/render/文档/FW。
+- B新GPT-6 Astra/max，tmp/wt/perf-pre2-resident-render。白名单`internal/render/pre2*.go`、`frame.go`、`completion.go`、`renderer.go`、`types.go`、`model_pages.go`、`model_sample.go`、`resources.go`及`assets/pre2_resident*`的GLSL/SPV。负责完整compute/输出/绘制、打包资源、幂等提交、完成统计、同设备store续用及定向CPU/GPU用例。不改mdx/app/FW；若真实接线需其它文件先报根。
+- C复用pre2_preview_app（GPT-6.1 Sol/max），tmp/wt/perf-pre2-resident-app。白名单`internal/app/{shore_runtime,effect_frame,scalar_runtime,controller}.go`及新增`pre2_resident_test.go`。负责真实设备启用、普通冷构造/增删换源、reframe/暂停/入镜、暖恢复接线；CPU fallback和现有作者/保存链不变。依赖A/B上述接口，不自行定义同名替代或改跨owner类型。
+- 根负责所有调研/文档/源审/编译/CPU/GPU与实图验收。子代理只实施、gofmt/静态编译自检，不运行产品/性能/全套；并发至多这三个。A接口提交后根把实际提交带入B/C，不让代理合并主线。每个实施提交中文且明确未验收。
+- A新父覆盖公开构造后真实启用、参数命令/屏外延期/同Serial重送、WarmClone兄弟与旧快照不变、退休/换代、CPU fallback仍真实模拟；加原PRE2稀疏首写与全局跳过两个直接回归父。C新父覆盖普通资格与派生CPU、首次/暂停/入镜、作者更新、重送及同Doc模式保持；加原OffscreenCadence与ControllerModelRecovery两个父。B新CPU父覆盖打包布局/命令重放与资源归属，GPU父沿现R101/R112真实完成台架，固定小粒子独立预期核运动/出生/回收、排序/材质可见输出、取消重送及同设备恢复连续性。GPU未运行不得写已验。
+- 完整组合后根只跑一次正常build-r36/combined-r36：指定西方世界原图、三类HTTP编辑/Undo/Redo、保存审计/新PID冷开、默认/广角/返回截图和恢复。对比正式a6e2015；需确认实际GPU驻留覆盖数、CPU不再持其池、真实Present与编辑服务端/呈现尾、加载/保存及Private/实际GPU容量。先正常结果提交，再profile-r34四窗更新热点；必要新GPU计时只覆盖新路径，旧gpu-r1不重复。
+
+本批tmp额度4GiB（不含既有共享cache），临时构建对象在bin/0.17.52/verification各新槽；Go1.26.0、遥测off、固定FW/libs不变。主线按完整阶段验证保存，已合并的新WT及时清理；原图/config、用户文件、旧暂停/拒绝清理目标和旧证据不动，不push/tag。整体GPU路线具有实际收益待测，不能以局部编译、孤立shader通过关闭性能目标。
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
