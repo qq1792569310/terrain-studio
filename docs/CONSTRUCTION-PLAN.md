@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十三批：普通非RIBB PRE2屏外错峰低频更新，可见/首次/控制变化立即发布。 |
+| 轮次 | 第二十四批：renderer稳定对象/来源/可见工作列表复用，合并多消费者的全目录重复扫描。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式14cd38f／perf-pre2-preview-r22，后续仍独立槽。 |
 | 阶段 | 小笔画0.186s、拖动0.520s、矩形0.718s，正常20.007 FPS；冷开10.052s、保存1.713s、稳态Private1460.48MiB，整体优秀目标未完成。 |
-| 基线提交 | 第二十三批产品7595215（含9a6592a）、正式14cd38f，combined-r22首轮通过；阶段结果f49f08b提交后profile-r20已完成。 |
+| 基线提交 | a4f905b维护检查点；产品7595215、正式14cd38f，阶段结果f49f08b提交后profile-r20已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：新mdx/pre2_preview.go及直接测试，提供候选上的本帧延期标记；C：app/effect_frame.go、新pre2_preview.go及直接测试，普通非RIBB PRE2接错峰节拍。根文档/组合/实图，不改FW/libs。 |
-| 下一步 | 按profile-r20处理renderer重复全对象目录扫描与查表，具体合同落盘后分派。48WT已清，第二十批WT保留。 |
+| 本批白名单 | B：render/renderer.go、doodad_visibility.go、model_sample.go、model_sample_parallel.go、ribbon_frame.go、pre2_frame.go、local_light.go、新model_scene_workset.go及直接测试；model_snapshot.go仅摘要原字流写入复用所需。根文档/组合/实图，不改app/纯核/FW/libs。 |
+| 下一步 | B在tmp/wt/perf-render-workset具体实施，根源审/集中组合/单次build-r23与combined-r23；本阶段提交后再profile-r21。48WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 正常FPS高20.30%、拖动apply少0.260s；新profile的效果发布34.49ms、renderer准备14.37ms。稳定目录重复扫描已成为较大剩余成本；后续收益待实现，未称全部动画分级或GPU迁移完成。 |
 | 最近验证 | 本批A四父/C五父/根两父首过；14cd38f实图编辑历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。小笔画apply与拖动历史略退，如实分列。 |
@@ -24,6 +24,21 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十四批渲染器场景工作列表合同（2026-11-07）
+
+根依据r20行级profile确认：renderer准备14.37ms/帧，filterDoodadDraws1.39CPU秒、prepareRibbonFrame0.70s、freezeFXLightSlots0.56s，主收集和并行计划另有重复object/source/culled查表；同图17234对象而默认仅约百个模型需要实际取样。本批处理上述共同目录遍历，不单独调小哈希/算术；CPU字典及提交准备不能直接搬GPU免掉来源/提交工作，先整理静态元数据和可见工作集，GPU计算方向留给后续profile。
+
+- sceneData持有私有、只读、按scene.order排列的工作列表，元素引用已有objectGPU、modelSourceGPU及ID/来源/本视图剔除事实；允许拆为稳定对象行和视图行。同对象目录/View复用，成功publishObjectEvents非空时与doodadCull一同失效；View.Revision变化重建，失败Apply/SetView保持旧状态，新Open/Recover得到新scene不继承旧引用。source目录只在冷构造/恢复建立，热对象替换沿已有事件；不另造generation、锁或防御框架。
+- 对外DoodadCullSelection继续仅持对象集合/视图版本，不能回指scene、object或GPU资源。工作列表只在renderer owner构建并在现有并行取样前冻结；并行worker只读，旧帧仍只持其已有正文/资源，不把工作列表塞入flight或快照。新缓存随scene/对象失效释放，不引入跨场景常驻全局缓存。
+- 保原场景次序，整理供主收集/planModelSamples使用的有效行：ShadowOnly不入普通收集；已剔除、来源有效且无RIBB的实例原appendObjectPRE2本就空返回，可不再逐帧走该空分支。来源缺失行仍保原串行报错位置，屏外RIBB仍按原完整发布输入取样，保持主队列前缀、统计和错误接纳边界。计划切片按实际工作行分配，不再按全图对象数创建大空列。
+- prepareRibbonFrame复用按源资格冻结的普通RIBB行；preparePRE2Frame缺快照分支复用普通PRE2资格，派生及所有本帧model映射/完整stamp/来源/混合族/重复身份检查保持。不缓存每帧Node/Scalar/Time/FX快照或动态model映射，不省合法消费者需要的本帧校验。
+- filterDoodadDraws复用隐藏普通DOO行，保对完整PRE2输入及RIBB的旧过滤行为、实际代次、原队列统计；不能只因正常app输入通常已投影就删此能力。可见性摘要可随scene/View保存原串行字流，写入主摘要时不另加长度/域/计数，保持原顺序、ShadowOnly/非DOO排除和每对象domain+ID+visible编码。仅原字流复用，不缓存整个主帧摘要或旧票据。
+- freezeFXLightSlots复用非ShadowOnly且可见的普通对象行，仍从本帧PRE2/RIBB实例映射确定实际key、分别检查有无效果及原派生顺序；灯的世界位置、接收槽、帧摘要照常取本次值。剔除语义、负scale/声明盒/视锥规则不改，也不引入另一套空间索引。
+- 新TestModelSceneWorksetReuseAndInvalidation沿已有fakeResources/真实模型夹具，覆盖同目录复用、移动/删除/同slot换代和view改变后的工作资格/原序、失败保持旧集合、旧冻结输入/快照不被覆盖，以及原逐项可见性摘要字流与复用字流一致。内部字段断言仅核本批缓存所有权，注释注明来源；不读取存档、不按新got回填expected。
+- B CPU仅一次六父：新父、TestR108RendererDoodadDeclaredVisibility、TestR101FXLocalLightOwnershipAndFreeze、TestR16RibbonFrameBundleIdentityAndAtomicity、TestR4RendererSnapshotValidationAndAtomicFailure、TestR4RendererSnapshotOldFramesCaptureAndRecovery。无新增并发机制，不另跑race。根组合TestR16ControllerRibbonPostorderTickAndMixedPublication与TestR46HostNodeHintAcceptanceAndRecovery两父，再单次正常build-r23/combined-r23；本阶段结果提交后更新profile-r21。失败保原件，定位后只复验受改集合。
+
+B由新Sol/max代理在tmp/wt/perf-render-workset实施，不承担调研/归档/核查。临时modfile指固定主仓FW，不删除框架占位/建junction；沿原Go1.26.0/遥测off/2GiB。根串行合并后及时标准Git移除此新WT，旧被拒或暂停WT保持。当前只是已审定施工合同，不预填正常FPS或所有动画/GPU完成结论。
 
 ## 第二十三批普通PRE2屏外低频合同（2026-11-07）
 

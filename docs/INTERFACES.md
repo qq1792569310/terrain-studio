@@ -2,6 +2,8 @@
 
 ## 综合性能优化合同（2026-11-07）
 
+渲染器内部可按实际scene对象目录及View.Revision冻结有序元数据/工作列表，供普通收集、取样计划、RIBB准备、DOO过滤和FX灯接收槽复用。对象成功事件与视图改变使之失效，失败不发布新资格；对外DoodadCullSelection仍不持scene或GPU资源。每帧映射、时间、姿态、效果与帧身份不缓存，屏外RIBB及完整输入过滤保原行为；可见性摘要只复用原逐对象字流，主帧身份、资源退休与旧冻结正文所有权保持。
+
 当前工作范围与验证只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。PRE2 出生随机浮点转换、出生 Age 与 density／rate 累计允许 Go float64 中间值，保既有 float32 存储点、随机抽词与步进顺序；不再要求这些中间算术模拟 x87 的 64 位有效数。共享 DNC／RIBB、未触及的冷权重和其余阶段按现有实现。全量／render Snapshot 的摘要字流与冻结正文保持，批量哈希和连续切片分配不改协议身份。渲染器可共享每源冻结定义和帧内连续 draw 正文，不能覆盖仍被旧帧／lease 持有的内容。
 
 第二批合同：Game节点曲线与条带几何／步进可用float64中间值并保原f32存储点，不要求x87逐位一致。普通节点staticBody与Classic静态scalar资格独立，附带效果本身照常更新。PRE2 `Snapshot`继续表示完整逻辑摘要；`SnapshotForRender`改用独立render域摘要实际冻结正文和完整stamp，Effects.SystemDigest跟随该已发布快照，不再承诺空闲池与随机续态全文；不改变公开字段形状或作者保存格式。渲染摘要域为`V3-PRE2-RENDER-1`加单NUL。T表示LE64字节数加原字节：T(域)→完整stamp[T(DocID)+七个LE64]→LE64发射器数；逐项写DefinitionKey原32B、ModelInstanceID／EmitterInstanceID／Generation三个LE64、SourceOrdinal／NodeDomain／VisibilityDomain三个LE32、NodeWorld十二个f32bits、SortCenter三个f32bits、RuntimeFlags与Retired(0/1)两个LE32、LE64 Live数，再按顺序写每粒子的LE32 PoolSlot和既有32B Particle字流。全部f32bits小端，不含闲槽或未发布续态。
