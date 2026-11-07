@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十八批：作者调度页整批写入＋冻结维护WPM普通2×2细格复用，优先矩形编辑大头。 |
+| 轮次 | 第二十九批：普通效果发布复用同帧已准备数据与冻结源目录，去掉无消费者工作。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式bacb592／perf-edit-batch-r27，后续仍独立槽。 |
-| 阶段 | 第二十八批实图与阶段后profile均已提交收口：正常25.188 FPS，矩形服务端0.389s；作者页/WPM主要成本已降低，整体优秀目标未完成。 |
-| 基线提交 | 产品5da6333＋1dcfec5；正式bacb592实图通过，上一profile源9d4641b。 |
+| 阶段 | r25已收口，普通发布仍29.002ms/帧；本批合同审定，A/C独立实施，性能尚待。 |
+| 基线提交 | 8b2fba3，产品1dcfec5；正常bacb592、当前profile源0ebdec4。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1：war3/cliff/topology.go及新author_schedule_batch_test.go；A2：editdoc/pathing_terrain.go及新pathing_maintenance_batch_test.go。根文档/组合/实图；app/render/FW/libs不改。 |
-| 下一步 | 根据r25优先整段普通效果发布（29.002ms/帧）的固定目录/共享时钟/实际更新集合，根核CPU与GPU边界后形成下一合同；不追页/细格小项。54WT已清。 |
+| 本批白名单 | A：war3/mdx/node_pose.go及新node_pose_publication_test.go。C：app/effect_frame.go、effect_objects.go、shore_runtime.go、node_runtime.go、scalar_runtime.go、attachment_runtime.go、event_runtime.go及新ordinary_publish_reuse_test.go；必要直接私有调用适配。根文档/集中实图；render/FW/libs不改。 |
+| 下一步 | A新增节点发布序号读面；C整批复用已核时钟/每源工作计数/真实附件根并接入A。根审/串行合并→两父组合→build-r28/combined-r28→提交→profile-r26。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r25作者scheduleSet0.22→0.01CPU秒、WPM0.28→0.16；后续整段发布的目录/重复取样准备可否进一步降低关键路径待确认，恢复峰值根因未证。 |
-| 最近验证 | A1四父8子、A2五父10子、根两父及build-r27/combined-r27首过；三类编辑/历史/恢复/保存冷开、256项Scalar和三图已核；无新race/全套。 |
+| 待证假设 | r25事件发布头Info约0.95CPU秒，附件遍历0.79、工作量预报0.90、普通效果重复时钟0.52；共同压缩发布链可改善帧和编辑尾，实际收益待验。 |
+| 最近验证 | 上一批定向/实图/profile已收口；本批尚未实施，不新增全套/race/旧基线重跑。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -24,6 +24,22 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十九批普通发布数据复用合同（2026-11-07）
+
+r25主发布29.002ms/帧。根沿现profile只读细分：eventFrame.published→NodePoseResult.Info占0.95CPU秒，实际只读Published与两个序号却触发0.98秒bodyKey；prepareAttachments0.79秒（同图实际普通附件根16个），scalarFrameWork0.90秒（包括nodeFrameWork0.41）、普通效果重复ResolveClassicTime0.52秒。合并这些同一路径的重复准备，避免只按单个hash小项施工。普通节点首轮仍验证真实clock/完整来源及时间，不造跨帧时钟缓存。作者页/WPM上一主热点已降低，本批不继续其残余。
+
+GPU边界依r25和当前源：PRE2 stepEmitter含出生/TTL/free/积分合计1.27CPU秒，不能等同纯可并行算术；pre2_stream.vert当前读CPU VIEW quad，普通模型位置/法线已在GPU。GPU粒子驻留/quad是后续候选，但不把搬一个积分循环当29ms整体发布的解法；本批减少消费者之间无必要的CPU重复工作，不新增GPU派发/读回。此为当前成本排序，不是对GPU总体方案作无效结论。
+
+- A新Sol/max在tmp/wt/perf-node-publication-readout，仅新增NodePoseResult.PublishedAt(sampleSerial, posePublishSerial uint64) bool：nil=false，其余直接读既有info.Published及两个发布序号，完全等价eventFrame.published旧谓词。只读发布头，不触发Info/bodyKey，不增加来源检查、不修改摘要、Reframe或任何采样。新增TestNodePosePublicationReadout以实际Prepare/Reframe核匹配/错序号/nil、旧头和正文持有，并确认只读序号不提前计算bodyKey；不用另造矩阵。CPU一次新父、TestR46NodePoseCommonConsumersAndReframe、TestR46NodePoseHistoryCloneWarmAndFailure三父，无race/全套。
+- C复用pre2_preview_app，新tmp/wt/perf-ordinary-publish-reuse。普通非RIBB效果已有本次prepareOrdinaryNodes成功的Game节点候选时，复用候选实际nodeResult.Time和ordinaryPlaybackAnchor，完整asset须同源；把紧凑历史锚按原五字段还原为playbackAnchor。延期候选已在节点阶段验证当前锚且与实际历史锚相同，其旧Time只保留，不拿来执行PRE2实际发布；共同deferred仍调用原DeferModelUpdate，实际准备者才publishEffectModel。没有这类已准备节点的普通/legacy路径保持原ResolveClassicTime与clock查找。保model.currentMS、ribbonAnchor/globalRevision的原接纳时机、first/visibilityF与失败候选原子性；不从旧LastBundle冒本次准备，不改Node/PRE2节拍。
+- 普通scalar/node工作量统计按已有ordinaryResultIndex.sources使用短计数列（warm/cold），源定义来自同索引，不每对象用64B playbackAsset重新map分组。派生/岸浪/附件/事件/PREM路径保原统计与原map。Quote、冷状态附加量、checked modelWork溢出/总上限及岸浪pose筛选保持；普通与派生拆计仍须得到同总量，不缓存会变化的state==nil，不另造额度。可用就近小helper共用已有算式，不建新框架或改变公共预算字段。
+- effectObjectIndex在冷建或原源/成员重建时，按已排序ids冻结真实附件根的槽号（Attachments非nil且AttachmentModels非空，与walk早退一致）。freezeEffectObjects接收现d.assets，仅冷索引构造读取；两个生产调用明确传入，索引不持ModelAsset、d或可写状态。prepareAttachments普通根只按该槽序调用walk；真实绑定、递归、岸浪/PREM/SPN、观测及随机顺序不变。零绑定旧walk本来无消费者，不能因为冷列表只看Game scalar表而漏legacy附件根。源变更沿原objectIndex=nil，新Open/Recover原边界保持。
+- eventFrame.published接入A的PublishedAt，去掉不需要的Info/bodyKey读取；完整Info/HTTP/摘要按真正消费者原样生成，旧结果不会被改写。A提交到C的编译依赖由根串行接入；C不修改纯核文件，A不修改app。
+- C新增TestOrdinaryPublishReuse，复用现r46HostPrepared/附件真实fixture，重点核同帧节点→PRE2的actual Time/锚、延期与入镜、无节点fallback、附件根目录及源替换/失败原子性；可复用既有父覆盖，不重复大矩阵。CPU一次五父：新父、TestOrdinaryPreviewCadenceAndVisibleCatchup、TestR86fColdScalarNodeWorkCountsConstructionOnce、TestR84EventCrossingSpawnSplatPauseSeekHideReframe、TestR92eEventSpawnAttachments。Quote计数固定预期用现R86f，不改expected。无新并发，不加race/全套。
+- 根组合仅TestR46HostNodeHintAcceptanceAndRecovery与TestR34HostScalarOwnershipAndRecovery两父；正式build-r28/combined-r28沿原实图三编辑/历史/恢复/保存冷开/三图。提交结果后profile-r26再选下一主热点。不改原正常计时口径、不重跑旧基线、不把局部CPU通过当实际收益。
+
+本轮tmp额度2GiB，Go1.26.0/遥测off、固定FW临时modfile沿原环境；不动third_party占位/链接。A/C两个独立WT施工，根源审/测试/串行合并并清新WT；已有被拒WT、其它拒绝清理目标、config/原图/用户文件及正式证据保持。未新增线程、跨帧缓存、公开HTTP字段或渲染行为政策。
 
 ## 第二十八批作者与维护整批复用合同（2026-11-07）
 
