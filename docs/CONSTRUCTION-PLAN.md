@@ -6,16 +6,45 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十批：普通屏外节点按实际读取生成帧头。 |
+| 轮次 | 第四十一批：屏外普通模型只计算CPU效果消费者节点。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式28b7b29／perf-deferred-node-view-r39，build-r39 ready。 |
-| 阶段 | 第四十批实现、定向检查、正常实图与阶段后profile均完成。真实FPS40.319，服务端编辑改善；整体目标仍开放。 |
-| 基线提交 | 施工86add60；A76863c6→722ea60，C971fcfc→1e939a8；对照正式af2fa5d/profile源2da1579。 |
+| 阶段 | 当前两次限定census已补齐PRE2与联合消费者范围，完整EffectsOnly节点合同已审定，待A/B/C具体实现。 |
+| 基线提交 | 本批从3a41c7f（产品1e939a8）开始；正常对照28b7b29、profile-r37源2abcac7。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批产品封口；根只读核动态普通节点的PRE2/蒙皮消费者及现行文档，明确下一整段合同后再施工。 |
-| 下一步 | 主发布仍15.532ms/帧；核屏外PRE2所需节点/祖先与可见蒙皮节点的重合规模，比较消费裁剪与GPU方案。71新WT已清，不重跑旧正常/GPU。 |
+| 本批白名单 | A普通节点计算范围/紧凑矩阵及效果读者；C按真实cull选择并入镜补全；B拒绝不完整网格姿态。详见本批合同。 |
+| 下一步 | A先完成实际核心及接口，B/C按同源接线；根定向CPU、一次正常build-r40/combined-r40，提交后profile-r38。无新GPU代码，不重复GPU组。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 动态普通节点仍占主要CPU/矩阵分配；屏外粒子可能不需完整可见蒙皮节点，须核真实闭包、hint/入镜与预算边界，未授权改动。 |
-| 最近验证 | profile-r37源2abcac7四窗首过：分配21.889→18.448MiB/Present，malloc35576→20932，Reframe约2.75GB→222.05MB；主发布16.111→15.532ms。正常仍28b7b29/40.319FPS。 |
+| 待证假设 | 默认隐藏动态节点88166→35556，逐帧部分28450→14287只是工作集计数，实际CPU/分配/FPS收益待测。全部CPU效果与可见完整姿态必须保持。 |
+| 最近验证 | node-consumers-r6源3a41c7f一次开图成功，352源/17234实例，真实scene1/token4/submission4，联合闭包无节点超出原Needed；非性能结论。 |
+
+## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
+
+根完成限定补充计数：r6源3a41c7f、产品1e939a8，352源/17234实例，真实scene1/token4/submission4/device1后退出。非RIBB普通模型17199实例；默认隐藏动态6591实例，原Full槽95415/Needed88166，所有CPU效果根及祖先并集35556。其中未降频的970实例Needed28450→14287；已降频5621实例59716→21269。联合根包括PRE2、ATCH、PREM、LITE及可视EVTS，无根落在原Needed外。r5只看PRE2的子集已按250ms更新，故不单独施工那个窄子集。两个census均非性能测量，不拿冷节点差额当帧率比例；原件node-consumers-r5/r6的source/result/census/summary与构建/启动记录保留。新profile-r37中普通节点worker4.47CPU秒、prepareSampleBatch2.96秒及约2.95GB分配为当前直接依据。
+
+本批保实际CPU效果，裁去隐藏网格独有的节点；可见网格既有GPU蒙皮保持。节点世界矩阵仍由CPU的灯光/附件/PREM/事件位置及PRE2参数消费，直接迁GPU需同步改消费者或回读；先取消无消费者工作，随后按新profile评估剩余迁移，不宣称GPU路线无效。RIBB共同发布、DNC、派生子模型、现250ms节拍和全部模拟继续原路径，不扩游戏脚本/运行时。
+
+### A纯核与共享接口
+
+A复用node_reframe_check（GPT-6.1 Sol/max），新tmp/wt/perf-effects-node-core。白名单`internal/war3/mdx/{node_pose.go,node_pose_batch.go,node_pose_sample.go,pre2_sample.go,attachment.go,prem.go,events.go,local_light.go,node_pose_effects_scope_test.go}`；必要私有实现可拆`node_pose_effects*.go`。不改app/render/FW。原full API/定义Key/矩阵顺序/结果语义保持默认。
+
+- `NodePosePrepareInput.EffectsOnly bool`零值为原完整姿态；`NodePoseResultInfo.EffectsOnly bool`和`(*NodePoseResult).EffectsOnly() bool`明确实际覆盖范围。仅普通Game输入可选该模式，非普通输入明确拒绝；C只给非RIBB普通源选择。定义冷编译增加CPU效果根集合：PRE2节点、现传入的attachmentRoots/premRoots/lightRoots/eventRoots及它们全部祖先，沿原完整order的子序排列；空集合也是合法效果模式。只读映射/顺序由定义持有，不修改原needed/order或再校验整份已编译源。
+- 效果模式只采这些节点的TRS、推进对应hint，并按原算术/父序求栈与world；矩阵连续数组按实际集合长度分配两列，映射源节点ID到紧凑槽，不能仍分配len(allNodes)零阵列。NodeWorld/NodeStack按覆盖范围返回值；未发布节点明确报原类别错误，不返回零矩阵冒完整结果。GLBS、真实Time/Camera/LastPoseStamp、实例/来源/代次检查保持，未采网格hint原样保留，入镜按当前时钟完整Prepare，不逐帧补演隐藏网格。
+- NodePoseSampleBatch的键和样本顺序纳入覆盖模式，同帧同源的Full/EffectsOnly不得混用条目。矩阵输入复用必须同模式/同映射；Full↔EffectsOnly切换强制相应正文，不能把紧凑正文当完整正文。模式内部继续原真实输入键复用，因此未变化的效果节点可自然复用矩阵，不新增启发式静态门。Reframe/ReuseStatic保已有模式；效果BodyKey用显式范围域及源节点映射区分，Full保原字流。
+- 原validateNodePose/validateNodePoseSource继续只接完整姿态，Classic采样/蒙皮不得接受EffectsOnly，即使紧凑长度恰等Full也要拒绝。新增必要的内部效果读面校验，保原完整来源、时间/world/camera及长度检查；PRE2、ATCH、PREM、EVTS转用允许效果范围的检查。PRE2内部stack getter需把原plan的visual节点再映射到紧凑槽，不生成中间full数组；LITE现经NodeWorld读，按真实需要接线。RIBB自身Prepare不传EffectsOnly，直接矩阵读者仍得到Full。
+- 定义新增只读映射纳入现RetainedBytes，实际矩阵分配由现visitor按cap计；现Quote仍可保Full上界，不增额度/预算框架或跨帧可写池。旧状态、旧结果、相邻范围及兄弟候选不写穿，成功以后才按原链接纳。
+- 新父`TestNodePoseEffectsOnlyScopeAndConsumers`沿真实编译源与独立Full参照，覆盖网格独有分支、多个效果根/共享祖先/非连续槽，PRE2/ATCH/PREM/LITE/可视EVTS实际读者与Full值相同，未发布节点和Classic拒绝、空效果集合、同批两模式隔离、静态/动态与GLBS、效果→Full当前时刻补全、旧根和分配cap。精简沿现fixture，不造新框架。根一次CPU七父：新父、TestNodePoseSampleBatchSharingAndIsolation、TestR46NodePoseCommonConsumersAndReframe、TestR46NodePoseHistoryCloneWarmAndFailure、TestR46NodePoseBudgetAndAllocationOwnership、TestNodePoseSampleInputReuseTRSAndHistory、TestNodePoseSampleInputReuseGlobalsAndAllocations。未增共享写/线程，不加额外race/全套。
+
+### C接线与B渲染边界
+
+C复用pre2_preview_app（GPT-6.1 Sol/max），新tmp/wt/perf-effects-node-app。白名单`internal/app/{node_runtime.go,ordinary_preview_test.go,ordinary_effects_scope_test.go}`，确需其它生产文件先报根。只在普通非RIBB节点准备中按同次真实culled.Contains选择EffectsOnly；nil cull/可见对象完整准备。与原延期门共用本次hidden判定，原source/anchor/dirty/暂停/相位门不删除；非preview对象仍逐帧更新全部效果节点，不给灯光/附件等降频。静态ReuseStatic前也必须模式匹配，入镜或覆盖范围扩大必须完整Prepare，防止静态实例永远保部分正文。实际Frame和范围由上批按读视图如实暴露，所有派生子模型和RIBB/DNC不改。
+
+C新父`TestOrdinaryEffectsNodeScopeAndCatchup`覆盖默认隐藏、原节拍内入镜、静态与动态两模式转换、普通含灯光/附件等仍实际更新、延期/失败重送/旧帧及暖态；沿旧fixture做最少补充。根C一次CPU八父：新父、TestOrdinaryPreviewCadenceAndVisibleCatchup、TestR46HostNodeHintAcceptanceAndRecovery、TestPRE2ResidentOrdinaryPublicationAndRecovery、TestR80LocalLightRuntimeSampling、TestR79PREMEmitPauseHideReuseReframeAndRemove、TestR92eEventSpawnAttachments、TestR86asFrameResultDirectoryAndRoots。旧断言若明确要求隐藏网格完整矩阵，先报根定位，不能自行降低验证。
+
+B复用pre2_resident_render（GPT-6 Astra/max），新tmp/wt/perf-effects-node-render。白名单`internal/render/{model_sample.go,model_node_scope_test.go}`。nodePoseInput先保原身份/来源检查，再对Info.EffectsOnly返回ErrTerrainScopePending，要求可见消费者获得完整姿态，不等到紧凑数组越界或把错误身份降为pending。新父`TestRendererEffectsNodeScopePending`沿R46真实CPU渲染fixture核部分结果未接纳/旧帧保持、完整准备后可接纳；根并跑原TestR46NodePoseSnapshotHistoryAndRetry。无shader/GPU资源改动，不新增GPU夹具。
+
+A接口完整提交后根带入B/C，不造接口替身；代理只实施/gofmt/静态编译，根调研/源审/集中CPU/串行合并/新WT清理。完整组合只跑一次正常build-r40/combined-r40：指定原图/三类HTTP编辑/Undo/Redo/恢复/保存审计/新PID冷开与默认/广角/返回，重点看入镜缺失、服务端编辑、CPU/FPS/分配和内存。正常先提交，再profile-r38复用24阶段28替换四窗，按热点迁移继续；未改GPU不重复gpu-r4。未证明全目标前不宣称综合优秀。
+
+本批tmp额度4GiB，版本0.17.52、固定FW/libs、Go1.26/遥测off/临时modfile保持。原图/config、用户文件、旧暂停/拒绝清理目标及证据不动，不push/tag；合入的新WT及时标准Git移除。
 
 ## 第四十批普通屏外节点按读生成帧头合同（2026-11-08）
 

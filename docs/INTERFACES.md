@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+普通Game节点可显式选择EffectsOnly：只发布PRE2/ATCH/PREM/LITE/可视EVTS根及祖先的紧凑矩阵，Info和只读查询报告范围。各效果读者保完整来源校验并使用映射；Classic/可见网格只接完整姿态，renderer在身份检查后对部分姿态返回ErrTerrainScopePending。隐藏普通非RIBB按真实cull选择，入镜及静态范围扩大须完整Prepare；RIBB/DNC/派生模型和原节拍保持。
+
 普通屏外节点延期时保实际取样结果，冻结NodePose视图持当前完整帧stamp；Resolve才按需要生成当前帧头。候选准备和重送仍用ValidateReframe核原Doc/发布序号边界，不为成功校验分配结果；真实Time/Camera/LastPoseStamp与hint不变，入镜仍先实际Prepare。普通标量观察沿原Frame/LogicalPoseSerial分列，RIBB和派生消费者保持。
 
 地形维护新增只读批入口PrepareScheduleMarkerReadBatchConsumed：只把早期0100块集合以原ColdChunkOrder和同一冻结Source交给同步batch，全部成功后原序消费返回结果；后续resident/Build仍用其实际source串行消费。原只读/串行API及延期合同保持。批执行不改变作者Revision/Order、保存写集或各块执行键的编码域。
