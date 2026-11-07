@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 第二十二批共享取样已收口并更新r19；下一阶段按用户新选择推进屏外低频动画及入镜补算。 |
+| 轮次 | 第二十三批：普通非RIBB PRE2屏外错峰低频更新，可见/首次/控制变化立即发布。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式108163e／perf-node-sample-batch-r21，后续仍独立槽。 |
 | 阶段 | 小笔画0.177s、拖动0.779s、矩形0.724s，正常16.631 FPS；冷开10.332s、保存1.818s、稳态Private1456.21MiB，整体优秀目标未完成。 |
 | 基线提交 | 第二十二批产品2438125（含764f8c2）、正式108163e；阶段提交6a17893后profile-r19首轮完成，产品未变。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 下一产品批次尚未分派；根先核PRE2发布时基、全局补步和视野选择，形成低频/入镜补算合同后分派A/C。共享取样两WT已清，未提前改预览策略代码。 |
-| 下一步 | 优先当前PRE2发布4.82CPU秒及其全量池复制，采用用户明确允许的屏外低频策略；可见区域保持逐帧，入镜前更新。46WT已清，第二十批WT保留；work82入账保持。 |
+| 本批白名单 | A：新mdx/pre2_preview.go及直接测试，提供候选上的本帧延期标记；C：app/effect_frame.go、新pre2_preview.go及直接测试，普通非RIBB PRE2接错峰节拍。根文档/组合/实图，不改FW/libs。 |
+| 下一步 | A/C独立WT实施下列合同，四父纯核/五父应用/根两父组合后build-r22/combined-r22；阶段提交后profile-r20。46WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | r19普通节点均值5.30ms（前8.32），当前主要剩余为PRE2发布和renderer准备；屏外低频可减少无用更新，但补算开销、入镜画面、历史/恢复和实际收益仍待实现验证。 |
 | 最近验证 | 本批定向CPU/race及正式实图通过；提交6a17893后r19稳态/三编辑窗口首轮完成。诊断16.147与正常16.631 FPS分列；用户已明确允许屏外降低更新频率并入镜补算。 |
@@ -24,6 +24,20 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第二十三批普通PRE2屏外低频合同（2026-11-07）
+
+用户已明确允许屏外降低动画更新频率、入镜前补算，优先视觉近似和性能。根按r19确认普通对象publishEffectModel是PRE2发布4.82CPU秒主体；现图完整PRE2模型6710，RIBB系统仅51模型，先处理普通非RIBB发布可覆盖主要链，不改RIBB/派生/灯/附件时钟。节点/标量本批仍逐帧准备，避免让下游CPU消费者借到旧矩阵；本批不是完成全部动画分级或GPU迁移，后续由新profile决定。
+
+- A新增`(*PRE2System).DeferModelUpdate(key PRE2ModelKey) error`，使用现模型/物理发射器查找及错误语义，对该模型各发射器独占小头仅置原`0x40`本轮已处理位。它不发布参数/World/Time，不改变随机、accumulator、粒子、live/free、membership或模型published，不触发detachEmitterState/detachPool。原globalStepEmitter遇0x40只清0xc0、不再积分，因此屏外不发布时也不会在下一globalStep偷偷恢复逐帧积分；标记只保一轮，不新加永久deferred状态。原Step/Publish/退休代码不改，真实下一次参数发布照常；旧根的flags和正文隔离保持。
+- C仅在effect_frame.go普通objects循环的原非RIBB分支，对asset.PRE2存在的对象选择发布或延期。复用本帧renderer冻结的doodadCullSelection，不新造空间索引或视锥规则；nil选择/未被剔除为逐帧，renderer自身已有选择继续决定最终绘制。没有PRE2及RIBB/岸浪/附件/PREM/事件派生继续原路径。
+- 屏外普通PRE2采用250ms（4Hz）的错峰节拍：`phase = uint64(id.Slot % 16) * 250 / 16`，比较`(uint64(uint32(currentMS))+phase)/250`与同式previousMS桶，桶变化就更新。使用现int32毫秒字段的原位型，不增加wall timer/线程/每对象新缓存。首次model.first、frozen（暂停/挂起）、pre2VisibilityF为false（包含原锚/全局来源改变）都强制原发布。原锚检查先执行，不能因节流跳过真实来源错误。
+- 不到期调用DeferModelUpdate，保previousMS/first/pre2VisibilityF；currentMS仍是本帧真实absolute。到期或回到视野立即走原publishEffectModel，原PRE2PublishDelta使用距上次实际发布的累计signed32增量，成功后才由原候选接纳。捕获可画PRE2快照之前必须完成此发布，不能拿旧屏外正文冒新可见帧。累计增量仍沿原stepEmitter的0..0.5s单步处理，不新增长阻塞后的逐旧帧重演/全图预热；屏外参数取样、粒子出生/死亡相位允许因此近似，可见区域持续逐帧。实际入镜效果需本图广角/返回检查，不预称逐位一致。
+- 新`ordinaryPRE2UpdateDue`私有helper可承载上述单一节拍逻辑；不抽通用调度框架、不加开关矩阵/新额度/宽泛fallback。原事务、scope延期、失败重送、Doc/Revision/generation/lease与GPU退休保留。Defer只改候选小头，后续错误不得写穿旧系统；关闭/退休仍自然推进并释放，不将延期标记当永久暂停。
+- A新TestPRE2DeferredModelUpdateAndCatchup覆盖真实活动实例延期后global fallback不二次积分、不分离池/不改原根；重复延期后一次累计发布与同根单次参考一致；其它实例照常、下一轮未重标可继续、退休尾不被永久留住。保既有旧API预期；不把新的近似编辑策略套进旧核入口。A CPU一次四父：新父、TestR13PRE2PublicationPostorderAndNativeGlobalSkip、TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation、TestR13PRE2AuxGlobalAcrossDocumentsAndSnapshotsAreReadOnly。无新增并发，不另跑race。
+- C新TestPRE2OffscreenCadenceAndVisibleCatchup沿r13EffectPrepared/effectDoodadCullMap及真实globalStep→publishEffectsForScope夹具，覆盖小于周期的延期、跨桶更新/错峰、首次/暂停/锚变化强制发布、提前入镜累计delta、旧冻结快照和失败重送。原TestPRE2RenderScopeKeepsOffscreenRuntime用250ms步长，仍应周期性持续演化，原6/8粒子expected保持；不为让测试通过改成停止模拟。C CPU一次五父：新父、该旧父、TestPRE2RenderScopeKeepsDerivedShore、TestR13EffectsIntegerClockPauseWarmAndFrozenInput、TestR16ControllerRibbonPostorderTickAndMixedPublication。根组合TestR46HostNodeHintAcceptanceAndRecovery与TestR92eEventSpawnAttachments两父，再单次build-r22/combined-r22，提交后profile-r20。
+
+A/C在tmp/wt/perf-pre2-preview-core、perf-pre2-preview-app具体实施；根先合纯核API后提供C依赖，再串行合接线。独立临时modfile指固定主仓FW，沿Go1.26.0/遥测off/2GiB，不删除占位或建junction；不授权旧暂停WT或任何已拒清理目标。所有近似仅为用户允许的预览节拍，作者保存和实际渲染结果仍要完整验收。
 
 ## 第二十二批普通节点帧内共享取样合同（2026-11-07）
 

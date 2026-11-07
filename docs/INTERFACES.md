@@ -58,6 +58,8 @@ NodePose矩阵BodyKey可在实际Info请求时按原字流计算，通过body内
 
 第二十二批`NodePoseSampleBatch.Prepare(d,before,input)`为一帧普通节点准备共享纯取样，零值可用，允许nil before按原NewState创建。动态Ordinary且无显式GlobalFrames时，以完整definition、原before根、Time和PreF分组，同键并发只取样一次；其它路径沿原完整实现。World/Camera/Stamp/模型Key各自验证并生成矩阵/结果头，不进入纯取样键。共享样本和hint根不可变、后继变化COW，结果不持批次或样本列；原Prepare/Clone、来源与数值字流、派生/RIBB/DNC及实际接纳点保持，不把内容相等的不同历史根自动合并。
 
+第二十三批按用户允许的视觉近似，普通非RIBB PRE2可在屏外按250ms/16相位错峰更新，替代此前逐帧屏外发布要求；可见、首次、暂停/挂起及锚/全局来源变化仍走原发布。`PRE2System.DeferModelUpdate(key)`只置候选发射器原0x40一轮标记，抑制下一全局fallback，保参数/时基/池不动；到期/入镜沿原累计PRE2PublishDelta和0..0.5s步进，在可画快照前更新，屏外相位不承诺旧逐帧随机/粒子一致。节点/标量与其它效果本批仍逐帧，旧纯核入口、同版新帧、作者保存及真实资源退休保持；原历史轮次“完整屏外”按当时范围解释。
+
 
 
 
