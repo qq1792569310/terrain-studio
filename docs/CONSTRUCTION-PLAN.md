@@ -50,6 +50,8 @@ CPU采样26.90s/20.04wall，主发布9.03、普通节点worker4.47、prepareSamp
 
 下一候选只读计数范围（2026-11-08）：旧node-census-r3只给Full/Needed，不能回答PRE2根及祖先究竟覆盖多少动态节点。根在原一次目录census方法上增加临时mdx helper读取已编译parent与PRE2源节点，并在首次有真实cull的普通准备入口只记录一次当前来源/资格/默认视角隐显及节点闭包数量；只算计数，不改变任何准备/模拟/发布结果。辅助源及overlay全在tmp/perf-20261107/node-consumers-r5，诊断EXE在bin/0.17.52/verification/perf-node-consumers-r5。沿既有common.launch/open/good_frame/stop，单次开指定原图至新帧后收齐计数即退出，不跑暖20秒、编辑/保存、截图、CPU/GPU采样或额外正常组；此输出不是FPS或收益证明。沿本批tmp额度和固定环境，不写产品源码/FW/config。只有已有资料缺失的PRE2闭包/eligible隐藏规模纳入本次补充，原节点总量只作同次上下文；结果入现行计划后才决定是否施工，不让子代理做调研。
 
+node-consumers-r5首次计数已完成（源4858e4c、产品1e939a8），352源/17234实例，scene1/token2/submission2/device1真实新帧后退出，未跑性能组。默认视角eligible隐藏动态PRE2为3559实例，Full槽58062/原Needed52498，PRE2根祖先闭包14662、无闭包落在原Needed外。该72.07%差额只属于已按250ms降频的子集，不能按冷节点占比当整帧收益；剩余逐帧普通模型还可能有LITE/ATCH/PREM/EVTS消费者，不能擅自只算PRE2。根据此暂不立PRE2-only子集施工，继续同一census的r6补充这些实际CPU消费者根并集，按非RIBB普通源和默认隐藏动态组计数。只新增原r5缺失的联合闭包信息，不重测FPS/保存；仍一次开图取计数退出，工具/EXE/环境沿r5隔离。原件node-consumers-r5/{source,result,census,summary}.json及build/run日志，r6结果决定完整消费者范围后才授权产品实现。
+
 ## 第三十九批编辑维护WPM整批并行合同（2026-11-08）
 
 根按新profile-r35选编辑关键路径：矩形三次PlanMaintenance共317.039ms、0.30CPU秒，其中WPM回调0.14秒（核0.08、执行键0.06），占维护采样约47%；拓扑0.09秒为后续候选。本批处理整个WPM回调段，不继续GPU统计微调。源码schedule.go的EditorPathingEnabled早期0100遍历只修改schedule位；每次给消费者的source明确剥离schedule，底层Native/作者页/palette/special在整段保持相同。16×16细格chunk写域不相交；后面的resident销毁/Build串行路径可能改变来源，不能并入该批。
