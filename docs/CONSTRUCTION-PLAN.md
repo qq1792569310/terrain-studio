@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十四批两路已合入，定向/混合消费CPU通过，待正常实图；第十三批已验。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式13259f3／perf-pre2-heads-r12。后续构建继续用独立槽。 |
-| 阶段 | 最近正常实图14.987 FPS、冷开10.511s、保存1.829s、稳态Private1499.10MiB、小笔画0.308s；综合优秀目标未完成。 |
-| 基线提交 | 本批产品5718324（含06c4869），最近正式及诊断仍13259f3。 |
+| 轮次 | 综合性能第十四批两路已合入，定向/混合CPU及正常实图通过；继续整体优化。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65e0192／perf-node-head-r13。后续构建继续用独立槽。 |
+| 阶段 | 最近正常实图15.726 FPS、冷开10.139s、保存1.720s、稳态Private1506.27MiB、小笔画0.357s；综合优秀目标未完成。 |
+| 基线提交 | 第十四批产品5718324（含06c4869），正式65e0192；最近诊断r12仍为13259f3，不能冒本批分配指标。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx/node_pose.go及attachment.go、events.go、prem.go、model_publication.go的直接字段读取适配、直接私有测试；C：app/node_runtime.go、scalar_runtime.go及直接测试。公开Info/HTTP/shader/保存/数值不改。 |
-| 下一步 | 两路源审/合入与WT清理完成，累计33WT已清；正式独立槽构建并跑combined-r13正常同图。既有被拒临时构建/诊断目录保持，不重试清理。 |
+| 下一步 | 累计33WT已清。沿未改的粒子池热点，核单模型批量分离及空池/退休尾保活影响后再授权；不重复当前剖析或旧基线。既有被拒临时目录保持，不重试清理。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r12静态NodePose重封分配1272.5MiB，结果头重复定义元数据和正文输入；标量map查询0.56s且重复解同锚。减少头复制与同候选重复查询应减流量/计算，实际综合收益待测。 |
-| 最近验证 | 本批A七父0.263s、C六父1.115s、根5718324上R84事件/R79 PREM/R92e事件附件三父0.455s首轮通过，无失败重跑；本批HTTP实图/性能尚待。未跑整包/race。 |
+| 待证假设 | 本批FPS约+4.9%、冷开/保存较快、峰值较低，但稳态Private/小笔画较高；不作单模块归因。粒子池仍逐发射器两次分配，可研究同模型批量分离，必须同时关注大backing被少量旧空池延长保活的影响。 |
+| 最近验证 | A七父、C六父、根事件/PREM/附件三父首轮通过；65e0192正式HTTP编辑/历史/恢复/保存审计/新PID冷开及两次128项Scalar查询通过，三图已看；未跑整包/race/独立GPU计时，本批未重采profile。 |
 
 ## 综合性能第十四批实施合同（2026-11-07）
 
@@ -38,6 +38,14 @@
 复用A/C实施tmp/wt/perf-node-result-head和perf-ordinary-clock-once，基于本批计划提交；证据node-result-head-cpu-r0.jsonl、ordinary-clock-cpu-r0.jsonl及各go-env-r0.json，继续tmp/perf-20261107/2GiB。根组合预算为R84事件、R79 PREM和R92e事件附件三个app父，再一次正常同图；不重复当前r12剖析或旧基线。
 
 实施及CPU：A源82180c0→06c4869，C源17b28e9→5718324；根检查全部产品diff及关键断言，A按补充合同处理publication克隆和自用pose校验，产品没有测试失败重跑。A/C按上述七父/六父`go test -json -count=1`首轮通过；根5718324组合以`-run '^(TestR84EventCrossingSpawnSplatPauseSeekHideReframe|TestR79PREMEmitPauseHideReuseReframeAndRemove|TestR92eEventSpawnAttachments)$'`通过，原件combined14-r0.jsonl及同名source/status、实际环境记录。各实际Go1.26.0、遥测off及既定项目telemetry目录；主线产品干净，仅保两个用户未跟踪文件。两WT/junction已清，累计33WT，分支保留；这些CPU结果不代替正式实图。
+
+正常实图：65e0192正式独立槽perf-node-head-r13，原xfsj-cost.py运行combined-r13；实际Present15.726 FPS、冷开10.139s、CPU102.35ms/帧、稳态Private1506.27MiB，小笔画/Undo/Redo中位0.357/0.311/0.311s，保存1.720s、编辑后累计PeakPrivate1723.33MiB。较上批FPS提高约4.9%、冷开少0.372s、保存少0.109s、峰值少15.08MiB；稳态多7.165MiB、小笔画多0.049s，不表述为全面改善。沿同图/机位、新PID、10秒热身与两窗10秒，无并行编译/测试、未清OS缓存，单次观察不作统计或单模块归因。
+
+三类HTTP编辑、历史、恢复、新帧、保存审计及新PID冷开通过；矩形实改9927点，仅doo/w3e/wpm变化，3110成员无增删、前缀保全、写集匹配、冷开全点相同。返回/冷开各128项Scalar查询通过，sample837/26，均在性能窗口后。默认→广角→返回冻结发射器29→292→29，默认/返回19批绘制；稳态完整系统21349发射器/358289存活粒子。根检查三图未见明显地表、对象或粒子缺失，保有限视角及未测独立GPU边界。原件tmp/perf-20261107/profile/xfsj-combined-r13/result.json、save-audit.json、build-r13/build-result.json及normal-summary.json；本批不重复profile，r12仍按旧来源使用。
+
+后续调查边界：r12未变的detachPool为6690.27MiB/340万次分配，当前仍每发射器各分配particles和slots。可评估在首次写时仅对同模型中实际有live的共享池及请求池分批分离、以三索引切片保原len/cap及不重叠写入；这只是候选，尚未授权产品。不能用全系统单块分配把少量空池/退休尾变成大块长期保活，不能改PoolSlot/free LIFO/随机/原容量策略或原地覆写旧根。若另考虑按视口分级更新频率，须先核globalStep/pose双阶段及进入视口追赶，不能直接停止屏外模拟或把不完整渲染当优化完成。
+
+清理：本批两WT/junction成功清理，累计33WT；新正式构建工作槽与本批环境验证槽保留，没有再尝试前述被拒类型的临时产物清理。既有提取锁、保留占位、原图/config及用户文件保持，正式程序、截图、SaveAs和原始证据保留。
 
 ## 综合性能第十三批实施合同（2026-11-07）
 
