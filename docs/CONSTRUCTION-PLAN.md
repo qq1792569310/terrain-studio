@@ -33,6 +33,8 @@
 
 复用A1/A2在tmp/wt/perf-pre2-uniform-delta、perf-node-matrix-pair；C待根合入A1后新建tmp/wt/perf-effect-uniform-delta。证据pre2-uniform-delta-cpu-r0.jsonl、node-matrix-pair-cpu-r0.jsonl、effect-uniform-delta-cpu-r0.jsonl及各go-env-r0.json。根组合R79 PREM、R92e事件附件和R86ax普通静态节点三个app父，再一次正常combined-r16/build-r16；继续tmp/perf-20261107/2GiB及固定工具环境，不并行产品计时。性能只报告组合真实观察，allocator取整与当前瓶颈变化不从旧profile推测为新实测。
 
+组合发现的上批测试适配遗漏：848945a组合中R79/R92e通过，R86ax在static_node_publication_r86ax_test.go:118仍要求三个共享身份而失败。其check先调用Info，按第十六批合同实际已存在独立32字节摘要值；静态重封应共享body、两个矩阵视图及该摘要值共四身份，旧“三项”断言过时。此处不改产品，不重跑上批基线；授权C在tmp/wt/perf-node-key-count修正该父中已请求Info后的精确共享计数与来源注释，保全部矩阵/时间/来源/旧bundle断言。根仅复验此父到combined17-r1.jsonl，已过两父保r0原件。此前C三父是在按需摘要合入前的基线执行，不能冒充合入后的此项覆盖。
+
 ## 综合性能第十六批实施合同（2026-11-07）
 
 根已沿全部PRE2产品cap引用核清：粒子池cap只用于增长统计、Cost、首写分配及完整逻辑摘要；没有append或把len扩至旧cap尾部的路径。ensurePool一旦desired超len始终重建两列，旧2次幂预留没有减少增长次数。按用户舍弃原生1:1、优先Go综合性能要求，本批改变内部容量策略，不再保留该未使用尾段；实际粒子槽、随机和视觉计算保持。
