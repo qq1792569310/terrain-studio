@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十四批：按真实效果生命周期分离局部维护，省去稳定实例的全场景冷候选。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式5731b63／perf-effect-maintenance-r33。 |
-| 阶段 | 第三十四批代码/正确性/正常实图通过：拖动服务端apply减少67.36ms；客户端未同向、其它项有反向，整体编辑与综合优秀未闭合。阶段后profile待更新。 |
-| 基线提交 | 第三十四批产品ec2696a、正式5731b63；对照正常246175d，上一profile源b9c93eb。 |
+| 阶段 | 第三十四批代码/正确性/正常/profile已完成：FX重复冷维护显著下降，正常拖动服务端少67.36ms；客户端未同向，整体编辑与综合优秀未闭合。 |
+| 基线提交 | 产品ec2696a、正式5731b63；profile源632d401，比较正常246175d/profile源b9c93eb。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：internal/app/shore_runtime.go、新effect_maintenance.go、effect_maintenance_test.go；根维护计划/接口/D-01/D-02/实图报告与既有诊断工具。 |
-| 下一步 | 正常结果提交后profile-r31四窗，原23阶段加整批maintainEffects，核实际省工与迁移热点；不重复正常/CPU集合。62WT已清。 |
+| 本批白名单 | 第三十四批C白名单已完成并合并；当前根核新热点PlanMaintenance/WPM分类，不授权下一批产品修改。 |
+| 下一步 | 依据r31先核冻结维护Stage中的坡道/物理悬崖分类与重复点读取，优先整格/整块省工，再定具体合同；不继续打磨FX剩余小分配。62WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常拖动作者至Apply104.75→46.67ms、服务端309.62→242.25ms；新profile待核FX维护CPU/分配。拖动Undo/矩形apply反向与帧率低2.40%仍保留，不据单次判断全因果。 |
-| 最近验证 | 五父七子CPU/两父组合与combined-r33首过；31.101 FPS、47.80CPUms/帧。HTTP编辑/历史/恢复/新帧、保存审计和新PID冷开通过，三PNG已看。 |
+| 待证假设 | r31矩形PlanMaintenance采样0.35CPU秒，WPM重建0.17、Topology0.10；WPM中的物理崖/坡道读取占主要部分，需核跨格复用及真实selector顺序。GPU候选须计作者结果回读/同步，不先加架构。 |
+| 最近验证 | 五父七子CPU/两父组合、combined-r33与r31四窗首过。正常31.101 FPS；拖动FX维护CPU0.07→0.01s、分配183.09→30.15MB，Apply127.95→62.67ms；非全部编辑无退化。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -49,6 +49,16 @@
 小笔画apply/Undo/Redo客户端中位0.141/0.154/0.154s，服务端0.0834/0.0793/0.0857s；拖动客户端0.381/0.242/0.155，矩形0.503/0.381/0.390s。冷开9.867s（少0.282）、SaveAs1.814s（多0.055）、稳态Private1473.215MiB（少5.075）、最终1667.29/累计峰值1669.04MiB（峰值少36.34）。仍同图/机位、新PID、暖10秒/两窗10秒、原轮询，无并行编译测试、未清OS缓存；单次观察不作统计显著/全因果判断，旧恢复峰值根因未被证明。
 
 HTTP三类编辑/UndoRedo/恢复、新帧、保存审计及同EXE新PID冷开全部通过。9927点变化，3110成员无增删/内部变化，仅doo/w3e/wpm变化，前缀/写集保全、冷开全点相同。返回/冷开128+128项Scalar，sample1529/43、revision35/1。默认/广角/返回发射器29/292/29、绘制19/26/19、存活5986/4839/4723；完整稳态6710模型/21349发射器/310584存活/429475槽。根看三PNG未见明显新增缺失，非全视角/持续长笔画/原机像素/独立GPU时间保证。原件build-r33/build-result.json、profile/xfsj-combined-r33/{result,save-audit}.json与normal-summary.json。先提交本正常结果，再profile-r31，不以局部收益关闭整体目标。
+
+阶段后profile-r31（2026-11-08）：source632d401、产品ec2696a，24阶段/28替换，新增整批maintainEffects，四窗首过。拖动同23次Apply墙钟127.95→62.67ms，FX维护23次合计16.88ms；采样Apply CPU0.12→0.05s，其中FX0.07→0.01、B Apply均0.03。FX分配差分183.09→30.15MB（约少83.5%），剩余标量列15.37、效果值列14.78MB；旧全对象map/冻结、系统候选和绑定冷复制退出这条路径。allocs仍受自然GC与采样滞后，10ms CPU采样不作精确指令计时。正常服务端与诊断Apply同向，局部省工成立，不外推全部编辑体验。
+
+small 24次Apply115.64→37.44ms，FX3.67ms；rect六次138.86→105.29ms，FX7.00ms。最大Tick small/drag/rect51.74/61.01/62.72ms，前51.64/100.25/67.95。诊断拖动作者110.40ms、作者至Apply62.03、呈现尾79.77、服务端252.20（前289.56）；整笔190.24→167.27ms。矩形作者206.01ms、服务端359.19（前375.61），并未复现正常矩形反向，不据诊断覆盖正常结果。三个等待入口编辑窗基本分辨率内0，仅drag.weatherHostRound约1ms；未出现原百毫秒FX队列互等。
+
+稳态611 Present/20.014s，诊断30.529 FPS/46.03CPUms每帧，正常仍31.101。阶段613/614端点不同；inclusive均值Tick29.151、publish21.588（前21.571）、节点3.402、标量0.796、renderer6.055、Capture0.822ms。稳态没有FX维护，分配27.6992MiB/35296次每Present、33自然GC/0强制；这次不以编辑省工冒充稳态渲染提升。CPU总26.92s/20.07s墙钟，主发布10.23、普通节点worker4.08、PRE2发布2.99、renderer3.28秒，父子不可相加，无独立GPU时间。
+
+下一热点按编辑优先重排：drag四次PlanMaintenance204.76ms（均51.19），rect三次370.54ms（均123.51，最大140.68）；已明显大于FX尾。矩形采样PlanMaintenance0.35CPU秒，调度0.34，其中WPM重建0.17、Topology0.10。WPM flags0.16，physicalCliff/point各0.12、rampClass/highRampPoint约0.11为重叠调用栈，不能相加。根下一步核冻结Stage内分类的真实消费者、重复读取和selector反馈，优先整格/整块复用；不沿30MB残余继续微调。GPU并行需计Native/规则输入准备、CPU作者WPM接纳与读回同步，尚未审定迁移合同；稳态主发布仍是渲染大头，作为另一候选保留。
+
+原件profile/xfsj-profile-r31、profile-overlay-r31、profile-{cum,comparison,drag-apply,drag-fx-allocs,rect-maintenance}-r31.txt及verification-summary.json。无新失败或追加正常组，所有本批产品会话已由原驱动退出，62WT已清。下一产品白名单待根确认，不把本批通过表述成综合目标完成。
 
 ## 第三十三批普通发布冷关联合同（2026-11-08）
 

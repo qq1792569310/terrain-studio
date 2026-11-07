@@ -24,7 +24,9 @@
 
 根五父七子CPU与主线两父组合首次通过，无新race/全套。HTTP三类编辑、历史、恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar，sample1529/43、revision35/1。默认/广角/返回发射器29/292/29、绘制19/26/19、存活5986/4839/4723；完整稳态21349发射器/6710模型/310584存活/429475槽。三PNG根已看未见明显新增缺失，非全视角、持续长笔画或原机像素/独立GPU时间保证。
 
-先提交正常结果，再更新profile-r31四窗，原23阶段加maintainEffects。旧r30中maintainTerrain四次211ms属于作者地形维护，不能冒FX维护；已知FX CPU0.07秒/分配183.09MB来自独立调用栈和allocs采样。新profile将核实际省工与迁移热点，不重复已过正常或CPU集合。
+阶段后profile-r31（源632d401，24阶段/28替换）四窗通过：同23次拖动Apply127.95→62.67ms；FX维护23次合计16.88ms，采样CPU0.07→0.01秒、分配183.09→30.15MB（约少83.5%）。small/rect Apply合计115.64/138.86→37.44/105.29ms。最大拖动Tick100.25→61.01ms；诊断服务端拖动289.56→252.20ms，与正常局部省工同向，仍不覆盖正常Undo/矩形反向。旧maintainTerrain/PlanMaintenance属于作者地形维护，不能当作FX耗时；CPU/分配采样与墙钟分层。
+
+稳态诊断611 Present/20.014s、30.529 FPS/46.03CPUms每帧，正常仍31.101；publish21.588ms、节点3.402、renderer6.055，与前基本相同。27.6992MiB/35296次分配每Present，33自然GC/0强制；没有稳态FX维护，不能宣称本批提升稳态渲染。下一重点转到编辑维护：drag每次约51.19ms、rect123.51ms，矩形PlanMaintenance采样0.35CPU秒中WPM重建0.17、Topology0.10。先核WPM坡道/物理悬崖分类的整格复用与真实顺序，再决定CPU/GPU方案，不继续微调已缩小的FX尾。具体合同只见施工计划。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r33/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r33/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r33/build-result.json)。开发WT累计62个已清，旧拒绝目标与正式证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
