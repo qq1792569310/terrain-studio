@@ -523,6 +523,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			}
 			plans[operation.index] = plan
 		}
+		if stable, err := d.maintainStableEffects(change, operations, plans, scheduled, order); err != nil {
+			return err
+		} else if stable {
+			committed = true
+			return nil
+		}
 		coldObjects := append([]render.Object(nil), change.Upsert...)
 		for _, update := range change.Updated {
 			coldObjects = append(coldObjects, update.After)
