@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第三十七批：普通非RIBB PRE2的GPU驻留模拟与绘制。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式a6e2015／perf-pre2-sparse-state-r35。 |
-| 阶段 | GPU计时与当前消费者已核；本节合同审定，A/B/C在独立WT实施完整路径，尚未验证或启用新正式产物。 |
+| 阶段 | A纯核已过根集中三父并合入33cf4c0；C接线已提交19c1d31，B完整GPU路径继续实现/夹具。组合、实际GPU及正式实图尚未验证。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：mdx的PRE2驻留参数/快照/生命周期；B：render的驻留缓冲、compute/quad/排序shader、帧/完成/恢复接线；C：app的能力选择、普通构造、帧输入及同设备暖恢复接线。逐文件见下节，根只文档/临时工具/集中验收。 |
-| 下一步 | A先交共享接口；B/C按合同并行实施，根审查与集中验证，整合后一次正常实图再更新profile。64WT已清，新三WT施工中；不重测旧GPU两机位。 |
+| 下一步 | B/C已获得A真实接口，根继续审查及集中组合/GPU验证，整合后一次正常实图再更新profile。65WT已清，本批B/C两WT保留；不重测旧GPU两机位。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | GPU计时已证限定两机位余量；驻留实现能省多少CPU发布/复制/几何尚未证，不把算术核搬迁等同整段20.328ms消失。恢复峰值根因仍未证，优先级低于编辑/渲染。 |
-| 最近验证 | 原正确性/combined-r35/profile-r33保持；gpu-r1构建与两窗通过，默认330条全齐，广角278条缺末尾2条，诊断32.987/27.987 FPS。r0因terminate未触Close无GPU文件，已修工具，非产品失败。 |
+| 最近验证 | A源c448ce8根集中TestPRE2ResidentPublication、TestPRE2SparseStateWrites、TestR13PRE2PublicationPostorderAndNativeGlobalSkip首次通过0.241s；无GPU/实图。上一正式与gpu-r1证据保持各自范围。 |
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
@@ -55,6 +55,10 @@
 - 完整组合后根只跑一次正常build-r36/combined-r36：指定西方世界原图、三类HTTP编辑/Undo/Redo、保存审计/新PID冷开、默认/广角/返回截图和恢复。对比正式a6e2015；需确认实际GPU驻留覆盖数、CPU不再持其池、真实Present与编辑服务端/呈现尾、加载/保存及Private/实际GPU容量。先正常结果提交，再profile-r34四窗更新热点；必要新GPU计时只覆盖新路径，旧gpu-r1不重复。
 
 本批tmp额度4GiB（不含既有共享cache），临时构建对象在bin/0.17.52/verification各新槽；Go1.26.0、遥测off、固定FW/libs不变。主线按完整阶段验证保存，已合并的新WT及时清理；原图/config、用户文件、旧暂停/拒绝清理目标和旧证据不动，不push/tag。整体GPU路线具有实际收益待测，不能以局部编译、孤立shader通过关闭性能目标。
+
+A纯核检查点（2026-11-08）：c448ce8830e23388b1579544c01bcf677272536f→主线33cf4c0c47b85ba9d883351aa709f43e91fa5bbf，7文件595增/14删。驻留小头/参数容量与CPU池分开，首发/暂停标记按本次delta生成，帧目录只读共享；GPU没有CPU active/retired池模拟。根已审实际纯核与153行公开夹具：参数-only保爆发、正常继续消费、0.75钳0.5、CPU fallback真实4粒子、旧帧/兄弟隔离、延期零命令、换代新身份。三父集中首次全过，包0.241s、exit0/stderr空；无race/全套。原件tmp/perf-20261107/pre2-resident-core-cpu-r0.{source,status,command,go-env,jsonl,stderr.log}，实际Go1.26.0/遥测off及临时modfile指向固定FW。
+
+根把同A提交带入B/C（89740dd/6c6e924），没有伪造接口替身；A干净新WT已按指定路径移除，累计65，分支和证据保留。C提交19c1d31仅四生产文件与一个新父，根源审了冷开/普通构造/同候选两输入/reframe及Share时机；尚未组合编译和运行，暂不合入主线。B实际完成统计命名为Status.PRE2GPU，CPU准备三项与CompletedToken/Submission/DeviceEpoch分列；StorageBytes表示该完成帧引用的打包布局和排序/间接输出申请字节，不是驱动物理显存。根只给原xfsj-cost.py snapshot增加PRE2GPU读取，时间窗/编辑/保存主流程不变，AST语法通过。
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
