@@ -103,13 +103,17 @@ func PRE2SelectStand(definition *PRE2Definition, random *kkwerand.Transaction) (
 
 // 视图只读借用共同pose正文；本地求值仍按plan顺序存放，getter按值返回矩阵。
 type pre2NodeView struct {
-	stacks []nativeNodeMatrix
-	plan   *SkinSamplingPlan
+	stacks      []nativeNodeMatrix
+	plan        *SkinSamplingPlan
+	effectSlots []int
 }
 
 func (v pre2NodeView) stack(planIndex int) nativeNodeMatrix {
 	if v.plan != nil {
 		planIndex = v.plan.nodes[planIndex].index
+	}
+	if v.effectSlots != nil {
+		planIndex = v.effectSlots[planIndex] - 1
 	}
 	return v.stacks[planIndex]
 }
@@ -134,10 +138,17 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) (pre2NodeView, erro
 		if input.Camera.Present && (!nativeNodeFinite(input.Camera.Eye[:]...) || !nativeNodeFinite(input.Camera.Target[:]...) || !nativeNodeFinite(input.Camera.Direction[:]...)) {
 			return pre2NodeView{}, p2err("发布相机不是有限值")
 		}
-		if err := validateNodePose(input.NodePose, d.nodePose, input.NodeDomain, input.Time, input.ModelWorld, input.Camera); err != nil {
+		if err := validateEffectNodePoseSource(input.NodePose, d.nodePose, input.NodeDomain); err != nil {
 			return pre2NodeView{}, err
 		}
-		return pre2NodeView{stacks: input.NodePose.body.stacks, plan: d.plan}, nil
+		if err := validateNodePoseInput(input.NodePose, input.Time, input.ModelWorld, input.Camera); err != nil {
+			return pre2NodeView{}, err
+		}
+		view := pre2NodeView{stacks: input.NodePose.body.stacks, plan: d.plan}
+		if input.NodePose.EffectsOnly() {
+			view.effectSlots = input.NodePose.definition.effectSlots
+		}
+		return view, nil
 	}
 	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.ModelWorld)))
 	if err != nil {

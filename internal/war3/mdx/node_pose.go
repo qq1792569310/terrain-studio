@@ -13,16 +13,19 @@ import (
 
 // 共同定义借已解析的源及冷编译节点；不持实例时钟或可写历史。
 type NodePoseDefinition struct {
-	info          NodePoseDefinitionInfo
-	nodes         []classicNode
-	order         []int
-	needed        []bool
-	bindings      []nodeHintBinding
-	sequences     []ClassicSequenceInfo
-	globals       []uint32
-	staticBody    bool
-	hasRootExtent bool
-	rootExtent    ModelExtent
+	info              NodePoseDefinitionInfo
+	nodes             []classicNode
+	order             []int
+	needed            []bool
+	effectOrder       []int
+	effectSlots       []int
+	bindings          []nodeHintBinding
+	sequences         []ClassicSequenceInfo
+	globals           []uint32
+	staticBody        bool
+	allowsEffectsOnly bool
+	hasRootExtent     bool
+	rootExtent        ModelExtent
 }
 
 type NodePoseDefinitionInfo struct {
@@ -44,6 +47,7 @@ type NodePosePrepareInput struct {
 	Stamp         RibbonFrameStamp
 	Key           RibbonModelKey
 	Ordinary      bool
+	EffectsOnly   bool
 	NodeDomain    ClassicNodeDomain
 	Time          ClassicTime
 	GlobalFrames  []uint32
@@ -57,6 +61,7 @@ type NodePoseResultInfo struct {
 	RibbonFrameStamp
 	Key                      RibbonModelKey
 	Ordinary                 bool
+	EffectsOnly              bool
 	DefinitionKey, SourceSHA ClassicDefinitionKey
 	Format                   ClassicFormat
 	Target                   ClassicTarget
@@ -83,6 +88,7 @@ type nodePoseResultHeader struct {
 	RibbonFrameStamp
 	Key             RibbonModelKey
 	Ordinary        bool
+	EffectsOnly     bool
 	NodeDomain      ClassicNodeDomain
 	LastPoseStamp   RibbonFrameStamp
 	Time            ClassicTime
@@ -150,7 +156,7 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 	if dnc {
 		dncRoots = dncRootSet[0]
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil, nil, nil, nil)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, dnc, dncRoots, nil, nil, nil, nil)
 }
 
 // 普通Game的附件根显式分域；局部灯根只由实际编LITE消费者的聚合入口加入，独立Game入口保原key。
@@ -186,11 +192,12 @@ func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, option
 			return nil, err
 		}
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots, premRoots, lights, events)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, true, false, nil, roots, premRoots, lights, events)
 }
 
-func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots, eventRoots []uint32) (*NodePoseDefinition, error) {
+func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, game, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots, eventRoots []uint32) (*NodePoseDefinition, error) {
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
+	d.allowsEffectsOnly = game && !dnc && len(m.RibbonEmitters) == 0
 	if m.RootExtent != nil {
 		d.hasRootExtent, d.rootExtent = true, *m.RootExtent
 	}
@@ -323,6 +330,9 @@ func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options Classic
 	for _, i := range order {
 		d.needed[i] = true
 	}
+	if d.allowsEffectsOnly {
+		d.compileEffectNodes(m, attachmentRoots, premRoots, lightRoots, eventRoots)
+	}
 	d.info.SampleNodeCount = uint32(len(order))
 	if nodes != nil {
 		d.nodes = nodes
@@ -420,6 +430,13 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 	if d == nil || input.NodeDomain != ClassicNodeGameArithmetic {
 		return nil, nil, ErrClassicUnsupported
 	}
+	order, count := d.order, len(d.nodes)
+	if input.EffectsOnly {
+		if !input.Ordinary || !d.allowsEffectsOnly {
+			return nil, nil, ErrClassicUnsupported
+		}
+		order, count = d.effectOrder, len(d.effectOrder)
+	}
 	if before == nil && batch == nil || before != nil && (before.definition != d.info.Key || len(before.type0) != int(d.info.Type0Count) || len(before.type3) != int(d.info.Type3Count)) {
 		return nil, nil, fmt.Errorf("节点hint与完整定义不符")
 	}
@@ -437,7 +454,8 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 		return nil, nil, fmt.Errorf("节点pose全局目录不符")
 	}
 	previous := input.Previous
-	reuse := input.Ordinary && d.staticBody && previous != nil && previous.definition == d && classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:])
+	sameLayout := previous != nil && previous.definition == d && previous.info.EffectsOnly == input.EffectsOnly
+	reuse := input.Ordinary && d.staticBody && sameLayout && classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:])
 	if input.Camera.Present && (!classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...)) {
 		return nil, nil, fmt.Errorf("节点pose相机非有限")
 	}
@@ -450,7 +468,7 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 	if sampleInputs {
 		body = &nodePoseBody{instanceWorld: input.InstanceWorld, hasInputKey: true}
 		if batch != nil {
-			shared, err := batch.sample(d, before, input)
+			shared, err := batch.sample(d, before, input, order)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -464,17 +482,17 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 					body.globals[i] = input.Time.GlobalElapsedMS % duration
 				}
 			}
-			slot := borrowNodePoseSamples(len(d.order))
+			slot := borrowNodePoseSamples(len(order))
 			defer releaseNodePoseSamples(slot)
 			if slot != nil {
 				samples = *slot
 			}
-			for ordinal, i := range d.order {
+			for ordinal, i := range order {
 				samples[ordinal] = d.sampleNode(i, &hints, &input, body.globals, lightHints)
 			}
 			body.inputKey = nodePoseSampleKey(samples)
 		}
-		reuse = previous != nil && previous.definition == d && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
+		reuse = sameLayout && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
 			classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:]) && previous.info.Camera.Present == input.Camera.Present &&
 			classicSampleFloatBits(previous.info.Camera.Eye[:], input.Camera.Eye[:]) && classicSampleFloatBits(previous.info.Camera.Target[:], input.Camera.Target[:]) &&
 			classicSampleFloatBits(previous.info.Camera.Direction[:], input.Camera.Direction[:])
@@ -517,17 +535,20 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 				}
 			}
 		}
-		count := len(d.nodes)
 		matrices := make([]nativeNodeMatrix, 2*count)
 		body.stacks, body.worlds = matrices[:count:count], matrices[count:2*count:2*count]
-		for ordinal, i := range d.order {
+		for ordinal, i := range order {
 			n := d.nodes[i]
 			if n.flags&0xf8 != 0 && !input.Camera.Present {
 				return nil, nil, fmt.Errorf("节点pose缺原相机")
 			}
 			parent, pivot := root.world, [3]float32{}
 			if n.parent >= 0 {
-				parent, pivot = body.stacks[n.parent], d.nodes[n.parent].pivot
+				parentSlot := int(n.parent)
+				if input.EffectsOnly {
+					parentSlot = d.effectSlots[parentSlot] - 1
+				}
+				parent, pivot = body.stacks[parentSlot], d.nodes[n.parent].pivot
 			}
 			var sample nodePoseSample
 			if sampleInputs {
@@ -543,10 +564,14 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 			if e != nil {
 				return nil, nil, e
 			}
-			body.stacks[i], body.worlds[i] = stack, world
+			slot := i
+			if input.EffectsOnly {
+				slot = ordinal
+			}
+			body.stacks[slot], body.worlds[slot] = stack, world
 		}
 	}
-	result := &NodePoseResult{definition: d, body: body, info: nodePoseResultHeader{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, Camera: input.Camera, PreF: input.PreF, Published: true}}
+	result := &NodePoseResult{definition: d, body: body, info: nodePoseResultHeader{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, EffectsOnly: input.EffectsOnly, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, Camera: input.Camera, PreF: input.PreF, Published: true}}
 	return hints.next, result, nil
 }
 
@@ -555,11 +580,16 @@ func (r *NodePoseResult) PublishedAt(sampleSerial, posePublishSerial uint64) boo
 	return r != nil && r.info.Published && r.info.SampleSerial == sampleSerial && r.info.PosePublishSerial == posePublishSerial
 }
 
+// EffectsOnly 只读取姿态覆盖范围。
+func (r *NodePoseResult) EffectsOnly() bool {
+	return r != nil && r.info.EffectsOnly
+}
+
 func (r *NodePoseResult) Info() NodePoseResultInfo {
 	if r == nil {
 		return NodePoseResultInfo{}
 	}
-	info := NodePoseResultInfo{RibbonFrameStamp: r.info.RibbonFrameStamp, Key: r.info.Key, Ordinary: r.info.Ordinary, NodeDomain: r.info.NodeDomain, LastPoseStamp: r.info.LastPoseStamp, Time: r.info.Time, Camera: r.info.Camera, PreF: r.info.PreF, Published: r.info.Published}
+	info := NodePoseResultInfo{RibbonFrameStamp: r.info.RibbonFrameStamp, Key: r.info.Key, Ordinary: r.info.Ordinary, EffectsOnly: r.info.EffectsOnly, NodeDomain: r.info.NodeDomain, LastPoseStamp: r.info.LastPoseStamp, Time: r.info.Time, Camera: r.info.Camera, PreF: r.info.PreF, Published: r.info.Published}
 	if d := r.definition; d != nil {
 		info.DefinitionKey, info.SourceSHA, info.Format, info.Target = d.info.Key, d.info.SourceSHA, d.info.Format, d.info.Target
 	}
@@ -573,30 +603,53 @@ func validateNodePose(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNo
 	if err := validateNodePoseSource(r, d, domain); err != nil {
 		return err
 	}
+	return validateNodePoseInput(r, time, world, camera)
+}
+
+func validateNodePoseInput(r *NodePoseResult, time ClassicTime, world [16]float32, camera ClassicCamera) error {
 	if r.info.Time != time || !classicSampleFloatBits(r.body.instanceWorld[:], world[:]) || r.info.Camera.Present != camera.Present || !classicSampleFloatBits(r.info.Camera.Eye[:], camera.Eye[:]) || !classicSampleFloatBits(r.info.Camera.Target[:], camera.Target[:]) || !classicSampleFloatBits(r.info.Camera.Direction[:], camera.Direction[:]) {
 		return fmt.Errorf("节点pose不是本次真实输入")
 	}
 	return nil
 }
 
-// 自用共同pose的消费者只核完整来源；携外部时间、World和相机的入口仍继续核本次输入。
 func validateNodePoseSource(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNodeDomain) error {
-	if r == nil || d == nil || !r.info.Published || r.body == nil || r.definition == nil || r.definition.info.Key != d.info.Key || r.definition.info.SourceSHA != d.info.SourceSHA || r.definition.info.Format != d.info.Format || r.definition.info.Target != d.info.Target || r.info.NodeDomain != domain || len(r.body.stacks) != len(d.nodes) || len(r.body.worlds) != len(d.nodes) {
+	if r.EffectsOnly() {
+		return fmt.Errorf("节点pose来源或执行域不符")
+	}
+	return validateEffectNodePoseSource(r, d, domain)
+}
+
+// 效果读者核共同姿态的完整来源及其覆盖范围；外部时间、World和相机仍按入口验证。
+func validateEffectNodePoseSource(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNodeDomain) error {
+	if r == nil || d == nil || !r.info.Published || r.body == nil || r.definition == nil || r.definition.info.Key != d.info.Key || r.definition.info.SourceSHA != d.info.SourceSHA || r.definition.info.Format != d.info.Format || r.definition.info.Target != d.info.Target || r.info.NodeDomain != domain {
+		return fmt.Errorf("节点pose来源或执行域不符")
+	}
+	count := len(d.nodes)
+	if r.info.EffectsOnly {
+		if !d.allowsEffectsOnly || !r.info.Ordinary {
+			return fmt.Errorf("节点pose来源或执行域不符")
+		}
+		count = len(d.effectOrder)
+	}
+	if len(r.body.stacks) != count || len(r.body.worlds) != count {
 		return fmt.Errorf("节点pose来源或执行域不符")
 	}
 	return nil
 }
 func (r *NodePoseResult) NodeWorld(node uint32) (ClassicMatrix48, error) {
-	if r == nil || r.body == nil || uint64(node) >= uint64(len(r.body.worlds)) || !r.definition.needed[node] {
+	slot := r.nodeSlot(node)
+	if slot < 0 || r.body == nil || slot >= len(r.body.worlds) {
 		return ClassicMatrix48{}, fmt.Errorf("节点pose world未发布或越界")
 	}
-	return classicMatrix48(r.body.worlds[node]), nil
+	return classicMatrix48(r.body.worlds[slot]), nil
 }
 func (r *NodePoseResult) NodeStack(node uint32) (ClassicMatrix48, error) {
-	if r == nil || r.body == nil || uint64(node) >= uint64(len(r.body.stacks)) || !r.definition.needed[node] {
+	slot := r.nodeSlot(node)
+	if slot < 0 || r.body == nil || slot >= len(r.body.stacks) {
 		return ClassicMatrix48{}, fmt.Errorf("节点pose stack未发布或越界")
 	}
-	return classicMatrix48(r.body.stacks[node]), nil
+	return classicMatrix48(r.body.stacks[slot]), nil
 }
 func (r *NodePoseResult) GlobalFrame(index uint32) (uint32, error) {
 	if r == nil || r.body == nil || uint64(index) >= uint64(len(r.body.globals)) {
@@ -653,6 +706,16 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 		return *key
 	}
 	h := sha256.New()
+	if r.info.EffectsOnly {
+		h.Write([]byte("node-pose-effects-only-v1"))
+		var node [4]byte
+		binary.LittleEndian.PutUint32(node[:], uint32(len(r.definition.effectOrder)))
+		h.Write(node[:])
+		for _, id := range r.definition.effectOrder {
+			binary.LittleEndian.PutUint32(node[:], uint32(id))
+			h.Write(node[:])
+		}
+	}
 	var b [512]byte
 	for i, v := range r.body.instanceWorld {
 		binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))

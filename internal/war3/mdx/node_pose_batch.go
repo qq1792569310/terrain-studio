@@ -9,10 +9,11 @@ type NodePoseSampleBatch struct {
 }
 
 type nodePoseSampleBatchKey struct {
-	definition *NodePoseDefinition
-	before     *NodeHintState
-	time       ClassicTime
-	preF       bool
+	definition  *NodePoseDefinition
+	before      *NodeHintState
+	time        ClassicTime
+	preF        bool
+	effectsOnly bool
 }
 
 type nodePoseSampleBatchEntry struct {
@@ -39,9 +40,9 @@ func (b *NodePoseSampleBatch) Prepare(d *NodePoseDefinition, before *NodeHintSta
 	return d.Prepare(before, input)
 }
 
-func (b *NodePoseSampleBatch) sample(d *NodePoseDefinition, before *NodeHintState, input NodePosePrepareInput) (*nodePoseSampleBatchEntry, error) {
+func (b *NodePoseSampleBatch) sample(d *NodePoseDefinition, before *NodeHintState, input NodePosePrepareInput, order []int) (*nodePoseSampleBatchEntry, error) {
 	// 使用调用方原根；nil在首个执行者内冷起，不先为每个实例分配独立键。
-	key := nodePoseSampleBatchKey{definition: d, before: before, time: input.Time, preF: input.PreF}
+	key := nodePoseSampleBatchKey{definition: d, before: before, time: input.Time, preF: input.PreF, effectsOnly: input.EffectsOnly}
 	b.mu.Lock()
 	if b.entries == nil {
 		b.entries = make(map[nodePoseSampleBatchKey]*nodePoseSampleBatchEntry)
@@ -67,8 +68,8 @@ func (b *NodePoseSampleBatch) sample(d *NodePoseDefinition, before *NodeHintStat
 			}
 		}
 		hints := nodeHintCandidate{before: before, next: before}
-		entry.samples = make([]nodePoseSample, len(d.order))
-		for ordinal, i := range d.order {
+		entry.samples = make([]nodePoseSample, len(order))
+		for ordinal, i := range order {
 			entry.samples[ordinal] = d.sampleNode(i, &hints, &input, entry.globals, nil)
 		}
 		entry.inputKey, entry.next = nodePoseSampleKey(entry.samples), hints.next
