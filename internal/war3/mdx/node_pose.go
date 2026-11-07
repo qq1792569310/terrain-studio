@@ -550,6 +550,11 @@ func (d *NodePoseDefinition) prepareSampleBatch(before *NodeHintState, input Nod
 	return hints.next, result, nil
 }
 
+// PublishedAt 只读取发布头，判断结果是否带有指定的两个发布序号。
+func (r *NodePoseResult) PublishedAt(sampleSerial, posePublishSerial uint64) bool {
+	return r != nil && r.info.Published && r.info.SampleSerial == sampleSerial && r.info.PosePublishSerial == posePublishSerial
+}
+
 func (r *NodePoseResult) Info() NodePoseResultInfo {
 	if r == nil {
 		return NodePoseResultInfo{}
