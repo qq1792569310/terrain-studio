@@ -1,5 +1,7 @@
 # D-02：当前编辑、派生与保存依赖
 
+作者的Options.Random身份、算法和事务Commit/Abort保持；预览首次Fork后独立抽词，未来噪声/材质随机结果不再受等待时长或预览帧数影响。作者worker无需FX进程票，仍由Document锁及原State/尾交付形成完整提交。作者/预览可并行计算各自私有候选，Doc/Revision/generation/lease、历史/恢复和保存审计继续沿原协议。
+
 宿主确认模型准备结果不进入作者FIFO，仅修改自己的bundle重试标记。作者事务与CRT仍串行，命令必须等同Doc/Revision的新帧真实呈现才完成；此调整不改变作者历史、恢复尾或保存写集。
 
 地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
@@ -8,7 +10,7 @@
 
 普通动画的低频预览不进入作者历史/地图写集。实际World/Opacity或完整来源改变会使该实例下一次节点/标量准备立即执行；观测区分当前Frame与实际取样Time/LogicalPoseSerial，旧观测保持不变，不能把屏外保留值作为新作者结果或保存验收依据。
 
-整笔brush.stroke的作者部分可一次进入进程FIFO，begin/stamp/end之间不再反复排队；内部仍按原顺序校验与计算，取消在逐点边界触发整笔回滚，Commit/Abort之后其它进程事件才观察结果。稳定delta及最终新帧的渲染尾交付留在作者owner段之外，历史/重放/Redo、地图写集与真实资源寿命保持。
+整笔brush.stroke的作者部分由同一worker按序完成，begin/stamp/end不进入FX队列；取消在逐点边界触发整笔回滚，Commit/Abort后才发布完整State并交付稳定delta。期间FX只消费自己的旧接纳版本；历史/重放/Redo、地图写集与真实资源寿命保持，旧帧不标新作者结果。
 
 高度依赖闭包的临时位集合只在本次查询内持有，原Native首访前缀、反向依赖与全部资格/法线/地表输出保持。输出按原顺序独立拥有；集合优化不缩小作者候选读写范围，不改paged依赖、State写时复制、历史或保存规则。
 

@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+作者与预览持独立随机流：Options.Random仍是作者Process，ProcessRuntime以此身份复用，并只在首次构造时Fork当前已提交状态为FX私有流。Fork不消费词或重新取seed；Open/Recover不重置。作者按原worker/Document事务运行，不占FX FIFO；真实FX/天气/资源生命周期仍由原FIFO串行。旧“作者与FX同一随机指针/整笔占FX票”合同在此替代，MSVCRT算法与两域各自抽词次序、作者回滚和保存写集不变。
+
 模型准备结果的确认由原Doc宿主同步完成，只按既有sample/simulation匹配更新私有bundle重试标记，不再为此进入作者/FX进程FIFO。原ctx取消、进程关闭、帧身份与最终呈现回执保持；该标记不开放后台写入，不新增异步任务或修改冻结正文。实际作者/CRT/效果发布及资源退休仍沿原所有权。
 
 地形资格以同一View/Native前缀已读的四角water位分别判断Before/After岸浪消费者。基础目录门仍先行；无湿角的阶段不再额外读取岸浪layer/height/PackedXY，湿阶段的原选择、必需族与坏读错误保持。该事实仅在当前cell调用中传递，不改变其它资格、作者历史或公开协议。
@@ -12,7 +14,7 @@ NodePoseResult.PublishedAt(sampleSerial, posePublishSerial)只读Published与本
 
 无RIBB/实际附件树/PREM/灯/事件逐帧消费者的普通对象，允许节点、标量与其PRE2共享250ms/16相位屏外节拍；入镜及真实作者/播放控制改变先完整准备再绘制。延期节点沿原Reframe保实际Time/LastPoseStamp及正文，标量保实际取样Time和每槽LogicalPoseSerial，观测Frame可为当前帧；不把保留的值改写成当前取样。旧冻结结果与来源/代次/真实退休边界保持，无新公开字段。
 
-brush.stroke作者批次可作为一次ProcessRuntime FIFO事件执行，内部Begin/有序Stamp/End及Commit或Abort保持原事务含义，逐点保取消检查。第一渲染槽预留在事件前，回执发布、delta尾交付及GPU/槽等待在事件后；预览FX只能在整笔作者段前后穿插，笔刷自身随机次序、Doc/Revision/generation和最终新帧完成语义保持。
+brush.stroke作者批次由同一worker完整执行，内部Begin/有序Stamp/End及Commit或Abort保持原事务含义，逐点保取消检查。第一渲染槽预留在作者段前，回执发布、delta尾交付及GPU/槽等待在段后；预览FX可并行消费自己的已接纳状态，不能读取笔内未提交作者正文。笔刷自身随机次序、Doc/Revision/generation和最终新帧完成语义保持。
 
 高度依赖Query允许用本次局部、按实际网格数量定长的位集合替代临时map与结果排序；公开HeightClosure不变。NativeVisits保持首次原序，ReverseVisits与其它集合保完整升序、Execution保native前缀；资格只从初始种子展开原低18位与二级别名区域，旧State/查询结果不被改写，不缩读写依赖。
 

@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十一批：模型准备结果由原宿主直接确认，解除呈现前无计算的作者FIFO等待。 |
+| 轮次 | 第三十二批：作者与预览随机流分离，作者事务脱离FX进程FIFO。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e031319／perf-model-result-r30。 |
-| 阶段 | 第三十一批正常实图与r28已收口：28.967 FPS；回写等待移除，但移至天气/时钟FIFO入口，未证实编辑净收益。综合优秀未完成。 |
+| 阶段 | 第三十一批已收口且证实等待迁移；第三十二批整体分离合同已审定，待A/C实施。综合优秀未完成。 |
 | 基线提交 | 产品7292fc5；正常e031319，profile源12f7716、修改前窄诊断08eebc7。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 已完成C：app/ribbon_runtime.go及新model_frame_result_owner_test.go。下一步仅根核作者/预览共享CRT与串行所有权，未授权新产品改动。 |
-| 下一步 | 不再逐个绕过FIFO入口；核作者/预览共同随机流是否是无必要的原生模拟耦合，确认整段分离方案及真实编辑/恢复边界。58WT已清。 |
+| 本批白名单 | A：kkwerand/process.go及新process_fork_test.go；C：app/process_runtime.go、controller.go、brush_stroke.go及本文明确的测试，sceneimport/capabilities.go仅注释。根合同/集中验收。 |
+| 下一步 | 新A与复用C各自独立WT实施；A依赖先合入，C接入；定向CPU/race后根build-r31/combined-r31，提交后23阶段profile-r29。58WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 作者与预览共用CRT及ProcessRuntime票，导致一个等待口消除后阻塞其它入口；按视觉近似政策能否分开实际随机所有权，尚须核冷建/复用/恢复/作者资格。 |
+| 待证假设 | 分离实际随机流及作者执行后，FX等待应消除，但CPU并行竞争仍可能限制编辑/帧率；净收益须正常实图及新profile证明。 |
 | 最近验证 | C CPU/race、根组合、combined-r30与23阶段profile-r28均首过；原r0诊断工具失败已记录。矩形Tick仍233.66ms，正常与诊断分列。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -24,6 +24,22 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十二批作者与预览分离合同（2026-11-08）
+
+r28已经证明只去掉modelFrameResult队列会把等待移到天气/时钟：矩形beginHostRound最长171.14ms，drag.weatherHostRound93.55ms，真实矩形作者/历史0.43CPU秒、维护0.33CPU秒，主发布24.052ms/帧。根核Controller.New要求Options.Random与Runtime.random同指针，authorOpenOptions沿此指针交Document；worker普通作者switch及整笔stroke再统一包r.run，连不使用随机的offset也等FX。kkwerand.Process本身已有事务mutex，只有噪声/随机材质/结构等实际需要者Begin；高度offset与普通raise不需要它。FX准备/构造则读r.random。原生单一CRT模拟把两种独立产品用途捆在一起，是本批解除的整体边界，不再逐个绕过宿主入口。
+
+作者仍由Controller.worker及Document锁串行，继续使用外部Options.Random的同一身份、MSVCRT算法、按命令的实际抽词次序与Commit/Abort。每个实际ProcessRuntime首次构造时，从作者流当前已提交状态分出独立预览流；不消费作者词、不再读宿主seed、不每Doc或Recover重建。之后FX/粒子/天气等原有消费者保持各自算法和原先FX内部顺序，预览抽词不再改变未来地形随机结果；允许二者相互穿插关系与旧原生CRT不同，随机视觉形态保持同类近似。该当前合同取代旧作者/FX共用单流、作者必须占FX票的范围，不放松真实编辑、保存和生命周期。
+
+- A新Sol/max在tmp/wt/perf-preview-random-fork，新增Process.Fork() (*Process,error)：原Ready门后借原mutex复制当前已提交state到独立、就绪的Process；不复制mutex、不抽Next15、不调用SeedSource、不暴露seed/state或重播种入口。它是一次运行域分离，不是按帧/按Doc克隆。更新同文件必要过时注释，新process_fork_test.go以原字面41/18467/6334向量证明父子独立、Commit/Abort与源仅调用一次，分叉等待在途事务完成后取得已提交状态；不用新随机实现或大样本统计。CPU一次新TestProcessForkIsolation及TestR8ProcessRandomMSVCRTAndSeedSource、TestR8ProcessRandomCandidateCommitAbortAndSharing；race仅新父。
+- C复用pre2_preview_app，在tmp/wt/perf-author-preview-separation。ProcessRuntime新增私有authorRandom保存构造参数；既有random改持一次Fork结果。仍按原作者指针登记byRandom、同指针复用同Runtime、原trusted ticks与closed重用拒绝保持；复用时不得再Fork。Controller.New的身份门对authorRandom，authorOpenOptions保持原Options.Random，不改变cmd启动和公开Options形状。其它FX消费者继续用r.random，真正FX/天气/安装/维护/退休保原r.run FIFO。
+- 新私有runAuthor仅在原调用处保nil runtime、ctx取消及closed错误门，直接执行原作者闭包，不取FX票、不增加第二线程/锁/队列/额度。只替换worker作者switch与runBrushStroke两处，整笔begin/stamp/end/Commit/Abort及逐点取消保持原顺序；渲染预留、delta尾/State发布、Doc/Revision/generation/lease和最终新帧完成保持。其它r.run入口不改。作者读取动态Prepared已有c.mu短锁快照，资格清单是atomic冻结指针，作者Plan/历史用Document私有状态；不让FX读未提交的笔内地形。
+- C生产白名单为process_runtime.go、controller.go、brush_stroke.go；sceneimport/capabilities.go只把WithLegacyHeight注释中的宿主FIFO改为作者worker（实际CAS及政策逻辑不动）。新author_preview_runtime_test.go证明真实FX构造/发布不推进作者流、作者随机提交不推进预览流、同作者复用/暖恢复不重置；通道控制实际FX事件/预览随机事务占用期间，真实作者命令仍能完成作者提交而不冒新帧完成。保取消/关闭和错作者绑定拒绝。
+- 旧测试适配只限必要的所有权断言：effects_integration_test.go的R13、material_domain_r29_test.go的R29把FX随机观测指向owner.random，保所有固定数值/错误/来源预期；shore_game_r32_test.go的FX helper返回owner.random；random_binding_test.go保作者指针不变并检查独立预览绑定。brush_stroke_runtime_test.go从旧“FX等待整笔”改核FX可在两stamp之间执行且只见已发布State，作者提交/取消后继续核完整地形/寻路/尾/历史，旧票数预期按新合同移除。history_budget_test.go仅更新原注释，原并发读行为不改。不为本轮改其它旧expected，必要超白名单先回根。
+- C CPU一次八父：新TestAuthorPreviewRuntimeSeparation、TestBrushStrokeRuntimeBatchAndCancellation、TestR8ControllerProcessBindingAndRecovery、TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort、TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery、TestR32ShoreSlotsRandomLifecycleAndRecovery、TestTerrainGlobalControllerOffsetUndo、TestAuthorConcurrentReadsAndRuntimeFIFO。race只新父/整笔取消/并发读三父，保首次失败与原因、针对修复复验，不跑全套。A依赖由根先合，C再接入并执行授权测试，性能与产品仍根串行。
+- 根组合仅R34标量所有权恢复与R46节点接纳恢复两父，再build-r31/combined-r31，原实际地图三编辑/历史/恢复/保存新PID冷开及三机位，不用随机画面逐像素等价当视觉要求。提交后23阶段profile-r29检查所有宿主等待与编辑阶段；若只把等待转为CPU竞争，按真实结果处理，不因并行名义宣称收益。实际GPU时间仍缺，当前瓶颈是CPU所有权互等，GPU粒子驻留候选保留、不把这个结论推广为GPU无效。
+
+本批tmp额度2GiB；原Go1.26.0/遥测off/固定FW临时modfile，两个新WT不改占位或建junction。根调研/合同/源审/集中验证/串行合并清理，子代理只实施与授权定向验证。原图/config/用户文件/旧拒绝目标/正式证据保持，不push/tag。
 
 ## 第三十一批宿主结果确认合同（2026-11-07）
 
