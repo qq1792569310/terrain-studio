@@ -550,6 +550,12 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	}
 	input, status := b.input, b.status
 	input.SampleSerial, input.PRE2, input.Ribbon = stamp.SampleSerial, snapshot, ribbon
+	if input.PRE2Resident != nil {
+		input.PRE2Resident, err = input.PRE2Resident.Reframe(stamp)
+		if err != nil {
+			return render.ModelFrameInput{}, EffectSnapshot{}, err
+		}
+	}
 	input.Weather = freezeWeather(d, stamp)
 	status.Weather = weatherSummary(d)
 	if status.Weather.Initialized {

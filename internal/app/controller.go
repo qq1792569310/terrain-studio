@@ -1144,6 +1144,12 @@ func (c *Controller) install(e event) (result error) {
 		r.Close()
 		return errors.New("真实三CP及完整尾未到作者捕获State")
 	}
+	if sameDoc && oldEffects != nil && oldEffects.residentPRE2 {
+		if err = r.SharePRE2ResidentState(old); err != nil {
+			r.Close()
+			return fmt.Errorf("同Doc恢复PRE2驻留状态：%w", err)
+		}
+	}
 	var restoredWeather *weatherDocument
 	commitWeather, abortWeather := func() {}, func() {}
 	weatherPublished := false
@@ -1282,7 +1288,7 @@ func (c *Controller) install(e event) (result error) {
 			restoredWeather, commitWeather, abortWeather, err = c.stageWeatherRecovery(r, oldEffects, prepared, sameDoc, e.generation, e.mapWeather)
 		}
 		if err == nil {
-			_, err = c.runtime.installEffects(c.ctx, prepared, oldEffects, commitInstallation)
+			_, err = c.runtime.installEffects(c.ctx, prepared, oldEffects, commitInstallation, r.PRE2ResidentAvailable())
 		}
 	} else {
 		err = commitInstallation(nil, func() {})

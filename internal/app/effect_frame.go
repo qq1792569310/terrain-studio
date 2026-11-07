@@ -114,7 +114,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			if !modelPublishWorkAllowed(0, 0, dncSteps) {
 				return fmt.Errorf("效果重送工作量：scalar=0 ribbon=0 dnc=%d limit=%d：%w", dncSteps, modelPublishMaxWorkSteps, mdx.ErrPRE2Budget)
 			}
-			if !d.hasPreparedModels() && d.weather == nil {
+			if !d.hasPreparedModels() && d.weather == nil && b.input.PRE2Resident == nil {
 				input, status = b.input, b.status
 				*clock = *b.clock
 				return nil
@@ -428,6 +428,13 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		if e != nil {
 			return e
 		}
+		var resident *mdx.PRE2ResidentFrame
+		if d.residentPRE2 {
+			resident, e = candidate.SnapshotResident(mdx.PRE2SnapshotInput{Stamp: stamp})
+			if e != nil {
+				return e
+			}
+		}
 		info := snapshot.Info()
 		ribbonStatus := RibbonRuntimeSnapshot{}
 		if ribbon != nil {
@@ -465,7 +472,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				}
 			}
 		}
-		// 所有候选、目录和两个快照完整成功后才一次接纳。
+		// 所有候选、目录和快照完整成功后才一次接纳。
 		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects)
 		r.system = candidate
 		r.poseSerial++
@@ -480,7 +487,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarObservations{scalars: scalarResults, frame: ribbonStamp(stamp)}
-		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
+		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Resident: resident, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
 		input.ScalarResults, input.NodePoses = scalarResults, nodeResults
 		input.Weather = freezeWeather(d, stamp)
 		input.PosePublishSerial = stamp.PosePublishSerial

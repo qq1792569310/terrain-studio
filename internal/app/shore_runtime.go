@@ -68,6 +68,7 @@ type effectDocument struct {
 	scalarObjects             scalarObjectTable
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
+	residentPRE2              bool
 	nativeAnchor              time.Time
 	poseSuspended             bool
 	reframe                   bool
@@ -174,7 +175,22 @@ func (r *ProcessRuntime) construct(system *mdx.PRE2System, directory map[render.
 	return m, nil
 }
 
-func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prepared, old *effectDocument, accept func(*effectDocument, func()) error) (*effectDocument, error) {
+// 普通对象冷构造后按文档选定的设备能力启用驻留，派生构造继续使用原CPU路径。
+func (r *ProcessRuntime) constructOrdinaryEffect(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, object render.Object, asset render.ModelAsset, random *kkwerand.Transaction) (effectModel, error) {
+	model, err := r.construct(system, directory, nextPrototype, nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), random)
+	if err != nil {
+		return model, err
+	}
+	if d.residentPRE2 && asset.Ribbon == nil && asset.PRE2 != nil && asset.PRE2.ResidentSupported() {
+		if err := system.EnableResidentInstance(model.key); err != nil {
+			return model, err
+		}
+	}
+	model.ordinary, model.objectID, model.appearance = true, object.ID, object.Appearance
+	return model, nil
+}
+
+func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prepared, old *effectDocument, accept func(*effectDocument, func()) error, resident ...bool) (*effectDocument, error) {
 	var result *effectDocument
 	err := r.run(ctx, func() error {
 		if old != nil && old.docID == p.Scene.DocID {
@@ -186,7 +202,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			commit := func() {
 				old.assets, old.textures, old.shore = assets, textures, p.Shore
 				old.eventGround = ground
-				old.reframe = old.lastBundle != nil && old.hasPreparedModels()
+				old.reframe = old.lastBundle != nil && (old.hasPreparedModels() || old.lastBundle.input.PRE2Resident != nil)
 				result = old
 			}
 			if accept != nil {
@@ -196,6 +212,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			return nil
 		}
 		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
+		d.residentPRE2 = len(resident) != 0 && resident[0]
 		d.assets, d.textures = preparedEffectCatalog(p)
 		d.eventGround = newEventGround(p)
 		ordinary := make(map[render.ObjectID]scalarObjectState)
@@ -314,12 +331,10 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil && asset.PREM == nil {
 				continue
 			}
-			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
+			m, err := r.constructOrdinaryEffect(candidate, directory, &nextPrototype, &nextModel, d, object, asset, tx)
 			if err != nil {
 				return err
 			}
-			m.ordinary, m.objectID = true, object.ID
-			m.appearance = object.Appearance
 			objects[object.ID] = m
 			d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 		}
@@ -630,12 +645,10 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 				objectValues[event.ID] = previous
 				continue
 			}
-			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
+			m, err := r.constructOrdinaryEffect(candidate, directory, &nextPrototype, &nextModel, d, object, asset, tx)
 			if err != nil {
 				return err
 			}
-			m.ordinary, m.objectID = true, object.ID
-			m.appearance = object.Appearance
 			objectValues[event.ID] = m
 			objectIndex = nil
 		}
