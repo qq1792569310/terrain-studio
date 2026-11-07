@@ -8,11 +8,11 @@
 |---|---|
 | 轮次 | 第三十三批：冻结普通节点/标量/效果的播放锚与目录关联，移除每帧重复联查。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式246175d／perf-ordinary-bindings-r32。 |
-| 阶段 | 第三十三批正常实图首过：31.866 FPS、CPU每帧少4.73ms；拖动服务端和恢复峰值反向，待新profile定位。综合优秀未完成。 |
+| 阶段 | 第三十三批正常与r30已完成：31.866 FPS，主发布24.185→21.571ms；正常拖动服务端与profile方向相反，待窄正常对照。综合优秀未完成。 |
 | 基线提交 | 产品31e8118；正常246175d，上一profile源4e3002b。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/playback_clock.go、playback.go、node_runtime.go、scalar_runtime.go、effect_frame.go，新ordinary_frame_bindings.go及测试；R84仅seek写入改走现commit，scalar_cursor_r36_test.go/scalar_r34_test.go仅两处坏时钟夹具改走clone。根文档/集中验收。 |
-| 下一步 | 提交正常结果后23阶段profile-r30，两处prepare签名按实际新源适配；核主发布省工和拖动反向变化，再决定后续。61WT已清。 |
+| 下一步 | 沿现xfsj-drag-compare.py，前3585011/后246175d两正式EXE串行各三次正常拖动，核本次54.69ms服务端回退；不新建工具。61WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 节点worker的播放锚查找/来源比较约2.05CPU秒，另有多消费者目录联查；冷绑定能否显著缩小整体24.185ms发布及编辑竞争，须正常与新profile证明。 |
 | 最近验证 | C首轮/两子复验与根组合按上述范围通过；build-r32/combined-r32编辑/历史/恢复/保存冷开/三PNG首过。未跑race/全套，拖动服务端回退保留。 |
@@ -49,6 +49,12 @@ tmp额度2GiB，Go1.26.0/遥测off及固定FW临时modfile；C只实施及授权
 正常实图：246175d正式perf-ordinary-bindings-r32，combined-r32一次通过。638次Present/20.021s，31.866 FPS（前29.185，高9.19%）、CPU46.34ms/帧（前51.07，少4.73ms）。小笔画apply/Undo/Redo中位0.159/0.170/0.152s，拖动0.376/0.244/0.259s，矩形0.460/0.389/0.405s。小笔画/矩形服务端apply从0.0925/0.3764降至0.0814/0.3466s，少11.08/29.80ms；拖动服务端0.2549→0.3096s多54.69ms（21.45%），作者0.1065→0.1166s、作者至Apply0.0695→0.1048s、呈现尾0.0789→0.0883s均反向。客户端拖动虽少25.47ms，不能掩盖此服务端回退。drag Undo客户端多87.16ms而服务端少23.55ms；rect Undo服务端多16.66ms。保原轮询/状态检查口径，先记录完整结果，不以FPS改善代替编辑验证。
 
 冷开10.150s（多0.166）、保存1.760s（少0.026）、稳态Private1478.29MiB（多16.98）、最终/峰值1705.38MiB（多107.16）；rect末1470.68与前1473.29接近，recover后升至1705.38。本批有新增冻结关联，不能排除持有影响，也不能凭单次把峰值全归给它。原同图/机位、新PID、暖10秒/两窗10秒、无并行构建测试、未清OS缓存，不作统计显著或单因结论。HTTP三类编辑/历史/恢复、新帧、保存审计及新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化、前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar，sample1535/45、revision35/1。默认/广角/返回29/292/29发射器、19/27/19绘制、存活5995/4932/4842；完整稳态21349发射器/6710模型/310033存活/429705槽。三PNG根已看未见明显新增缺失，非全视角/持续长笔画/原机像素/独立GPU时间保证。原件profile/xfsj-combined-r32/result.json、save-audit.json、build-r32/build-result.json、normal-summary.json。提交后更新profile-r30，优先核冷关联省工与拖动服务端反向，不先分派新小优化。
+
+阶段后profile-r30：sourceb9c93eb、产品31e8118，23阶段/27替换四窗首过，仅按新源适配节点/标量两个prepare签名。inclusive主发布24.185→21.571ms，节点4.439→3.392、标量0.889→0.787，renderer6.038→6.007ms；普通节点worker CPU5.64→4.34秒，帧数569→617，说明实际联查省工而非仅改变计时点。稳态20.131s/617 Present，诊断30.649 FPS/47.96CPUms每帧，正常仍31.866；617/618端点不同，父子不相加。分配17034.55MiB/21706190次，27.6087MiB/35180次每Present，33自然GC/0强制，恢复峰值不在该四窗。
+
+最大Tick small51.64、drag100.25、rect67.95ms（前51.32/108.05/71.28），拖动/矩形三个新增等待入口仍为计时分辨率内0。drag整笔203.29→190.24ms、16 Stamp119.75→115.64ms，服务端303.81→289.56ms，作者至Apply101.88→90.58ms；这与正常服务端多54.69ms相反。rect服务端369.08→375.61ms、三次维护356.32→365.98ms未同向。当前拖动CPU中queueRenderDelta/BindTerrainPlan未命中样本，不据此认定其无成本，也不凭100ms Tick的缺口猜测锁根因。原件profile/xfsj-profile-r30、profile-cum-r30.txt、profile-drag-tail-r30.txt及verification-summary.json待同步。
+
+针对本次新变更的明确回退追加一次正常对照：复用现xfsj-drag-compare.py，不改驱动，仅以前正式3585011和当前246175d各新PID、暖10秒、相同三次16点raise/Undo/Redo/Reset，串行完成。槽为bindings-drag-prev-r0与bindings-drag-current-r0；不含新的稳态/小笔画/保存/截图，约一分钟，比重建诊断或两次全链成本低。它是本批正常与profile方向冲突的补证，不重测已收口的旧批收益；只观察中位/范围及job阶段，不宣称统计显著。完成后再决定下一主热点。
 
 ## 第三十二批作者与预览分离合同（2026-11-08）
 
