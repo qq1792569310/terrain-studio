@@ -6,16 +6,28 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十七批：普通非RIBB PRE2的GPU驻留模拟与绘制。 |
+| 轮次 | 第三十八批：并行归约驻留粒子的GPU完成统计。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式ef63e0b／perf-pre2-resident-r36，上一正式a6e2015保持。 |
-| 阶段 | 完整实现/正常/阶段后CPU profile与新GPU Frame计时完成；主发布20.328→16.475ms，但全Host帧GPU约6.1ms，综合优秀仍未闭合。 |
+| 阶段 | 第三十七批已完成阶段后profile；gpu-r3证实统计区间约5.434ms，现审定64路并行归约，尚未实现或验证本批收益。 |
 | 基线提交 | 产品ed93de7、正式a6e2015、profile源291eca3；对照正式74a5722/profile源7d1db8f。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 产品不改；根只在tmp适配现GPU计时到Passes模式，并复用已验驱动默认一窗，维护当前文档/汇总。 |
-| 下一步 | gpu-r3默认10秒按完成回执分pass核新增6ms所在；不再加广角/编辑/保存/CPU采样。结果后定下一产品合同，67WT已清。 |
+| 本批白名单 | B仅pre2_resident_summary.comp/.spv、pre2_resident.go、pre2_resident_page.go；根当前文档、既有测试/实图/profile与临时统计。 |
+| 下一步 | 复用B在新tmp/wt/perf-pre2-resident-reduce实施；根原GPU父一次、正常build-r37/combined-r37一次，正常提交后profile-r35及默认pass-r4。67WT已清，本批一WT施工。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | GPU统计kernel当前单invocation遍历全部驻留发射器，是新增GPU大头候选；尚无pass计时，不先改产品。稳态Private增量原因仍未证，排在编辑/渲染之后。 |
-| 最近验证 | profile-r34四窗首过，Tick28.054→22.164ms、分配22.940→22.561MiB/Present；gpu-r2默认314条全齐/广角269条缺末尾3条，均值6.084/6.135ms。正常31.750不被诊断FPS替换。 |
+| 待证假设 | 统计并行后能释放多少实际FPS/编辑呈现尾待正常实图，不以理论64倍保证整体加速；稳态Private增量继续排后。 |
+| 最近验证 | gpu-r3默认312包/314 Present，统计5.434ms、模拟0.519、排序0.009、主绘制0.097，packet6.074ms；末尾两包未取到。此前CPU/GPU/正常范围保持，不重复同点。 |
+
+## 第三十八批GPU统计并行归约合同（2026-11-08）
+
+依据本文件第三十七批末gpu-r3的已完成pass计时，当前主要新增GPU开销落在统计区间。源码pre2_resident_summary.comp使用local_size_x=1、一个invocation依次读取全部16672个state.live与catalog.capacity并相加；其5.434ms远高于同包模拟0.519ms，先改此已测大头，不继续缩CPU小分配或扩大粒子算法。
+
+- B复用pre2_resident_render（GPT-6 Astra/max），根建新tmp/wt/perf-pre2-resident-reduce、codex/perf-pre2-resident-reduce。仅改`internal/render/assets/pre2_resident_summary.comp`及对应SPV、`internal/render/pre2_resident.go`的该compute local size、`internal/render/pre2_resident_page.go`的该dispatch；不扩其它产品路径或FW。
+- 统计改为固定一个64-lane工作组：lane按i=lane、i+=64读取全部发射器，两项uint和放shared uvec2；用32/16/8/4/2/1树形归约与组内barrier合并，只有lane0清写原64B输出头/Token/发射器数/live/capacity/StorageBytes。空目录仍输出正确零数与原身份；未凑满64的尾项由原i<count覆盖，不引入截断、采样或CPU回读。
+- ComputePipeline.LocalSize与GLSL一致为64，调用端显式64/64形成一组；沿既有设备≥64资格。输出ABI、字段位宽、身份、原完成回执与后续排序atomicAdd、显式pass屏障完全保持。整数求和重排不变结果，不更改粒子出生/运动/RNG/排序/绘制、资源引用或生命周期。
+- 无需新增模拟夹具或全套测试。根集中运行已有TestPRE2ResidentSimulationGPU一次，沿既定实际GPU父核出生/寿命、返回计数、取消/重送、暖增容/恢复及像素，覆盖归约真实执行。实际地图正常组再核全部16672条的GPU Capacity与稳定时CPU RequestedCapacity一致，确认跨64-lane尾部与整目录；不把单发射器夹具冒全图归约证明。未改CPU业务集合不重复运行，编译由GPU父/正式构建覆盖。
+- 正常build-r37/combined-r37沿同一原图/场景/三类编辑/保存冷开/恢复与三机位，比较正式ef63e0b。正常结果提交后profile-r35仍24阶段/28替换四窗，并复用Passes工具gpu-r4默认10秒核统计区间与packet成本；无额外两机位Frame组或旧GPU时间重测。CPU/GPU时间仍不相加为帧时间，最终以正常Present FPS与编辑回执综合衡量。
+
+本批tmp额度1GiB，既有工具环境、固定FW/libs、版本0.17.52与产品/证据目录规则不变。根调研/源审/集中测试/合并/新WT清理，B只具体实施/gofmt/GLSL与静态编译自检；首错保留、修因后按受影响范围复验。原图/config、用户文件、旧拒绝清理目标/证据不动，不push/tag。
 
 ## 第三十七批普通PRE2完整GPU驻留合同（2026-11-08）
 
@@ -84,6 +96,8 @@ HTTP三类编辑/历史/恢复/新帧、保存审计及新PID冷开通过；9927
 新GPU Frame计时gpu-r2（同源fab2306，产品不改）两窗首次完成：默认Token(317,631]314条全齐/314 Present，均值/中位/P95/最大6.083668/6.074320/6.402496/6.641056ms，诊断31.383 FPS；广角(636,908]269条/272 Present，缺906–908，6.135465/6.139680/6.474464/6.833536ms，诊断26.925 FPS。Scene/Revision/View/ViewEpoch/DeviceEpoch均1、CameraRevision1/2；总905条含预热，稳态仅取对应区间，P95 nearest-rank。比迁移前r1的0.195/0.230ms多约5.9ms，证明GPU成本已迁移，不能以CPU省工直接推出FPS收益；也不能从Frame耗时断言单个kernel。
 
 下一根诊断限定gpu-r3默认一窗10秒：固定FW已有SceneTimingPasses，按实际packet.Profile/pass.Profile记录已完成query，保原回执Token边界/写出握手，只改临时overlay选择模式与保留非FullFrame packet行，原产品/FW文件不写。每V3包的模拟/统计/排序/主绘制区间分别报告；start在本pass录制前、end在之后，可能含前置同步且阶段重叠，不相加为整帧或冒独占kernel时间。源码pre2_resident_summary.comp是local_size_x=1并串行扫全部16672项，先核这条候选是否解释当前6ms再派施工。直接复用现工具约30秒运行加短构建，不造新诊断框架，不重复正常/广角/编辑/保存/CPU集合。原gpu-r2两窗原件冻结。
+
+gpu-r3结果（2026-11-08）：源84584b1、产品仍4f7d73e，Passes模式仅保V3非FullFrame packet行，原回执边界/测量后写出握手复用。默认Token(313,627]312包/314 Present，缺626/627，总625条含预热；Scene/Revision/View/ViewEpoch/DeviceEpoch/CameraRevision均1。Packet均值6.073585ms；模拟区间均值0.518966/P95 0.601568，统计5.434259/P95 5.676032，活动排序0.009180、主绘制0.097185ms。各区间都312条，未见稳态迁移pass；统计是当前主要新增GPU成本所在。区间可含同步且不作相加，不能把比值包装成严格kernel独占占比。诊断31.081 FPS，仍不替换正常31.750。原件gpu-overlay-r3、gpu-build-r3.*、profile/xfsj-gpu-r3/{result,gpu-timings,gpu-summary}.json；退出0，无残留产品。该定位结束，直接进入上方已审定并行归约，不再加测同点。
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 

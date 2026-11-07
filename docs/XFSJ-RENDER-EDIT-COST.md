@@ -32,7 +32,7 @@ CPU每帧少5.50ms（12.77%），但639次Present/20.126s，FPS低约1.71%，不
 
 新驻留代码gpu-r2已完成真实Frame计时：默认314条/314 Present，GPU均值6.0837ms、中位6.0743、P95 6.4025、最大6.6411；广角269条/272 Present，均值6.1355、中位6.1397、P95 6.4745、最大6.8335ms，缺末尾三条不补值。各窗按Scene/Revision/View/ViewEpoch/DeviceEpoch及Token对齐，P95 nearest-rank；全Host帧包含scene、UI与最终输出，不是扫描延迟。相对驻留前0.195/0.230ms，新增GPU成本约5.9ms；诊断FPS31.383/26.925单列，不混正常组。[新GPU时间](../tmp/perf-20261107/profile/xfsj-gpu-r2/gpu-summary.json)。
 
-当前统计shader由一个invocation串行扫全部驻留发射器，属于新增GPU大头候选。下一步仅补默认10秒的已完成pass区间，区分模拟/统计/排序/绘制与同步，不把区间相加成GPU帧时间；据此再定产品优化。未因本轮FPS未升否定整段迁移，综合优秀目标保持开放。
+gpu-r3已完成默认10秒的pass定位（源84584b1、产品不变）：312包/314 Present，缺末尾两包；packet均值6.0736ms，模拟区间0.5190、统计5.4343、活动排序0.0092、主绘制0.0972ms，统计P95 5.6760ms。区间可能含同步，不相加或冒独占kernel时间。源码统计shader确为单invocation遍历全部发射器，与计时共同支持下一批改为64路并行归约；不改粒子算法。未因本轮FPS未升否定整段迁移，综合优秀目标保持开放。[pass原件](../tmp/perf-20261107/profile/xfsj-gpu-r3/gpu-summary.json)。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r36/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r36/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r36/build-result.json)。本批三开发WT均已合并清理，累计67，旧拒绝目标与证据保留；当前路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
