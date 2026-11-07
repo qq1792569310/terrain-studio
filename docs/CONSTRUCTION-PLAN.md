@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第三十四批：按真实效果生命周期分离局部维护，省去稳定实例的全场景冷候选。 |
+| 轮次 | 第三十五批：按真实坡道标记省去R/S消费者不需要的非坡道邻域分类。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式5731b63／perf-effect-maintenance-r33。 |
-| 阶段 | 第三十四批代码/正确性/正常/profile已完成：FX重复冷维护显著下降，正常拖动服务端少67.36ms；客户端未同向，整体编辑与综合优秀未闭合。 |
+| 阶段 | 第三十四批已提交；第三十五批合同已审定，待A实施与根集中验证。整体编辑与综合优秀未闭合。 |
 | 基线提交 | 产品ec2696a、正式5731b63；profile源632d401，比较正常246175d/profile源b9c93eb。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第三十四批C白名单已完成并合并；当前根核新热点PlanMaintenance/WPM分类，不授权下一批产品修改。 |
-| 下一步 | 依据r31先核冻结维护Stage中的坡道/物理悬崖分类与重复点读取，优先整格/整块省工，再定具体合同；不继续打磨FX剩余小分配。62WT已清。 |
+| 本批白名单 | A：internal/editdoc/pathing_terrain.go与新pathing_ramp_gate_test.go；根维护计划/接口/D-01/D-02/实图报告及既有临时工具。 |
+| 下一步 | 新A Sol/max在tmp/wt/perf-pathing-ramp-gate实施；根七父CPU、一个宿主组合、build-r34/combined-r34，再提交并更新profile-r32。62WT已清。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r31矩形PlanMaintenance采样0.35CPU秒，WPM重建0.17、Topology0.10；WPM中的物理崖/坡道读取占主要部分，需核跨格复用及真实selector顺序。GPU候选须计作者结果回读/同步，不先加架构。 |
+| 待证假设 | r31的rampClass110ms采样全部落在非坡道角的highRampPoint；R/S汇总无需A/B分类。省整段邻域读取的实图收益待测，不能据代码行数判成小热点。 |
 | 最近验证 | 五父七子CPU/两父组合、combined-r33与r31四窗首过。正常31.101 FPS；拖动FX维护CPU0.07→0.01s、分配183.09→30.15MB，Apply127.95→62.67ms；非全部编辑无退化。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -24,6 +24,20 @@
 下一阶段需主动评估CPU高成本计算迁到GPU的可能，参考现代3D的计算/数据驻留/批处理方式，同时计上传、同步、读回及编辑/冻结帧所有权成本。是否迁移由当前profile和实现链支持，不把GPU使用率或“GPU化”名称当作收益证明；渲染与编辑范围、原图保护和有效资源生命周期仍保持。
 
 本次调整发生时A1目录增长已分派，按用户要求先完成该范围。地形高精度计算和保存重复读取保留已得证据，暂不继续分派；收口后复用现xfsj-cost.py profile模式的稳态20秒及small/drag/rect既有HTTP场景，更新profile-r15。它已具备所需阶段握手，不另建诊断框架，也不重复上一轮冷开/保存profile；正常计时与含采样数据分列。
+
+## 第三十五批坡道消费者资格合同（2026-11-08）
+
+根依据r31现有profile核源码：矩形PlanMaintenance0.35CPU秒，WPM重建0.17、physicalCliff0.12、rampClass0.11；list取样110ms全部落在pathing_terrain.go原197行的非坡道highRampPoint。该循环会从非坡道点扫描周围四格/重复角点，最后仅分A/B；isRampTile只累计R/S，未标记0x10的角不可能贡献结果。缓存当前已在每块及2×2细格复用，优先省这一整段无消费者的邻域分类，不先改成更多cache或跨Stage复用。原件profile-rect-ramp-class-r31.txt及profile-rect-maintenance-r31.txt，不另跑诊断产品。
+
+实际消费者还包括canBlight、cliffAuthor.physicalCliff和clearInvalidRamps。根已核后两者各在本次作者点/格新建kernel，判定期间不改ramp位；荒芜候选只改0x20，不改变0x10/层级。无新增缓存，仍读当前pointPlan或冻结Stage；现原类算法给有效输入的R/S结果可保持。未标记角的A/B仍供完整rampClass/rampOrientation等入口使用，不能删类或改全局算法。
+
+- 新A GPT-6.1 Sol/max在tmp/wt/perf-pathing-ramp-gate、分支codex/perf-pathing-ramp-gate实施。只改pathing_terrain.go的isRampTile：沿terrainCorners原序读取本角ramp位，未标记时不调用rampClass；标记角仍走完整原分类、R加1/S加2与原any/score规则。保完整point投影及实际坏读传播，不加nil兜底、预热、全图扫描、持久缓存、并行框架或新预算。
+- 不修改highRampPoint/rampRank/rampClass/rampOrientation的算法，不缓存可变作者结论，不改WPM六位、四层/计数、VisitedCells/Selector1Changed、Native前缀、历史/保存写集。没有R/S消费者的非坡道邻域不再额外读取；真正标记角所需邻域的未知数据仍按原错误拒绝。实际四角读取保持，不能将未知ramp位当作未标记。
+- 新精简TestPathingRampTileSkipsUnmarkedClasses使用现真实Doc/Stage与独立参考：无标记平地/高差、混合R/S/非坡道角与边界输出保持，确认无标记时不再访问无消费者邻点；真实标记所需坏读仍拒绝，旧冻结源不变。不以耗时或生产helper返回值生成expected，不改旧测试预期，不另造大矩阵。
+- 根集中CPU一次七父：新父、TestR2PathingFullTerrainColdReference、TestMaintenancePathingQuadReuse、TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback、TestR14WaterThreeCachesStagesAndNativeReference、TestR8BlightOrderEligibilityAndBoundedPatch、TestR10CliffNativeTail。主线仅app.TestR21ControllerPathingMaintenanceAndWarmTail组合。无新并发/race/全套；首错保留并打回实施者，修因后只复验受影响项。
+- 根正式build-r34/combined-r34沿既有实图、三类HTTP编辑/历史/恢复/保存冷开与三机位；重点比较作者PlanMaintenance、服务端编辑与正常FPS。正常结果提交后profile-r32复用24阶段/28替换四窗，核非坡道邻域退出CPU栈与下一大头，不先开展下一个微优化。
+
+GPU判断：现调度每块同步消费VisitedCells/Selector1Changed再决定脏位，Stage也逐执行冻结。直接逐块GPU读回会引入宿主同步；本批删除实际无消费者的分类，CPU收益先实测。整体GPU批处理需另立作者反馈/来源与读回合同，当前不据静态推测断言无收益。tmp额度2GiB；Go1.26.0/遥测off及固定FW临时modfile沿用。A只施工/格式化，根测试/合并/清理；config/原图/用户文件/旧拒绝清理目标与正式证据保持，不push/tag。
 
 ## 第三十四批稳定效果维护合同（2026-11-08）
 
