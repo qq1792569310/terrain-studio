@@ -159,7 +159,7 @@ func (d *AttachmentDefinition) Sample(pose *NodePoseResult) ([]AttachmentSample,
 	if d == nil || pose == nil || pose.definition == nil {
 		return nil, fmt.Errorf("ATCH缺已发布共同pose")
 	}
-	if err := validateNodePose(pose, d.nodePose, ClassicNodeGameArithmetic, pose.info.Time, pose.info.InstanceWorld, pose.info.Camera); err != nil {
+	if err := validateNodePoseSource(pose, d.nodePose, ClassicNodeGameArithmetic); err != nil {
 		return nil, fmt.Errorf("ATCH共同pose：%w", err)
 	}
 	if pose.definition.info.Key != d.nodePose.info.Key || len(pose.body.globals) != len(d.globals) {

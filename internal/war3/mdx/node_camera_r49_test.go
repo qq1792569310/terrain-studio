@@ -256,7 +256,7 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 			}
 		}
 		pre2 := model.definition
-		in := PRE2PublishInput{Time: pose.info.Time, ModelWorld: pose.info.InstanceWorld, Camera: pose.info.Camera, NodeDomain: ClassicNodeGameArithmetic}
+		in := PRE2PublishInput{Time: pose.info.Time, ModelWorld: pose.body.instanceWorld, Camera: pose.info.Camera, NodeDomain: ClassicNodeGameArithmetic}
 		for _, common := range []*NodePoseResult{nil, pose} {
 			in.NodePose = common
 			stacks, err := pre2.sampleNodes(in)
@@ -282,7 +282,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, key, ring := pub.nodePose.body, pub.nodePose.info.BodyKey, before.rings[0]
+		body, key, ring := pub.nodePose.body, pub.nodePose.body.bodyKey, before.rings[0]
 		c = r16Candidate(t, before, 2, 1)
 		failure := errors.New("R49后段tick失败")
 		if err = c.Publish(input, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 0, failure }}); !errors.Is(err, failure) {
@@ -295,7 +295,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("失败候选仍可Freeze", err)
 		}
 		c.Abort()
-		if before.rings[0] != ring || before.publication.nodePose.body != body || before.publication.nodePose.info.BodyKey != key || before.WarmClone() != before {
+		if before.rings[0] != ring || before.publication.nodePose.body != body || before.publication.nodePose.body.bodyKey != key || before.WarmClone() != before {
 			t.Fatal("Abort／暖恢复写了旧正文")
 		}
 		c = r16Candidate(t, before, 3, 0)
@@ -304,7 +304,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("pose=false重封改变真实姿态", err)
 		}
 		clone, err := warm.CloneNative(RibbonModelKey{"r16", 2, 1}, 3300, r16Budget())
-		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.info.BodyKey != key {
+		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.body.bodyKey != key {
 			t.Fatal("native clone丢正文或混入新状态", err)
 		}
 		c = r16Candidate(t, before, 2, 1)
@@ -345,7 +345,9 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("实际分配与原报价不符", bytes, q, err)
 		}
 		bad := *result
-		bad.info.DefinitionKey[0] ^= 1
+		badDefinition := *result.definition
+		badDefinition.info.Key[0] ^= 1
+		bad.definition = &badDefinition
 		if _, err = d.NewSampler().Sample(r46ClassicInput(t, d, &bad)); err == nil {
 			t.Fatal("不同策略来源被接纳")
 		}

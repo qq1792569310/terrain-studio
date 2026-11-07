@@ -148,9 +148,13 @@ func TestNodePoseSampleInputReuseGlobalsAndAllocations(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, old := r86axPrepareNode(t, d, cold, r86axNodeInput(0, 1))
+	oldInfo := old.Info()
 	in := r86axNodeInput(100, 2)
 	in.Previous = old
 	next, current := nodeSampleCompareFull(t, d, before, in, true)
+	if current.Info().InstanceWorld != in.InstanceWorld || current.Info().BodyKey != r115NodePoseOldWordKey(current) || old.Info() != oldInfo || old.body.instanceWorld != oldInfo.InstanceWorld || old.body.bodyKey != oldInfo.BodyKey {
+		t.Fatal("动态复用未保本次World和原摘要或改写旧正文")
+	}
 	if oldFrame, _ := old.GlobalFrame(0); oldFrame != 0 {
 		t.Fatal("旧GLBS被新时间覆盖", oldFrame)
 	}

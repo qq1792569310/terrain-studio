@@ -72,13 +72,27 @@ type NodePoseResultInfo struct {
 type nodePoseBody struct {
 	globals        []uint32
 	stacks, worlds []nativeNodeMatrix
+	instanceWorld  [16]float32
+	bodyKey        [32]byte
 	inputKey       [32]byte
 	hasInputKey    bool
 }
 
+// 每个结果只保实例与本帧状态；定义元数据及矩阵输入从已有不可变所有者读取。
+type nodePoseResultHeader struct {
+	RibbonFrameStamp
+	Key             RibbonModelKey
+	Ordinary        bool
+	NodeDomain      ClassicNodeDomain
+	LastPoseStamp   RibbonFrameStamp
+	Time            ClassicTime
+	Camera          ClassicCamera
+	PreF, Published bool
+}
+
 // 结果不回指hint；同正文的两个结果也不能替换彼此的未来历史。
 type NodePoseResult struct {
-	info       NodePoseResultInfo
+	info       nodePoseResultHeader
 	definition *NodePoseDefinition
 	body       *nodePoseBody
 }
@@ -419,7 +433,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 		return nil, nil, fmt.Errorf("节点pose全局目录不符")
 	}
 	previous := input.Previous
-	reuse := input.Ordinary && d.staticBody && previous != nil && previous.definition == d && classicSampleFloatBits(previous.info.InstanceWorld[:], input.InstanceWorld[:])
+	reuse := input.Ordinary && d.staticBody && previous != nil && previous.definition == d && classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:])
 	if input.Camera.Present && (!classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...)) {
 		return nil, nil, fmt.Errorf("节点pose相机非有限")
 	}
@@ -430,7 +444,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	var samples []nodePoseSample
 	sampleInputs := input.Ordinary && !d.staticBody
 	if sampleInputs {
-		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), hasInputKey: true}
+		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), instanceWorld: input.InstanceWorld, hasInputKey: true}
 		for i, duration := range d.globals {
 			if input.GlobalFrames != nil {
 				body.globals[i] = input.GlobalFrames[i]
@@ -448,12 +462,13 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 		}
 		body.inputKey = nodePoseSampleKey(samples)
 		reuse = previous != nil && previous.definition == d && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
-			classicSampleFloatBits(previous.info.InstanceWorld[:], input.InstanceWorld[:]) && previous.info.Camera.Present == input.Camera.Present &&
+			classicSampleFloatBits(previous.body.instanceWorld[:], input.InstanceWorld[:]) && previous.info.Camera.Present == input.Camera.Present &&
 			classicSampleFloatBits(previous.info.Camera.Eye[:], input.Camera.Eye[:]) && classicSampleFloatBits(previous.info.Camera.Target[:], input.Camera.Target[:]) &&
 			classicSampleFloatBits(previous.info.Camera.Direction[:], input.Camera.Direction[:])
 		if reuse {
 			// GLBS和hint仍属本次；只有真实输入未变的矩阵正文借用上次结果。
 			body.stacks, body.worlds = previous.body.stacks, previous.body.worlds
+			body.bodyKey = previous.body.bodyKey
 		}
 	}
 	if reuse {
@@ -480,7 +495,7 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	}
 	if !reuse {
 		if body == nil {
-			body = &nodePoseBody{globals: make([]uint32, len(d.globals))}
+			body = &nodePoseBody{globals: make([]uint32, len(d.globals)), instanceWorld: input.InstanceWorld}
 			for i, duration := range d.globals {
 				if input.GlobalFrames != nil {
 					body.globals[i] = input.GlobalFrames[i]
@@ -516,11 +531,9 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 			body.stacks[i], body.worlds[i] = stack, world
 		}
 	}
-	result := &NodePoseResult{definition: d, body: body, info: NodePoseResultInfo{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, DefinitionKey: d.info.Key, SourceSHA: d.info.SourceSHA, Format: d.info.Format, Target: d.info.Target, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, InstanceWorld: input.InstanceWorld, Camera: input.Camera, PreF: input.PreF, Published: true}}
-	if reuse {
-		result.info.BodyKey = previous.info.BodyKey
-	} else {
-		result.info.BodyKey = result.bodyKey()
+	result := &NodePoseResult{definition: d, body: body, info: nodePoseResultHeader{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, Camera: input.Camera, PreF: input.PreF, Published: true}}
+	if !reuse {
+		body.bodyKey = result.bodyKey()
 	}
 	return hints.next, result, nil
 }
@@ -529,15 +542,30 @@ func (r *NodePoseResult) Info() NodePoseResultInfo {
 	if r == nil {
 		return NodePoseResultInfo{}
 	}
-	return r.info
+	info := NodePoseResultInfo{RibbonFrameStamp: r.info.RibbonFrameStamp, Key: r.info.Key, Ordinary: r.info.Ordinary, NodeDomain: r.info.NodeDomain, LastPoseStamp: r.info.LastPoseStamp, Time: r.info.Time, Camera: r.info.Camera, PreF: r.info.PreF, Published: r.info.Published}
+	if d := r.definition; d != nil {
+		info.DefinitionKey, info.SourceSHA, info.Format, info.Target = d.info.Key, d.info.SourceSHA, d.info.Format, d.info.Target
+	}
+	if body := r.body; body != nil {
+		info.InstanceWorld, info.BodyKey = body.instanceWorld, body.bodyKey
+	}
+	return info
 }
 
 func validateNodePose(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNodeDomain, time ClassicTime, world [16]float32, camera ClassicCamera) error {
-	if r == nil || d == nil || !r.info.Published || r.body == nil || r.info.DefinitionKey != d.info.Key || r.info.SourceSHA != d.info.SourceSHA || r.info.Format != d.info.Format || r.info.Target != d.info.Target || r.info.NodeDomain != domain || len(r.body.stacks) != len(d.nodes) || len(r.body.worlds) != len(d.nodes) {
-		return fmt.Errorf("节点pose来源或执行域不符")
+	if err := validateNodePoseSource(r, d, domain); err != nil {
+		return err
 	}
-	if r.info.Time != time || !classicSampleFloatBits(r.info.InstanceWorld[:], world[:]) || r.info.Camera.Present != camera.Present || !classicSampleFloatBits(r.info.Camera.Eye[:], camera.Eye[:]) || !classicSampleFloatBits(r.info.Camera.Target[:], camera.Target[:]) || !classicSampleFloatBits(r.info.Camera.Direction[:], camera.Direction[:]) {
+	if r.info.Time != time || !classicSampleFloatBits(r.body.instanceWorld[:], world[:]) || r.info.Camera.Present != camera.Present || !classicSampleFloatBits(r.info.Camera.Eye[:], camera.Eye[:]) || !classicSampleFloatBits(r.info.Camera.Target[:], camera.Target[:]) || !classicSampleFloatBits(r.info.Camera.Direction[:], camera.Direction[:]) {
 		return fmt.Errorf("节点pose不是本次真实输入")
+	}
+	return nil
+}
+
+// 自用共同pose的消费者只核完整来源；携外部时间、World和相机的入口仍继续核本次输入。
+func validateNodePoseSource(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNodeDomain) error {
+	if r == nil || d == nil || !r.info.Published || r.body == nil || r.definition == nil || r.definition.info.Key != d.info.Key || r.definition.info.SourceSHA != d.info.SourceSHA || r.definition.info.Format != d.info.Format || r.definition.info.Target != d.info.Target || r.info.NodeDomain != domain || len(r.body.stacks) != len(d.nodes) || len(r.body.worlds) != len(d.nodes) {
+		return fmt.Errorf("节点pose来源或执行域不符")
 	}
 	return nil
 }
@@ -563,7 +591,11 @@ func (r *NodePoseResult) ClassicInput(opacity uint8) ClassicSampleInput {
 	if r == nil {
 		return ClassicSampleInput{Opacity: opacity}
 	}
-	return ClassicSampleInput{Time: r.info.Time, InstanceWorld: r.info.InstanceWorld, Camera: r.info.Camera, Opacity: opacity, NodePose: r}
+	input := ClassicSampleInput{Time: r.info.Time, Camera: r.info.Camera, Opacity: opacity, NodePose: r}
+	if r.body != nil {
+		input.InstanceWorld = r.body.instanceWorld
+	}
+	return input
 }
 
 // 普通静态实例跳过Prepare；正文及hint不变，只更新同实例的发布头。
@@ -594,7 +626,7 @@ func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error
 func (r *NodePoseResult) bodyKey() [32]byte {
 	h := sha256.New()
 	var b [512]byte
-	for i, v := range r.info.InstanceWorld {
+	for i, v := range r.body.instanceWorld {
 		binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
 	}
 	used := 64

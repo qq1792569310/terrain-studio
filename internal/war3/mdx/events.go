@@ -213,7 +213,7 @@ func (d *EventDefinition) Position(pose *NodePoseResult, ordinal uint32) ([3]flo
 	if d == nil || pose == nil || pose.definition == nil || uint64(ordinal) >= uint64(len(d.events)) || !d.events[ordinal].Kind.Visual() {
 		return [3]float32{}, fmt.Errorf("EVTS缺已发布共同pose或源序越界")
 	}
-	if err := validateNodePose(pose, d.nodePose, ClassicNodeGameArithmetic, pose.info.Time, pose.info.InstanceWorld, pose.info.Camera); err != nil {
+	if err := validateNodePoseSource(pose, d.nodePose, ClassicNodeGameArithmetic); err != nil {
 		return [3]float32{}, fmt.Errorf("EVTS共同pose：%w", err)
 	}
 	if pose.definition.info.Key != d.nodePose.info.Key {

@@ -326,10 +326,11 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 	if result == nil || pub.ClassicInput(255).NodePose != result {
 		t.Fatal("publication没有借共同结果")
 	}
+	originalInfo := result.Info()
 	before := ribbonCopy(s.nodeHints.type3)
 	beforeStacks := append([]nativeNodeMatrix(nil), result.body.stacks...)
 	for i := 0; i < 2; i++ {
-		input := PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: result.info.Time, ModelWorld: result.info.InstanceWorld, Camera: result.info.Camera, NodePose: result}
+		input := PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: result.info.Time, ModelWorld: result.body.instanceWorld, Camera: result.info.Camera, NodePose: result}
 		stacks, err := pre2.sampleNodes(input)
 		if err != nil {
 			t.Fatal(err)
@@ -357,13 +358,52 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 	if err != nil || reframed.body != result.body || reframed.info.LastPoseStamp != result.info.LastPoseStamp || reframed.info.PosePublishSerial != 4 || result.info.SampleSerial != 1 {
 		t.Fatal("pose=false新事件或重封串写", err)
 	}
+	wantReframed := originalInfo
+	wantReframed.RibbonFrameStamp = stamp
+	if reframed.Info() != wantReframed {
+		t.Fatal("重封改变了stamp以外的公开字段", reframed.Info(), wantReframed)
+	}
+	cloneKey := RibbonModelKey{"r16", 2, 1}
+	clone, err := s.CloneNative(cloneKey, 100, r16Budget())
+	if err != nil {
+		t.Fatal(err)
+	}
+	clonedPose := clone.publication.NodePose()
+	wantClone := originalInfo
+	wantClone.Key, wantClone.DocID = cloneKey, cloneKey.DocID
+	if clonedPose.Info() != wantClone || clonedPose.body == result.body || unsafe.SliceData(clonedPose.body.stacks) == unsafe.SliceData(result.body.stacks) || unsafe.SliceData(clonedPose.body.worlds) == unsafe.SliceData(result.body.worlds) {
+		t.Fatal("显式Clone丢失World、摘要或实例头隔离", clonedPose.Info(), wantClone)
+	}
 	bad := *result
-	bad.info.DefinitionKey[0] ^= 1
+	// 第十四批定义元数据归既有definition；坏来源只改独立头，不能污染真实共享定义。
+	badDefinition := *result.definition
+	badDefinition.info.Key[0] ^= 1
+	bad.definition = &badDefinition
 	if _, err = classic.NewSampler().Sample(r46ClassicInput(t, classic, &bad)); err == nil {
 		t.Fatal("不同计划结果被接纳")
 	}
-	if _, err = pre2.sampleNodes(PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: bad.info.Time, ModelWorld: bad.info.InstanceWorld, Camera: bad.info.Camera, NodePose: &bad}); err == nil {
+	if _, err = pre2.sampleNodes(PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: bad.info.Time, ModelWorld: bad.body.instanceWorld, Camera: bad.info.Camera, NodePose: &bad}); err == nil {
 		t.Fatal("PRE2将坏共同姿态回退为本地重采样")
+	}
+	for _, change := range []func(*NodePoseResult){
+		func(p *NodePoseResult) { p.definition = nil },
+		func(p *NodePoseResult) { p.definition.info.SourceSHA[0] ^= 1 },
+		func(p *NodePoseResult) { p.definition.info.Format++ },
+		func(p *NodePoseResult) { p.definition.info.Target++ },
+		func(p *NodePoseResult) { p.body = nil },
+	} {
+		broken, definition := *result, *result.definition
+		broken.definition = &definition
+		change(&broken)
+		if err := validateNodePose(&broken, result.definition, result.info.NodeDomain, result.info.Time, result.body.instanceWorld, result.info.Camera); err == nil || err.Error() != "节点pose来源或执行域不符" {
+			t.Fatal("定义元数据迁移丢失完整来源门", err)
+		}
+	}
+	brokenWorld, body := *result, *result.body
+	brokenWorld.body = &body
+	body.instanceWorld[12]++
+	if err := validateNodePose(&brokenWorld, result.definition, result.info.NodeDomain, result.info.Time, result.body.instanceWorld, result.info.Camera); err == nil || err.Error() != "节点pose不是本次真实输入" || result.Info() != originalInfo {
+		t.Fatal("World迁移丢失真实输入门或污染旧正文", err)
 	}
 }
 
@@ -385,8 +425,12 @@ func TestR46NodePoseBudgetAndAllocationOwnership(t *testing.T) {
 		return n
 	}
 	one := measure([]NodePoseBudgetRoot{{State: next, Result: result}})
-	if one > q.StateBytes+q.ResultBytes || q.WorkStepsUpper < 128+4*8 || q.StateBytes < uint64(unsafe.Sizeof(NodeHintState{}))+12 {
+	if one != q.StateBytes+q.ResultBytes || q.WorkStepsUpper < 128+4*8 || q.StateBytes < uint64(unsafe.Sizeof(NodeHintState{}))+12 || unsafe.Sizeof(NodePoseResult{}) >= unsafe.Sizeof(NodePoseResultInfo{}) {
 		t.Fatal("实际布局超报价", one, q)
+	}
+	var upper uint64
+	if err = VisitNodePoseAllocationsUpper([]NodePoseBudgetRoot{{State: next, Result: result}}, func(bytes uint64) error { upper += bytes; return nil }); err != nil || upper != one {
+		t.Fatal("单根上界遗漏或重复计算移入body的字段", upper, one, err)
 	}
 	stamp := r16Stamp(2)
 	stamp.PosePublishSerial = 1
@@ -429,14 +473,14 @@ func TestR46NodePoseOutputCacheKeepsDistinctHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.type3[0].left[0] != 0 || b.type3[0].left[0] != 2 || ra.info.BodyKey != rb.info.BodyKey || !ka.Equivalent(kb) {
+	if a.type3[0].left[0] != 0 || b.type3[0].left[0] != 2 || ra.body.bodyKey != rb.body.bodyKey || !ka.Equivalent(kb) {
 		t.Fatal("同正文未保独立历史或未命中证明")
 	}
 	_, history := r46Prepare(t, p, b, 50, true, 3)
 	_, fresh := r46Prepare(t, p, cold, 50, false, 3)
 	hw, _ := history.NodeWorld(0)
 	fw, _ := fresh.NodeWorld(0)
-	if hw[9] != 64 || fw[9] != 50 || history.info.BodyKey == fresh.info.BodyKey {
+	if hw[9] != 64 || fw[9] != 50 || history.body.bodyKey == fresh.body.bodyKey {
 		t.Fatal("下一历史未分叉", hw, fw)
 	}
 	if ra.info.Time.FrameMS != 64 || rb.info.Time.FrameMS != 150 || a.type3[0].left[0] != 0 {

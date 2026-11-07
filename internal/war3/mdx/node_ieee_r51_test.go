@@ -262,7 +262,7 @@ func TestR51NodeNormalizationLifecycleAndIdentity(t *testing.T) {
 		if err != nil || !nativeNodeFinite(old.stacks[0][:]...) {
 			t.Fatal("有限旧pose未形成", err)
 		}
-		oldBody, oldKey, oldRing := old.nodePose.body, old.nodePose.info.BodyKey, before.rings[0]
+		oldBody, oldKey, oldRing := old.nodePose.body, old.nodePose.body.bodyKey, before.rings[0]
 		quote, _ := before.QuoteUpdate(1)
 		stamp := r16Stamp(2)
 		stamp.CameraRevision = 2
@@ -279,7 +279,7 @@ func TestR51NodeNormalizationLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("失败候选仍可接纳", err)
 		}
 		candidate.Abort()
-		if before.publication.nodePose.body != oldBody || before.publication.nodePose.info.BodyKey != oldKey || before.rings[0] != oldRing || !nativeNodeFinite(old.stacks[0][:]...) {
+		if before.publication.nodePose.body != oldBody || before.publication.nodePose.body.bodyKey != oldKey || before.rings[0] != oldRing || !nativeNodeFinite(old.stacks[0][:]...) {
 			t.Fatal("Abort改写有限旧根")
 		}
 		candidate, err = before.BeginUpdate(stamp, quote, r16Budget())
@@ -290,7 +290,7 @@ func TestR51NodeNormalizationLifecycleAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		accepted, pub, err := candidate.Freeze()
-		if err != nil || pub.nodePose.info.BodyKey == oldKey || pub.nodePose.body == oldBody || !nativeNodeFinite(old.stacks[0][:]...) {
+		if err != nil || pub.nodePose.body.bodyKey == oldKey || pub.nodePose.body == oldBody || !nativeNodeFinite(old.stacks[0][:]...) {
 			t.Fatal("新IEEE接纳或旧flight正文不符", err)
 		}
 		stack, _ := pub.nodePose.NodeStack(0)
@@ -310,7 +310,7 @@ func TestR51NodeNormalizationLifecycleAndIdentity(t *testing.T) {
 			t.Fatal("重封推进了IEEE姿态或环", err)
 		}
 		clone, err := warm.CloneNative(RibbonModelKey{"r16", 2, 1}, 3600, r16Budget())
-		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.info.BodyKey != pub.nodePose.info.BodyKey {
+		if err != nil || clone.nodeHints == warm.nodeHints || clone.controller.flags&1 != 0 || clone.publication.nodePose.body.bodyKey != pub.nodePose.body.bodyKey {
 			t.Fatal("native clone改变正文或丢原F语义", err)
 		}
 	})

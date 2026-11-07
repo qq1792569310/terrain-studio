@@ -16,7 +16,7 @@ func r115NodePoseOldWordKey(r *NodePoseResult) [32]byte {
 	h := sha256.New()
 	var b [4]byte
 	put := func(v float32) { binary.LittleEndian.PutUint32(b[:], math.Float32bits(v)); h.Write(b[:]) }
-	for _, v := range r.info.InstanceWorld {
+	for _, v := range r.body.instanceWorld {
 		put(v)
 	}
 	for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
@@ -74,7 +74,7 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				pose := &NodePoseResult{body: &nodePoseBody{globals: []uint32{17, 29}}}
-				pose.info.InstanceWorld = [16]float32(r115NodeMatrix(world))
+				pose.body.instanceWorld = [16]float32(r115NodeMatrix(world))
 				for i := 0; i < tc.stackCount; i++ {
 					pose.body.stacks = append(pose.body.stacks, r115NodeMatrix(stacks[i%len(stacks)]))
 				}

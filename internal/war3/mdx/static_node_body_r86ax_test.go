@@ -39,6 +39,13 @@ func r86axPrepareNode(t testing.TB, d *NodePoseDefinition, before *NodeHintState
 }
 
 func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
+	t.Run("zero_result_reads", func(t *testing.T) {
+		var absent *NodePoseResult
+		empty := &NodePoseResult{}
+		if absent.Info() != (NodePoseResultInfo{}) || empty.Info() != (NodePoseResultInfo{}) || absent.ClassicInput(73) != (ClassicSampleInput{Opacity: 73}) || empty.ClassicInput(73) != (ClassicSampleInput{Opacity: 73, NodePose: empty}) {
+			t.Fatal("空结果或零值读面改变")
+		}
+	})
 	t.Run("current_time_immutable_flight_and_allocation_roots", func(t *testing.T) {
 		definitions, _ := r77CompileAttachments(t, []byte(r86axStaticNodeSource), ClassicTextMDL)
 		d := definitions.NodePose
@@ -61,6 +68,12 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 		info := current.Info()
 		if current == old || current.body != old.body || info.BodyKey != oldInfo.BodyKey || info.RibbonFrameStamp != in.Stamp || info.LastPoseStamp != in.Stamp || info.Time != in.Time || info.Camera != in.Camera || info.InstanceWorld != in.InstanceWorld || info.PreF != in.PreF || info.Key != in.Key || !info.Ordinary || !info.Published {
 			t.Fatal("静态正文未共享或新逻辑外头不完整", info)
+		}
+		// 第十四批公开DTO从结果头、定义与body组装；期望沿真实输入和原逐word摘要独立填写。
+		definitionInfo := d.Info()
+		wantInfo := NodePoseResultInfo{RibbonFrameStamp: in.Stamp, Key: in.Key, Ordinary: true, DefinitionKey: definitionInfo.Key, SourceSHA: definitionInfo.SourceSHA, Format: definitionInfo.Format, Target: definitionInfo.Target, NodeDomain: in.NodeDomain, LastPoseStamp: in.Stamp, Time: in.Time, InstanceWorld: in.InstanceWorld, Camera: in.Camera, PreF: in.PreF, Published: true, BodyKey: r115NodePoseOldWordKey(current)}
+		if info != wantInfo || current.ClassicInput(73) != (ClassicSampleInput{Time: in.Time, InstanceWorld: in.InstanceWorld, Camera: in.Camera, Opacity: 73, NodePose: current}) {
+			t.Fatal("完整Info或ClassicInput漏字段", info, wantInfo)
 		}
 		if next != before || !slices.Equal(next.type0, oldType0) || !slices.Equal(next.type3, oldType3) {
 			t.Fatal("无轨历史未共享原根或错误推进")
@@ -86,6 +99,11 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 				t.Fatal("附件未消费同正文的新逻辑时间", attachments, err)
 			}
 		}
+		badBody := *current
+		badBody.body = nil
+		if _, err := definitions.Attachments.Sample(&badBody); err == nil || err.Error() != "ATCH共同pose：节点pose来源或执行域不符" {
+			t.Fatal("缺正文结果绕过原来源错误边界", err)
+		}
 		measure := func(roots []NodePoseBudgetRoot) uint64 {
 			var bytes uint64
 			if err := VisitNodePoseAllocations(roots, func(_ any, size uint64) error { bytes += size; return nil }); err != nil {
@@ -98,6 +116,20 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 		quote, err := d.Quote()
 		if err != nil || two-one != uint64(unsafe.Sizeof(NodePoseResult{})) {
 			t.Fatal("共享正文或hint被重复归账或新结果头漏账", one, two, quote, err)
+		}
+		staticStamp, staticTime, staticCamera := r16Stamp(3), ClassicTime{Sequence: 0, FrameMS: 75, GlobalElapsedMS: 75}, r49Camera()
+		staticCamera.Eye[0]++
+		var reused *NodePoseResult
+		if allocations := testing.AllocsPerRun(10, func() {
+			reused, err = current.ReuseStatic(staticStamp, staticTime, staticCamera)
+		}); err != nil || allocations != 1 {
+			t.Fatal("静态重封没有只分配独立结果头", allocations, err)
+		}
+		wantStatic := wantInfo
+		wantStatic.RibbonFrameStamp, wantStatic.LastPoseStamp = staticStamp, staticStamp
+		wantStatic.Time, wantStatic.Camera, wantStatic.PreF = staticTime, staticCamera, true
+		if reused == current || reused.body != current.body || reused.Info() != wantStatic || current.Info() != wantInfo || old.Info() != oldInfo {
+			t.Fatal("静态重封漏更新本头或改写旧World、摘要及头")
 		}
 
 		started, stop, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)

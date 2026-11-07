@@ -230,7 +230,7 @@ func TestR77AttachmentSampleFromAcceptedPose(t *testing.T) {
 		if pose == nil || publishedNodes != 1 || publication.ClassicInput(255).NodePose != pose {
 			t.Fatal("混合下游没有共借唯一出版")
 		}
-		if _, err = d.PRE2.sampleNodes(PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: pose.info.Time, ModelWorld: pose.info.InstanceWorld, Camera: pose.info.Camera, NodePose: pose}); err != nil {
+		if _, err = d.PRE2.sampleNodes(PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: pose.info.Time, ModelWorld: pose.body.instanceWorld, Camera: pose.info.Camera, NodePose: pose}); err != nil {
 			t.Fatal("PRE2未消费共同pose", err)
 		}
 		geometry, err := d.Classic.NewSampler().Sample(r46ClassicInput(t, d.Classic, pose))

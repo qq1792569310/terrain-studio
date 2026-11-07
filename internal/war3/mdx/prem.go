@@ -162,7 +162,7 @@ func (d *PREMDefinition) Sample(pose *NodePoseResult) ([]PREMSample, error) {
 	if d == nil || pose == nil || pose.definition == nil {
 		return nil, fmt.Errorf("PREM缺已发布共同pose")
 	}
-	if err := validateNodePose(pose, d.nodePose, ClassicNodeGameArithmetic, pose.info.Time, pose.info.InstanceWorld, pose.info.Camera); err != nil {
+	if err := validateNodePoseSource(pose, d.nodePose, ClassicNodeGameArithmetic); err != nil {
 		return nil, fmt.Errorf("PREM共同pose：%w", err)
 	}
 	if pose.definition.info.Key != d.nodePose.info.Key || len(pose.body.globals) != len(d.globals) {
