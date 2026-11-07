@@ -12,9 +12,9 @@
 | 基线提交 | 第二十七批产品e99cd0b（C源84d34d1）；正式1e0e118实图通过，上一profile-r23。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、effect_frame.go、attachment_runtime.go、新ordinary_preview_test.go；必要直接私有调用测试适配。根文档/一次单帧诊断/组合/实图。纯核/render/FW/libs不改。 |
-| 下一步 | 提交第二十七批正常结果后profile-r24，按新热点再定施工。52WT已清，恢复峰值与第二十批保留。 |
+| 下一步 | profile-r24已收口；按矩形编辑当前大头确定作者调度页/WPM整批复用合同。52WT已清，恢复峰值与第二十批保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 正常FPS提高8.64%、CPU少7.13ms/帧，下一profile核节点/标量准备剩余成本；稳态多20.76MiB与恢复峰值原因仍未证。 |
+| 待证假设 | 效果发布已降至30.959ms/帧，矩形作者逐块schedule COW与维护WPM仍占0.22/0.28CPU秒；整批复用收益待实施，恢复峰值原因未证。 |
 | 最近验证 | C五旧父首过，新父修RIBB夹具后通过；根三消费者首过。build-r26/combined-r26首过，三类编辑/历史/恢复/保存冷开、256项Scalar及三图已核；无全套/新race。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
@@ -46,6 +46,10 @@ GPU分工已核当前源：render/assets/model.vert按samplePage矩阵在GPU处�
 正常实图：1e0e118正式perf-ordinary-preview-r26，combined-r26一次通过。494次Present/20.086s，24.594 FPS（前22.639，提高8.64%），CPU59.21ms/帧（前66.34，少7.13ms）。小笔画apply/Undo/Redo中位0.178/0.172/0.246s，前0.168/0.251/0.172；拖动0.431/0.172/0.278s，前0.514/0.232/0.269；矩形0.637/0.576/0.606s，前0.657/0.651/0.621。服务端apply小笔画0.1151→0.0857s、拖动0.3842→0.3285s、矩形0.5757→0.5277s；拖动作者0.1716→0.1535s。小笔画客户端apply/Redo与拖动Redo没有同向改善，沿原100ms轮询口径，不把服务端与客户端差额全当网络或计算。冷开10.270s（少0.632）、保存1.820s（少0.151），稳态Private1477.27MiB（多20.76），最终/峰值1724.60MiB（峰值少24.28）。本轮rect末Private1461.83MiB，recover后升到1724.60；仍不能由峰值下降排除恢复内存问题。条件为同图/机位、新PID、暖10秒/两窗10秒，无并行构建测试、未清OS缓存；单次观察不作统计显著或单模块全因果结论。
 
 三类HTTP编辑、历史、恢复、新帧、保存审计与新PID冷开通过；9927点变化，仅doo/w3e/wpm变化，3110成员无增删/内部变化，前缀/写集保全、冷开全点相同。返回/冷开各128项Scalar查询，sample1212/40、revision35/1；逐槽实际pose允许旧于当前Frame。默认/广角/返回29/292/29发射器、19/29/19绘制、可见存活5976/4797/4637；完整稳态21349发射器/6710模型/310962存活/429437槽。三PNG根已看，未见明显新增缺失，不作全视角、持续长笔画、原机像素或独立GPU时间保证。原件profile/xfsj-combined-r26/result.json、save-audit.json、build-r26/build-result.json及normal-summary.json。先提交本结果，再profile-r24；普通节点函数签名已增加共同节拍输入，overlay沿原20阶段仅适配该签名，不新增诊断范围。
+
+阶段后profile-r24：source9d4641b、产品e99cd0b，沿原20阶段/25替换，仅适配普通节点新签名；四窗一次通过。稳态20.124s/471 Present，诊断23.405 FPS/63.69CPUms每帧，正常仍24.594。inclusive均值Tick38.890ms、效果发布30.959ms（前34.785）、节点4.726ms（前5.687）、标量1.005ms（前1.986）、renderer6.260ms。节点worker6.45→5.88CPU秒，内部prepare4.03→2.40，标量worker2.16→1.27；本轮帧数更多，按帧或整窗口分别列，不把父子相加。分配13561.31MiB/17540025次，28.7926MiB/37240次每Present，前36.0209MiB/58534次；26自然GC/0强制。471/472/473端点不同，非独立GPU时间。
+
+drag整runBrushStroke257.18ms（前252.81），作者184.80ms、作者至Apply88.33ms、Apply至呈现117.79ms；最长Tick196.75ms（前201.73）。rect三次PlanMaintenance535.94ms（前550.54），renderer Apply合计56.13ms，作者apply314.61ms；最长Tick326.22ms（前265.56），不能把正常均值改善当编辑长帧消除。小笔画最长Tick65.52ms（前60.09）。rect CPU维护0.54s未减、WPM重建0.28s；作者PrepareAuthor0.36s，其中scheduleSet0.22s。peek已核0.22s的唯一调用者为prepareAuthor，并非已有writer的prepareSchedule；当前topology.go最终updates循环仍每chunk双pageSet，重复制/重封同页。维护WPM同冻结Stage中普通2×2细格共享tile与nearest点，六许可重复逐像素求值；特殊模型纹理像素仍可能各不相同。下一步优先这两段编辑大头，不把map/hash单项排名直接当微优化任务。CPU作者页/立即WPM反馈必须在提交前可读，逐小块GPU派发再读回会增加边界；先按已有私有页和稳定输入合批，未测GPU方案不得宣称无收益。恢复峰值仍保留，四窗没有recover/save。原件profile/xfsj-profile-r24、profile-{cum,flat,publish-lines,rect-author,rect-lines,rect-callers}-r24.txt及verification-summary.json；此阶段更新完成后才形成下一施工合同。
 
 ## 第二十六批整笔作者FIFO合同（2026-11-07）
 
