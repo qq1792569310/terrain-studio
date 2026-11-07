@@ -42,6 +42,8 @@ PRE2有已成功准备且与本次定义／域／Time／World／Camera匹配的N
 
 第十五批PRE2每个粒子池的particles和slots可为同一无指针uint32底层块中的两段不重叠视图；经典粒子仍32字节、各逻辑len/cap及PoolSlot不变。原增长/首写候选独占、live/free顺序、完整摘要与真实释放时机保持；不同发射器不共用底层块，公开快照不外借可写池。
 
+第十六批PRE2容量策略改为真实增长时cap=原1.15倍公式得到的desired，不再取2次幂；len、有效PoolSlot、出生/回收顺序及数值不变，rate下降不缩高水位池。Cost和完整Snapshot如实报告新cap，独立粒子条数限制仍按真实已分配槽计算；render快照字段和字流保持，不承诺原生分配容量复刻。
+
 
 
 

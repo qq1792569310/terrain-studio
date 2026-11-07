@@ -6,16 +6,28 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第十五批已合入，CPU/功能实图通过，正常性能回退已记录并作新诊断；综合收益未证。 |
+| 轮次 | 综合性能第十六批：PRE2容量按实际槽数分配，和每池单块布局组合；第十五批整机收益未证。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式e5a484a／perf-pool-backing-r14。后续构建继续用独立槽。 |
 | 阶段 | 最近正常实图13.615 FPS、冷开11.924s、保存1.915s、稳态Private1491.95MiB、小笔画0.245s；综合优秀目标未完成。 |
 | 基线提交 | 第十五批产品e101443，正式及诊断e5a484a；上批65e0192与旧诊断13259f3保各原来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx/pre2_runtime.go、必要私有池分配文件及直接测试；不改公开粒子/快照类型、app、HTTP、shader、保存或求值。 |
-| 下一步 | 累计34WT已清。根确认2次幂cap的未用尾段不承担后续增长，下一批先更新容量合同再改按实际槽数分配，与本次单块布局组合；不重跑同一剖析或旧基线。被拒临时目录保持。 |
+| 本批白名单 | A：mdx/pre2_runtime.go的ensurePool及直接容量/条数测试，必要时仅补单块分配helper的非2次幂输入测试；公开类型/app/HTTP/shader/保存/实际求值不改。 |
+| 下一步 | 独立WT落实下列容量合同；根源审/组合/正常实图，合入后清WT。此前34WT已清，不重跑r13剖析或旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新r13池分配约162万次、每帧总分配57.284MiB，但池字节有取整增加且正常帧率下降；不能归因为单一函数。去掉未被利用的额外cap可减预留/清零，保实际1.15倍槽数与出生行为，实际综合收益待测。 |
 | 最近验证 | A六父checkptr=2、根两父首轮通过；e5a484a正式HTTP编辑/历史/恢复/保存审计/新PID冷开和两次128项查询通过，三图已看；新稳态r13一次完成。未跑整包/race/独立GPU计时，不称本批整机性能改善。 |
+
+## 综合性能第十六批实施合同（2026-11-07）
+
+根已沿全部PRE2产品cap引用核清：粒子池cap只用于增长统计、Cost、首写分配及完整逻辑摘要；没有append或把len扩至旧cap尾部的路径。ensurePool一旦desired超len始终重建两列，旧2次幂预留没有减少增长次数。按用户舍弃原生1:1、优先Go综合性能要求，本批改变内部容量策略，不再保留该未使用尾段；实际粒子槽、随机和视觉计算保持。
+
+- ensurePool保原两次f32乘法、1.15因子和p2ftouiLow32，desired≤len继续直接返回；真实增长时capacity=uint64(desired)，不向2次幂取整、不增加几何增长或另一内存额度。生产可达状态始终len(particles)=cap(particles)=len(slots)=cap(slots)，初始nil为0；参数降低不缩现池，仍等原空池aux或真实退休释放。现目录held/active/retired的存储策略不改。
+- 保单块newPRE2Pool及完整copy、oldLen新槽生成、free LIFO、live前缀、poolShared/stateShared和旧根隔离；所有有效PoolSlot及可出生数量仍由原len决定，不减少1.15倍实际槽。原MaxInt/40容量边界和独立MaxParticles条数检查保留，只按新的真实分配槽数算extra/sums，不删/绕数量门，不添加重复校验。
+- Cost.AllocatedParticles和完整Snapshot中的cap按实际新容量报告，完整逻辑摘要因此自然变化；render快照的实际粒子字段/字流及公共字段形状不变。原容量断言18/32改为18/18、230/256改为230/230等，只是本合同有意改变的布局/数量统计，不能连带调整粒子值、年龄、随机词、flags、len/free顺序或历史expected。
+- A在现增长/失败父中补实际条数边界：230槽的成功/不足额度拒绝、旧池与sums不变，降低rate仍保高水位；所有预期由固定输入独立计算，不从got回填。单块helper补非2次幂capacity=18的完整容量分离用例，旧helper所有权与布局保持。冷实际池COW及退休仍沿原公开fixture。
+- 定向六父一次并对mdx启用checkptr=2：TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL、TestR13PRE2PoolGrowthPreservesCapacity、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestPRE2SlotDirectoryLegacySequence、TestPRE2PoolSharedBacking。其余直接容量断言机械适配并注明本批来源；不跑整包/race或再跑普通同组。
+
+复用A在tmp/wt/perf-pre2-exact-capacity实施，证据pool-capacity-cpu-r0.jsonl、pool-capacity-go-env-r0.json，继续tmp/perf-20261107/2GiB。根组合R13时钟/暂停与R16混合两父，再一次正常同图；容量优化的收益仍需实测，不把上一批回退归因强行闭合。
 
 ## 综合性能第十五批实施合同（2026-11-07）
 
