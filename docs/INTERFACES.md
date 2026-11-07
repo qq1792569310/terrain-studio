@@ -20,6 +20,8 @@ PRE2发射器私有身份索引允许在候选间共享，只有真实插入／�
 
 第七批地形调度视锥平面点积使用Go float64逐项中间算术及原float32存储点，允许近边界末位差异，不要求big.Float的64位有效尾数。角点选择、六面顺序、有限性与符号位门（+0拒绝／-0接纳）保持；不加epsilon，不改变scope身份、调度生命周期或作者／保存接口。
 
+第八批scalar查询头共享已冻结的scalar结果列及身份布局，完整ScalarObservation按实际查询构造，JSON与缺项语义保持，错误由查询传播；prepare仍验证clock／完整源／publication。每次接纳更新公共Frame与逻辑pose，重送只改Frame并共享原结果，不回指运行状态／node结果／hint根。`EventDefinition.EventGlobalClock(ordinal)`只对冷验证的源序号返回全局编号和周期两个值，非全局周期为0；旧复制getter不变，不导出事件Frames的可写别名，不改越键或事件能力。
+
 
 
 

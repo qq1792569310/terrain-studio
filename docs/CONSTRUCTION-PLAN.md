@@ -6,16 +6,28 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第七批已验：地形调度视锥点积原生浮点；前六批保正式来源。 |
+| 轮次 | 综合性能第八批：按查询生成标量观测、EVTS全局时钟元数据按值读取；前七批保正式来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f387e25／perf-frustum-r6。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.383 FPS、冷开11.947s、保存1.833s、稳态Private1518MiB、小笔画0.309s；综合优秀目标未完成。 |
 | 基线提交 | 第七批产品418b2b0，正式构建f387e25；正常测量不随维护HEAD更新而改写来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第七批产品已收口；当前维护已验结果及下一步选题，新的产品范围先落盘审定。 |
-| 下一步 | 优先审定标量观测按查询构造、共享冻结scalar结果指针列，减少每帧全量观测复制；同时评估现EVTS定义/全局序列的只读借用，避免逐访问深复制。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
+| 本批白名单 | C：app/scalar_runtime.go、node_runtime.go、effect_frame.go、playback_query.go，必要私有接线及直接测试；A：mdx/events.go、events_r84_test.go、app/event_runtime.go及原R84直接测试。两路不交叉文件，公开HTTP字段不改。 |
+| 下一步 | 两WT perf-scalar-observe／perf-event-clock实施；根源审／最小组合后正式实图对照f387e25。粒子池复制留后续存储设计，不改原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
+| 待证假设 | 第六批已去map细分分配，但仍每帧主动填完整ScalarObservation；共享冻结scalar结果并在查询时构造可继续减值复制。EventDefinition.Events的热调用深复制可由所需两个时钟字段的读取替代。收益须组合实测，旧r5数字不冒当前剩余总量。 |
 | 最近验证 | 第七批两调度父首轮通过；正式f387e25实图三类编辑／历史／恢复、三成员审计、新PID全点冷开及广角返回通过。FPS基本持平，稳态内存/保存和小笔画/峰值方向不同；非最终全仓、未测独立GPU时间。 |
+
+## 综合性能第八批实施合同（2026-11-07）
+
+根已核当前消费者：scalarPublished只由ReadPlayback／SelectedPlayback读取，重送只改Frame；ordinary prepare的完整来源和不透明Prepare结果门先于观测构造。eventFrame.visit对复制出的Events仅取GlobalSequence、对GlobalSequences仅取对应周期，Frames实际由Definition.Crossed内部读。因此不新增整表BorrowEvents／全局数组借用接口，改用窄的按值读取，避免扩大可写别名面。
+
+- C的scalarObservations只持已冻结的scalar结果视图（共享同一结果指针列和身份布局）、本次公共Frame及逻辑PosePublishSerial。prepareOrdinaryScalars仍完整求值并保clock／fullKey／publication错误门，但不逐对象创建ScalarObservation或重复查询首geoset／layer。成功完整帧冻结结果后才同时接纳查询头和renderer输入；旧表／结果／hint不改。
+- lookup在请求的ObjectID槽上调用既有scalarObservation，按原字段返回值副本；纯节点／不存在／未发布仍缺项，真实构造错误向ReadPlayback／SelectedPlayback传播，不吞成缺项。原helper的定义匹配与geoset／layer错误语义保留。重送只复制小头并改Frame，逻辑pose、旧结果和旧查询头不变，不再复制全列；frozenClock清空scalarPublished的入口保留，防止Times回指旧帧结果链。
+- 查询只共享scalar结果列，不持普通状态、node结果或hint根；同通道共享不改变两类renderer结果视图的隔离。可删除不再使用的scalarCount／observation槽编号，纯节点资格沿冻结源定义或实际已发布结果判断；不新建缓存、代次或逐帧完整性检查，不改JSON字段／序列控制／作者保存。
+- A新增`EventDefinition.EventGlobalClock(ordinal uint32) (globalSequence int32, duration uint32)`，供现已冷验证EventResourceBinding.SourceOrdinal读取。只取冻结events[ordinal].GlobalSequence及其globals周期，非全局返回原负编号和0；不重验已校验绑定，不增加帧数组或全局数组可写别名。原Events／GlobalSequences复制getter、定义key和编译ABI保持。
+- eventFrame.visit逐binding调用该接口，保原窗口、source ordinal、global游标COW、Crossed／emit／随机及访问顺序；只删除两份未被热链实际需要的整表复制，不扩事件／脚本能力。接口和唯一app调用点由A同WT实施，C不得改event_runtime.go。
+
+C定向CPU沿TestR34HostScalarOwnershipAndRecovery、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestStaticOrdinaryFrameReuse、TestR86axStaticNodePublication五父，补同列共享、旧查询头/重送、缺项及错误传播必要断言，机械适配直接私有测试。A沿mdx TestR84EventDefinitionCompilePositionAndRoots与app TestR84EventCrossingSpawnSplatPauseSeekHideReframe两父，前者补固定已知编号/周期并保复制getter隔离，后者保实际全局/普通越键。根合并后最小生命周期组合及同地图正常实图，不跑整包或重复原基线。WT为tmp/wt/perf-scalar-observe／perf-event-clock，证据仍tmp/perf-20261107、2GiB范围。
 
 ## 综合性能第七批实施合同（2026-11-07）
 
