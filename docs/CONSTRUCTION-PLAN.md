@@ -11,8 +11,8 @@
 | 阶段 | 最近正常实图16.114 FPS、冷开10.181s、保存1.821s、稳态Private1476.62MiB、小笔画0.381s；综合优秀目标未完成。 |
 | 基线提交 | 第十六批完整产品944a3d7，正式e40c71b；上一正常及最近诊断仍为e5a484a，不能把旧分项计数冒充当前。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A1：mdx/pre2_sample.go的统一delta入口及直接测试；A2：mdx/node_pose.go矩阵分配和直接测试；C：app/effect_frame.go、shore_runtime.go移除delta列并接新入口。接口文档由根维护，无新HTTP/保存/渲染能力。 |
-| 下一步 | A1/A2独立WT实现，A1合入后C接线；根源审、三父组合与一次正常实图。此前37WT已清；不重跑旧基线，被拒临时目录保持。 |
+| 本批白名单 | A1统一delta3ac6531、A2双列7b9ac5d、C接线848945a及测试计数修正aba8d7f已合入。剩根正式实图、现行文档与一次冷开/稳态/保存诊断，不扩产品能力。 |
+| 下一步 | 正常combined-r16/build-r16后，复用现overlay与握手做一次同来源三阶段profile-r14，补冷开/保存直接热点。41WT已清；不重跑旧基线，被拒临时目录保持。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 本批FPS/加载/保存/内存较上批改善，小笔画变慢；单次组合结果不证明各模块贡献。下一步可减少delta短期分配及节点双列make，但需核生命周期和allocator取整，不凭少一次make保证收益。 |
 | 最近验证 | 容量六父checkptr首过；节点八父race分两次覆盖（首轮七父通过/R115夹具失败，补真实消费者后仅R115通过）；C三父与根三父首过。e40c71b实图编辑/历史/恢复/保存审计/新PID冷开及两次128项查询通过，三图已看。 |
@@ -34,6 +34,12 @@
 复用A1/A2在tmp/wt/perf-pre2-uniform-delta、perf-node-matrix-pair；C待根合入A1后新建tmp/wt/perf-effect-uniform-delta。证据pre2-uniform-delta-cpu-r0.jsonl、node-matrix-pair-cpu-r0.jsonl、effect-uniform-delta-cpu-r0.jsonl及各go-env-r0.json。根组合R79 PREM、R92e事件附件和R86ax普通静态节点三个app父，再一次正常combined-r16/build-r16；继续tmp/perf-20261107/2GiB及固定工具环境，不并行产品计时。性能只报告组合真实观察，allocator取整与当前瓶颈变化不从旧profile推测为新实测。
 
 组合发现的上批测试适配遗漏：848945a组合中R79/R92e通过，R86ax在static_node_publication_r86ax_test.go:118仍要求三个共享身份而失败。其check先调用Info，按第十六批合同实际已存在独立32字节摘要值；静态重封应共享body、两个矩阵视图及该摘要值共四身份，旧“三项”断言过时。此处不改产品，不重跑上批基线；授权C在tmp/wt/perf-node-key-count修正该父中已请求Info后的精确共享计数与来源注释，保全部矩阵/时间/来源/旧bundle断言。根仅复验此父到combined17-r1.jsonl，已过两父保r0原件。此前C三父是在按需摘要合入前的基线执行，不能冒充合入后的此项覆盖。
+
+实施与CPU：A1源84204e→3ac6531，四父首过（0.209s）；A2源31c9fff→7b9ac5d，首轮五父中四父通过，新增R46夹具目标未列入needed而被NodeWorld拒绝，换既有真实附件祖先链后仅该父r1通过（0.251s），产品三行未改。C源b843dc9→848945a，三个既有父首过（0.582s）；根组合R79/R92e通过，R86ax旧三身份计数失败；C源a740503→aba8d7f只改计数/注释，根仅R86ax复验通过（0.520s）。上述结果跨不同来源和两次局部复验，不称单次全绿。原件各cpu-r0/r1与combined17-r0/r1.jsonl、来源/status/实际go-env；Go1.26.0、遥测off，41个本目标WT/junction已清，分支保留。
+
+本批追加一次诊断的必要性：此前诊断只覆盖稳态，最近两批已改变容量、摘要与分配链，尚无当前冷开/保存热点证据。沿已验generate_overlay.py的当前20阶段定义与文件握手，仅在tmp工具xfsj-load-save-profile.py前后增load/save窗口：新PID实际开图至可呈现→热身10秒→稳态20秒→原中心81×81偏移命令一次→SaveAs。复用common.launch/author/save和既有客户端，不重做三类循环、审计或再次冷开；这些功能由此前正常实图覆盖。相较重复全验收约80秒，新工具约45秒并一次得到三个缺项，只有窗口与结果采集改动；仍同原图只读，SaveAs留独立bin槽，采样结果不覆盖正常计时。诊断不加新产品接口/预算/常驻代码，工具保存sourceSHA与失败原件。
+
+旧r13样本继续只作路线依据：spawn累计0.57s，其中math.sin/cos合计0.14s，现粒子积分已无big.Float；暂不另开Sincos微调矩阵，不据此认定其无效。map控制字匹配2.59s分布于多条链，getEmitter仅0.19s、getModel0.21s，不把总map成本归到某一个索引或先造稀疏表。原件profile-spawn-cpu-r13.txt、profile-maps-cpu-r13.txt；本轮没有为这些旧样本重跑产品。
 
 ## 综合性能第十六批实施合同（2026-11-07）
 
