@@ -9,13 +9,13 @@
 | 轮次 | 第二十五批：高度依赖Query用有界位集合与区间写入，减少编辑整段哈希/排序成本。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式95960ef／perf-render-workset-r23，后续仍独立槽。 |
 | 阶段 | 本批功能实图通过，正常21.869 FPS；小笔画0.248s、拖动0.651s、矩形0.810s较前回退，综合性能未收口，整体优秀目标未完成。 |
-| 基线提交 | 32355dc维护检查点，产品25b81ec、正式95960ef；阶段结果dade1e2提交后profile-r21已完成。 |
+| 基线提交 | 第二十五批产品b2b14f6（A源fa97abd），定向/组合首过；前正常仍95960ef，profile-r21已完成。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A：war3/cliff/dependencies.go仅Query/资格区域、可新增height_query_set.go及直接测试，height_qualification_test.go适配私有集合参数；根文档/editdoc组合/实图。其它算法、app、render、FW/libs不改。 |
-| 下一步 | A在tmp/wt/perf-height-sets实施；根源审、两项editdoc组合及build-r24/combined-r24。提交本阶段结果后profile-r22。49WT已清，第二十批WT保留。 |
+| 下一步 | 根build-r24/combined-r24，提交本阶段结果后profile-r22。50WT已清，第二十批WT保留。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 本批FPS高9.30%、CPU少7.97ms/帧，但三类apply慢0.061/0.131/0.092s；因果待profile定位，不能归为确定波动，也不据单次回退否定整段复用。 |
-| 最近验证 | B七父分两轮通过，根R16/R46首过；95960ef编辑/历史/恢复/新帧/保存审计/冷开/查询/三图首轮通过。编辑延迟回退待处理。 |
+| 最近验证 | 本批A六父九子8.257s首过，根两个editdoc父0.387s首过；新正常实图尚待。前批100ms轮询口径保留，实际服务端时间一并比较。 |
 
 ## 优化优先级与阶段决策（2026-11-07用户补充）
 
@@ -37,6 +37,8 @@ r21矩形三次作者/维护中HeightDependencies.Query仍占0.50CPU秒，行级
 - A CPU仅一次六父：新父、TestHeightQualificationRegionUnion、TestR6CliffHeightNativeAndValueReverseReference、TestR6CliffHeightWholeChunkNormalReference、TestR10TopologyCOWDependenciesRuntimeGroundAndLimits、TestR9SpecialHeightDependenciesCOWAndRestore。没有新增并发，不跑race。根两项editdoc：TestTerrainGlobalSmoothMatchesBrushAndHistory、TestR21HeightPathingScheduleAndFailureAtomicity，再单次正式build-r24/combined-r24；提交结果后profile-r22。先记录失败、修实际原因，仅复验受改集合。
 
 A由新Sol/max代理在tmp/wt/perf-height-sets具体施工，根不代写产品；临时modfile引用固定主仓FW，不删占位/建junction，沿Go1.26.0/遥测off与2GiB。根串行合并、标准Git清本批WT，保用户文件/原图/config/旧暂停或已拒WT。当前仅合同审定，是否改善small/drag/rect与FPS待实图，不预填结果。
+
+实施与组合：A源fa97abd→主线b2b14f6，仅四个cliff白名单文件。Query复用qual作输入去重，normal首次置位才反查同一依赖，reverse清除native后升序，资格种子以独占位列冻结；闭区间跨字/尾字掩码与各输出nil/独立正文已源审。A六父九子首轮8.257s通过，原height资格map参照和旧独立预期保持；根b2b14f6的两个editdoc父首轮0.387s（JSON包0.388s）通过。原件height-sets-cpu-r0.*、combined25-r0.jsonl及source/status/go-env。无race/全套/产品预跑。新WT标准Git移除成功，累计50；旧被拒WT和正式/验证原件保持。实际收益待build-r24/combined-r24。
 
 ## 第二十四批渲染器场景工作列表合同（2026-11-07）
 
@@ -64,6 +66,8 @@ B由新Sol/max代理在tmp/wt/perf-render-workset实施，不承担调研/归档
 阶段后profile-r21：正常结果提交dade1e2后同产品25b81ec、原20阶段/25替换；20.122s/444 Present，诊断22.065 FPS/66.16CPUms每帧，不能覆盖正常21.869。inclusive均值Tick41.522ms（前50.500）、效果发布33.609ms（前34.489）、普通节点5.473ms，renderer准备6.228ms（前14.372，少8.144）。renderer累计2.61CPU秒（前4.83），隐藏过滤0.44s（前1.39）；节点prepare4.10s、PRE2发布2.53s，当前主要帧内成本回到效果侧，旧目录热点不再连续细修。分配15940.66MiB/25954932次、每帧35.902MiB/58457次，31自然GC/0强制GC；444/445阶段端点不同，父子不相加。
 
 编辑分相位（原正常票据，不重跑）：small服务端总时长中位0.1277→0.1298s，clientOutsideServer中位0.0618→0.1364s，外部部分包括请求、轮询及返回状态，不能全叫GPU/编辑计算回退。drag服务端0.4708→0.5232s、外部0.0488→0.1274s；rect服务端0.6792→0.7167s、外部0.0388→0.0931s，服务端也有增加，不宣称全面非回退。新诊断small apply中位0.1627s仅作波动对照，不回填正常0.2476s。r21三Stamp8.48ms而三笔画74.77ms，drag16Stamp205.03ms/整笔390.61ms，FIFO等待仍存在；rect三维护520.65ms，维护CPU0.49s/HeightDependencies.Query0.50s，较r20的0.51/0.50s基本相当。Query行级中资格区间扩展0.22s，并有多组map插入和排序，整段有明确可替换成本；下一批优先有界网格集合与输出枚举，不微调单一排序比较器。rect全局Step0.32CPU秒/333.02ms（44次）仍为次级候选，未改延期语义。原件profile/xfsj-profile-r21及profile-cum-r21.txt、profile-render-cum-r21.txt、profile-rect-author-r21.txt、profile-rect-query-list-r21.txt、profile-rect-global-r21.txt；phase完整数值记verification-summary.json的editPhaseComparison。
+
+工具相位补充：根已核tmp/edit-batch-20261105/accept/common.py的author先读state、提交并等job，再settled读同版新帧；底层tmp/accept-0.17.52/accept.py的Client.wait每次未满足后sleep(0.1)。clientOutsideServer包含这一100ms轮询量化及前后状态请求，不能等同纯网络或产品计算。本轮不改harness、不重测旧基线，后续同时看原客户端口径与实际job时间；该事实只能解释可能波动来源，不能消去drag/rect已有服务端增量。
 
 ## 第二十三批普通PRE2屏外低频合同（2026-11-07）
 
