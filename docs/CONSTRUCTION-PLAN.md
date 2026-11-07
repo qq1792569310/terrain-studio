@@ -6,16 +6,32 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十一批：屏外普通模型只计算CPU效果消费者节点。 |
+| 轮次 | 第四十二批：按不可变根取消编辑作者阶段的重复资格和地表比较。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式f283c47／perf-effects-node-r40，build-r40 ready。 |
-| 阶段 | 第四十一批正常结果已提交deb4f88，新profile-r38四窗首过；节点均值约减半，剩余编辑作者拓扑与主发布整段进入根只读比较，未授权下批。 |
-| 基线提交 | 本批从3a41c7f（产品1e939a8）开始；正常对照28b7b29、profile-r37源2abcac7。 |
+| 阶段 | 第四十一批及profile-r38已完成；根已确认作者阶段两处未变根的整段重复计算，本批合同审定，待A实施。 |
+| 基线提交 | 本批从8e14842（产品6db026e）开始；正常对照f283c47、profile-r38源deb4f88。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A普通节点计算范围/紧凑矩阵及效果读者；C按真实cull选择并入镜补全；B拒绝不完整网格姿态。详见本批合同。 |
-| 下一步 | 根按新profile比较编辑作者拓扑和剩余主发布的整段工作，先确认可省工作与消费者再立下批；不继续Query/节点小项，GPU未改不重复gpu-r4。 |
+| 本批白名单 | A仅cliff/topology.go、dependencies.go及新topology_reuse_test.go；不改app/render/FW。详见本批合同。 |
+| 下一步 | A完整实施后根源审/定向CPU/合并清理，一次正常build-r41/combined-r41；正常提交后profile-r39四窗。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 节点2.976→1.428ms、每Present分配18.448→15.324MiB已在新诊断见到；正常拖动apply与矩形Undo反向，四窗不能归因恢复峰值或推为全场景收益。 |
+| 待证假设 | 新profile矩形planTerrain0.24CPU秒，拓扑0.23秒（含维护）；同根复用可省重复查询/并集及地表逐格比较，实际编辑收益待本批实图，不许缩资格或漏地表变化。 |
 | 最近验证 | 正常f283c47全流程首过；profile-r38源deb4f88、24阶段/28替换四窗首过，848Present/20.0219s，诊断42.354FPS单列，正常43.781FPS不替换。 |
+
+## 第四十二批作者阶段不变根复用合同（2026-11-08）
+
+根沿profile-r38先处理编辑作者大段：矩形planTerrain0.24CPU秒、prepareTopologyWithSealNative0.23秒（含维护，不能相加）；其中两次资格Query采样0.03秒、mergeQualification0.02秒、末尾GroundCell/Point逐格比较约0.04秒。拖动16stamp115.876ms，计划采样0.05秒。此处不继续修改此前已经优化的Query算法/范围，而是取消根已证明相同的重复整段执行。源码prepareAuthor明确清DirtyRebuildChunks/HeightChunks并延后几何；现updateChunks即使ids空也生成新依赖头，阻碍同根判定。已调度GroundCell只读groundPublications，Point只读points，二者实际根相同时整段地表比较结果必为空。
+
+这些结果由CPU作者资格、历史与渲染局部patch立即消费；迁GPU仍需同步读回且不能取消完整资格。先消除没有消费者价值的重复计算，保持精确现行结果，不新增GPU通路。本批与未变逐帧主发布工作独立；后续仍以新profile决定，不承诺单项改动能消除全部拖动等待。
+
+- A新GPT-6.1 Sol/max，tmp/wt/perf-terrain-root-reuse、codex/perf-terrain-root-reuse。仅`internal/war3/cliff/{topology.go,dependencies.go,topology_reuse_test.go}`；根调研/源审/集中验证/合并清理，A只具体实现及gofmt/静态编译。不得另派代理或修改app/render/FW/旧测试。
+- `HeightDependencies.updateChunks`在ids为空时直接返回`d.pagedCopy()`：保持原非paged→paged表示和真实bytes归一化，已有paged根直接复用，不为零变更造新头/空map。有实际ids保原更新与排序算法、前后依赖内容和首错。不能因结果看似相同复用已经改变的依赖根。
+- 拓扑资格先做原完整qualify集合、排序和一次before.deps.Query。只有before.deps与next.deps是同一不可变对象时直接保该完整结果；否则仍查next并按原mergeQualification求前后并集。NativeVisits/Execution等非资格字段仍来自before，全部资格点/格/块及升序/nil形状保持；原未知位、身份、层态与策略校验不删，不加跨笔缓存或全局池。
+- 在两个State均Scheduled且points与groundPublications两个不可变根分别相同的确切条件下，跳过末尾surfaceCandidates的GroundCell/Point逐格比较，ChangedSurfaceCells保持原空结果。根不同或未调度仍完整执行原比较。不得只按Deferred、净作者点或revision推测地表不变；Palette/PrimaryDisplay/真正维护/前缀与special变更不能误跳。已有mark、法线、DisplayDelta、调度封口/原错误时点保持，不扩大成其它派生优化。
+- 新精简父`TestTopologyUnchangedRootsReuse`用真实冷构造/调度/作者/维护路径覆盖：原paged依赖在无chunk改动时复用且旧根保持；原非paged输入仍转paged且bytes真实；高度作者地表未变时patch为空而资格完整（独立固定平坦网格预期），后继真正维护产生地表变化；真实display/拓扑变更根不同仍走完整前后资格/地表输出。不得手造合法State或从got回填期望；允许私有根指针断言，但注明其不可变结构来源，主要断言仍是公开正文和旧根。
+- 根CPU一次cliff五父：新父、TestPrepareAuthorSchedulePageBatch、TestR10TopologyCOWDependenciesRuntimeGroundAndLimits、TestR11RampTopologyDependenciesSurfaceAndCOW、TestR6CliffHeightNativeAndValueReverseReference。editdoc三父：TestTerrainGlobalSmoothMatchesBrushAndHistory、TestR21HeightPathingScheduleAndFailureAtomicity、TestR14NativeNormalMaintenancePreservesAuthorAndOldRoots。无新共享写/并发，不加race/整仓/FW全套。首错保原件、打回A修因，仅复验受影响集合。
+- 正常build-r41/combined-r41沿同原图/机位/三类HTTP编辑/Undo/Redo/暖恢复/保存审计/新PID冷开/三图；重点看作者段、矩形Undo及拖动实际尾，不以CPU局部节省直接推断客户端收益。正常结果先提交，再profile-r39原24阶段/28替换四窗；GPU未变不重复gpu-r4。
+
+本批tmp额度1GiB，0.17.52/FW7bcb102/libs14ec、Go1.26/遥测off及临时modfile规则保持。原图/config/用户文件/旧暂停与拒绝清理目标不动，不push/tag；新WT合入后及时清理。
 
 ## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
 
