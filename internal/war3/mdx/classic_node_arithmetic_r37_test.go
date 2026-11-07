@@ -304,7 +304,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		in.NodeDomain = ClassicNodeGameArithmetic
 		in.Time = ClassicTime{Sequence: -1, GlobalElapsedMS: 900}
 		nodes, e := pd.sampleNodes(in)
-		if e != nil || math.Float32bits(nodes[0][12]) != 0x3f2aaaaa {
+		if e != nil || math.Float32bits(nodes.stack(0)[12]) != 0x3f2aaaaa {
 			t.Fatal("-1公开组合新增拒绝/强选SEQ", nodes, e)
 		}
 	})
@@ -345,7 +345,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		normal := r37Sample(t, d, ClassicTime{Sequence: 0, FrameMS: 500}, nil)
 		shared := r37Sample(t, d, ClassicTime{}, pub)
 		root, e := pub.NodeWorld(0)
-		if e != nil || nodes[0][12] != 5 || root[9] != 5 || normal.Groups[0][9] != 5 || !reflect.DeepEqual(normal.Groups, shared.Groups) || pub.Info().NodeDomain != ClassicNodeGameArithmetic {
+		if e != nil || nodes.stack(0)[12] != 5 || root[9] != 5 || normal.Groups[0][9] != 5 || !reflect.DeepEqual(normal.Groups, shared.Groups) || pub.Info().NodeDomain != ClassicNodeGameArithmetic {
 			t.Fatal("三链没有同一次Game姿态", e)
 		}
 	})

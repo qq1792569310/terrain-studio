@@ -247,14 +247,18 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 		t.Fatal("publication没有借共同结果")
 	}
 	before := ribbonCopy(s.nodeHints.type3)
+	beforeStacks := append([]nativeNodeMatrix(nil), result.body.stacks...)
 	for i := 0; i < 2; i++ {
 		input := PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: result.info.Time, ModelWorld: result.info.InstanceWorld, Camera: result.info.Camera, NodePose: result}
 		stacks, err := pre2.sampleNodes(input)
 		if err != nil {
 			t.Fatal(err)
 		}
+		if stacks.plan != pre2.plan || unsafe.SliceData(stacks.stacks) != unsafe.SliceData(result.body.stacks) {
+			t.Fatal("PRE2视图没有直接借用已冻结的共同矩阵")
+		}
 		for j, node := range pre2.plan.nodes {
-			if stacks[j] != result.body.stacks[node.index] {
+			if stacks.stack(j) != result.body.stacks[node.index] {
 				t.Fatal("压缩槽误当visual ID", j, node.index)
 			}
 		}
@@ -264,8 +268,8 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 			t.Fatal("Classic未消费实际共同矩阵", err, sample.Groups)
 		}
 	}
-	if !reflect.DeepEqual(before, s.nodeHints.type3) {
-		t.Fatal("多消费者重复推进carry")
+	if !reflect.DeepEqual(before, s.nodeHints.type3) || !reflect.DeepEqual(beforeStacks, result.body.stacks) {
+		t.Fatal("多消费者重复推进carry或改写旧矩阵")
 	}
 	stamp := r16Stamp(2)
 	stamp.PosePublishSerial = 4
@@ -277,6 +281,9 @@ func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
 	bad.info.DefinitionKey[0] ^= 1
 	if _, err = classic.NewSampler().Sample(r46ClassicInput(t, classic, &bad)); err == nil {
 		t.Fatal("不同计划结果被接纳")
+	}
+	if _, err = pre2.sampleNodes(PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: bad.info.Time, ModelWorld: bad.info.InstanceWorld, Camera: bad.info.Camera, NodePose: &bad}); err == nil {
+		t.Fatal("PRE2将坏共同姿态回退为本地重采样")
 	}
 }
 

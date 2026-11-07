@@ -263,7 +263,7 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 			if err != nil {
 				t.Fatal("PRE2直接与共同节点路径", err)
 			}
-			r49Class(t, classicMatrix48(stacks[pre2.plan.groups[0][0]]), "NNNNNN001NNN")
+			r49Class(t, classicMatrix48(stacks.stack(pre2.plan.groups[0][0])), "NNNNNN001NNN")
 		}
 	})
 }

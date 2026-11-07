@@ -331,7 +331,7 @@ func TestR38GameNodeRotationArithmeticAndClosure(t *testing.T) {
 		state, pub, ps := r37MixedPose(t, raw)
 		shared := r37Sample(t, d, ClassicTime{}, pub)
 		matrix, e := pub.NodeWorld(0)
-		if e != nil || r38GroupBits(matrix) != wantMatrix || !reflect.DeepEqual(normal.Groups, shared.Groups) || nodes[0][0] != matrix[0] || nodes[0][1] != matrix[1] || pub.Info().NodeDomain != 1 || len(state.rings) == 0 || len(ps.models) == 0 {
+		if e != nil || r38GroupBits(matrix) != wantMatrix || !reflect.DeepEqual(normal.Groups, shared.Groups) || nodes.stack(0)[0] != matrix[0] || nodes.stack(0)[1] != matrix[1] || pub.Info().NodeDomain != 1 || len(state.rings) == 0 || len(ps.models) == 0 {
 			t.Fatal("实际三链不是同一次旋转", e)
 		}
 		// sampleNodes/pub为节点90度；真实PRE2后级另乘原Rz(pi/2)，Emitter约180度。

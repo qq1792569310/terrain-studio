@@ -101,30 +101,52 @@ func PRE2SelectStand(definition *PRE2Definition, random *kkwerand.Transaction) (
 	return SelectClassicStand(definition.sequences, random)
 }
 
-func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix, error) {
+// 视图只读借用共同pose正文；本地求值仍按plan顺序存放，getter按值返回矩阵。
+type pre2NodeView struct {
+	stacks []nativeNodeMatrix
+	plan   *SkinSamplingPlan
+}
+
+func (v pre2NodeView) stack(planIndex int) nativeNodeMatrix {
+	if v.plan != nil {
+		planIndex = v.plan.nodes[planIndex].index
+	}
+	return v.stacks[planIndex]
+}
+
+func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) (pre2NodeView, error) {
 	if !nativeNodeFinite(input.ModelWorld[:]...) {
-		return nil, p2err("发布实例WORLD非有限")
+		return pre2NodeView{}, p2err("发布实例WORLD非有限")
 	}
 	if input.ModelWorld[3] != 0 || input.ModelWorld[7] != 0 || input.ModelWorld[11] != 0 || input.ModelWorld[15] != 1 {
-		return nil, p2err("发布实例WORLD不是仿射")
+		return pre2NodeView{}, p2err("发布实例WORLD不是仿射")
 	}
 	if input.Time.Sequence < -1 || input.Time.Sequence >= int32(d.info.CompiledSequenceCount) {
-		return nil, p2err("发布序列不在原编译目录")
+		return pre2NodeView{}, p2err("发布序列不在原编译目录")
 	}
 	if input.Time.Sequence >= 0 {
 		seq := d.sequences[input.Time.Sequence]
 		if input.Time.FrameMS < seq.Start || input.Time.FrameMS > seq.End {
-			return nil, p2err("发布帧不在选定序列")
+			return pre2NodeView{}, p2err("发布帧不在选定序列")
 		}
+	}
+	if input.NodePose != nil {
+		if input.Camera.Present && (!nativeNodeFinite(input.Camera.Eye[:]...) || !nativeNodeFinite(input.Camera.Target[:]...) || !nativeNodeFinite(input.Camera.Direction[:]...)) {
+			return pre2NodeView{}, p2err("发布相机不是有限值")
+		}
+		if err := validateNodePose(input.NodePose, d.nodePose, input.NodeDomain, input.Time, input.ModelWorld, input.Camera); err != nil {
+			return pre2NodeView{}, err
+		}
+		return pre2NodeView{stacks: input.NodePose.body.stacks, plan: d.plan}, nil
 	}
 	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.ModelWorld)))
 	if err != nil {
-		return nil, err
+		return pre2NodeView{}, err
 	}
 	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
 	if input.Camera.Present {
 		if !nativeNodeFinite(input.Camera.Eye[:]...) || !nativeNodeFinite(input.Camera.Target[:]...) || !nativeNodeFinite(input.Camera.Direction[:]...) {
-			return nil, p2err("发布相机不是有限值")
+			return pre2NodeView{}, p2err("发布相机不是有限值")
 		}
 		eye, target := [3]float64{}, [3]float64{}
 		for i := 0; i < 3; i++ {
@@ -134,16 +156,6 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 		}
 		context.CameraPosition = &eye
 		context.CameraTarget = &target
-	}
-	if input.NodePose != nil {
-		if err := validateNodePose(input.NodePose, d.nodePose, input.NodeDomain, input.Time, input.ModelWorld, input.Camera); err != nil {
-			return nil, err
-		}
-		stacks := make([]nativeNodeMatrix, len(d.nodes))
-		for i, node := range d.plan.nodes {
-			stacks[i] = input.NodePose.body.stacks[node.index]
-		}
-		return stacks, nil
 	}
 	stacks := make([]nativeNodeMatrix, len(d.nodes))
 	for i, n := range d.nodes {
@@ -160,11 +172,11 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 		}
 		stack, _, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain, rotationWrite)
 		if e != nil {
-			return nil, e
+			return pre2NodeView{}, e
 		}
 		stacks[i] = stack
 	}
-	return stacks, nil
+	return pre2NodeView{stacks: stacks}, nil
 }
 
 // 七个公共参数caller均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
@@ -329,7 +341,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		if err = e.publishProperties(input); err != nil {
 			return err
 		}
-		pivotStack := classicMatrix48(stacks[m.definition.plan.groups[ordinal][0]])
+		pivotStack := classicMatrix48(stacks.stack(m.definition.plan.groups[ordinal][0]))
 		world := p2multiply48(pivotStack, rotation)
 		center := p2sortCenter(classicMatrix48(nativeNodeMatrix(input.ModelWorld)), m.definition.emitters[ordinal].public.SourcePivot)
 		delta := input.Deltas[ordinal].Seconds
