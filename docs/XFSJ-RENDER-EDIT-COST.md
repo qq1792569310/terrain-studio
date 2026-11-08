@@ -1,6 +1,26 @@
 # 西方世界渲染与编辑开销
 
-## 2026-11-08 当前导航修复与正常热帧（0.17.62）
+## 2026-11-08 模型导入闭环与专项profile（0.17.66）
+
+实际来源dc6868fe0057f39e8b2bf2121b5c34362851a9cf，0.17.67仅版本与文档收口。本批用户单独授权外部模型导入及非单位物编创建，不恢复大范围优化。西方世界先后导入栗子球、FranPF实际MDX及各两张BLP，再以已有模型生成doodad／destructible，共新增四普通DOO；历史、暖恢复、保存及新PID冷开通过，单位成员保全。详见[当前施工记录](CONSTRUCTION-PLAN.md#实图闭环与收口)。
+
+| 正常运行观察 | 本次值 |
+|---|---:|
+| 开图至呈现 | 8.8560s |
+| 两外部包导入至完成 | HTTP 0.2371s／MCP 0.2144s |
+| 已有模型生成两类型 | 0.2635s／0.2343s |
+| 四次普通DOO Add | 0.1082–0.1308s |
+| SaveAs／暖恢复 | 1.7030s／1.9567s |
+| 原机位实际Present FPS | 56.510 |
+| 实际pose更新率 | 56.510/s |
+
+时长含HTTP／MCP及完成轮询。正常窗恢复原机位后热身3秒，10.0336秒／567Present；四个新增对象仍在地图中。没有并行编译或其他测试；与上轮导航窄窗57.676FPS只作量级观察，不是严格同场景A/B。正常流程未采进程内存／CPU，不用另一次诊断读数补成正常值。[正常原件](../tmp/model-import-20261108/xfsj-r0/result.json)、[保存独立审计](../tmp/model-import-20261108/xfsj-r0/save-audit.json)。
+
+独立profile复用原27阶段并补PrepareModelImport，采一个实际FranPF导入和一次Add，共约1.55秒CPU采样，正常编译与产品进程均已停止。PrepareModelImport一次113.363ms；同窗prepareEffectsForScope78次累计1303.987ms，Renderer.PrepareModelFrame76次306.706ms，Capture77次127.498ms，作者Apply4次13.235ms。以上为inclusive墙钟，父子／并行项不可相加，也不是独立GPU时间。CPU样本2.31s：效果准备主闭包累计0.81s，节点worker累计0.31s，cgocall平0.29s；热点仍在效果／节点及提交，不据此开启下一轮施工。
+
+诊断导入与Add客户端时长0.2455／0.1596秒，这是单次命令观察，不代表连续大批量导入。进程Private导入前1633.17MiB、导入后1580.49MiB、窗口尾1554.24MiB，峰1634.67MiB；窗口含1次自然GC，下降不能解读为本功能节省内存。Go累计分配789023688B含背景渲染和诊断，不能全部归到导入。未强制GC、改GOGC／GOMEMLIMIT或另加限额。[profile结果](../tmp/model-import-20261108/profile-r0/result.json)、[阶段原件](../tmp/model-import-20261108/profile-r0/import.profile.json)、[CPU](../tmp/model-import-20261108/profile-r0/cpu-top.txt)、[完整模型近景](../bin/0.17.66/acceptance/model-import/profile-r0/imported-doodad.png)。本窗不替代旧全阶段profile，也不把诊断帧率当正常FPS。
+
+## 2026-11-08 导航修复与正常热帧（0.17.62）
 
 实际功能、正式EXE与profile来源34a841b242ca4dabfbc54a91dab79834070a8361。本次修复连续导航抢跑地形scope造成的呈现饥饿，并将当前可见模型首用编码贴图分批并行解码；自动客户端发现与目录内5个MPQ补缺已实图验证。0.17.63仅版本与记录收口，功能证据仍归0.17.62。
 

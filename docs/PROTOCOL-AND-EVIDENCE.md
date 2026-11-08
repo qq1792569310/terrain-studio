@@ -97,7 +97,50 @@ R22已消费用户既有[KKWE实测与静态交付](R22-KKWE-DELIVERED-EVIDENCE.
 
 当前MCP有十七个工具：`v3_state`、`v3_command`、`v3_job`、`v3_terrain_read`、`v3_terrain_choices`、`v3_cliff_choices`、`v3_special_read`、`v3_special_choices`、`v3_object_catalog`、`v3_units`、`v3_regions`、`v3_cameras`、`v3_placements`、`v3_profiles`、`v3_pathing`、`v3_camera`、`v3_capture`。`v3_placements`／`v3_profiles`／`v3_pathing`与对应GET路由同参数同返回；`v3_camera`等同POST `/v1/camera`，只改视口、不碰W3C地图镜头，不接受Revision字段；`v3_capture`等当前作者／相机／环境／运行态之后的新帧（刚移视口时在20s内重试登记），返回image/png（base64，alpha置255）加一行摘要，structuredContent为PNG回执加sourceWidth／sourceHeight；按比例缩入maxWidth×maxHeight（16..4096，默认1024，不放大），超出单次2MiB回复再按面积缩小，所以拿不到1280×780原尺寸图；与`/v1/captures`共用登记、限额与每会话4096个ID，取完即释放，编码槽满时排队而不返回429。R15八工具已经真实P00核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
 
-已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，公网不上传rules、MaterialGrant、模型或资源授予能力；既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
+已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，协议不接受客户端上传rules、MaterialGrant或内部资源资格；本地模型文件由下述model.import读取和准备。既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
+
+### 导入模型并创建装饰物
+
+向POST `/v1/commands`提交以下正文，或通过MCP `v3_command`传同一对象。`DocID`和`ExpectedRevision`取当前文档；命令ID由调用方生成。
+
+```json
+{
+  "ID": "import-kuriboh-1",
+  "Action": "model.import",
+  "DocID": "当前DocID",
+  "ExpectedRevision": 1,
+  "ModelImport": {
+    "SourcePath": "F:/未整理/_war3/model/次元/游戏王-卡密/kuriboh_compressed.mdx",
+    "Kind": "doodad",
+    "Name": "栗子球装饰物"
+  }
+}
+```
+
+等Job完成后，读取`Job.ModelImport.TypeID`。以下假设实际返回`[68,48,48,48]`；调用时须使用自己的返回值和新Revision，再用原普通对象编辑入口放置：
+
+```json
+{
+  "ID": "place-kuriboh-1",
+  "Action": "edit",
+  "DocID": "当前DocID",
+  "ExpectedRevision": 2,
+  "Edit": {
+    "Add": [{
+      "TypeID": [68, 48, 48, 48],
+      "Position": [-1400, 1100],
+      "Angle": 0,
+      "Scale": [1, 1, 1]
+    }]
+  }
+}
+```
+
+`SourcePath`支持本机MDX／MDL，默认以模型目录查找实际贴图及可视子模型依赖，也可用`DependencyRoot`指定包根目录。包内缺失时才查询当前地图／客户端；缺依赖时明确报错，不把整个目录装包。原模型和依赖文件保持只读。
+
+对地图／客户端已有模型，把`SourcePath`换成`ModelPath`，值为实际资源路径，也可直接使用上次`Job.ModelImport.ModelPath`；不要同时传二者，`DependencyRoot`仅用于外部文件。可选`BaseTypeID`为同类模板的四字节ID。`Kind`默认`doodad`，也可显式`destructible`，不接受`unit`／`item`；模型外形像人物也按所选非单位类型生成。
+
+导入会创建物编、资源及`war3map.imp`，共用一条作者历史；引用已有`ModelPath`只新增物编。放置是第二条历史，写普通`war3map.doo`。Undo按LIFO先撤销放置再撤销导入，Redo使用已冻结资源，不依赖外部源仍在磁盘；保存用原`save`命令。新类型默认无路径阻挡和模型影子；显式模板可继承其静态属性。本入口不提供原始资源资格上传或GUI导入对话框。
 
 ## 仍有效的R15协议与保存裁决（受支持闭环已验）
 

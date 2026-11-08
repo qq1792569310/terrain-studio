@@ -2,6 +2,8 @@
 
 本页是R90调研轮的产出：只读调研、不改产品代码，供根派发编辑阶段的实现轮次。当前轮次、版本与阶段只见[施工计划顶部状态表](CONSTRUCTION-PLAN.md#当前状态)，本页不维护进度。编辑阶段只做HTTP／现有MCP编辑，不做GUI编辑（[状态表](CONSTRUCTION-PLAN.md#当前状态)“轮次”行、[CONSTRUCTION-PLAN.md:113](CONSTRUCTION-PLAN.md)）。
 
+2026-11-08范围更新：用户随后单独授权外部模型导入与非单位物编创建。原E12和§7中“w3d／w3b只读、不新建自定义类型、imp保全”的限制仅属于R90原范围；现`model.import`可导入实际模型依赖、生成doodad／destructible定义并更新imp，实例仍写普通doo，单位／物品物编不扩入。依据为本批源码和西方世界保存成员审计，现行接口见[调用示例](PROTOCOL-AND-EVIDENCE.md#导入模型并创建装饰物)、[D-02](EDIT-SAVE-DEPENDENCIES.md)，实现与限定验收只见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。下文原调研记录保持。
+
 记号：
 
 - 证据层级：`[实证]`＝KKWE静态VA／IDA转储；`[源]`＝V3源码文件:行；`[推测]`＝由实证推断；“未确认”＝缺证，后附所缺内容及§6请求号；“V3政策，待原生证”＝缺证时按“视觉大差不差”定的V3规则。

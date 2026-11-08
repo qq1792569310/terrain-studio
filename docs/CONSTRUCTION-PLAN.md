@@ -7,19 +7,19 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 用户新授权：外部模型及依赖导入、自动创建非单位物编并接通放置/历史/保存；大范围性能目标不自动恢复。 |
-| 版本 | 0.17.66三层完整实现检查点；A b0017bc、B 1345d07及C b63a1d3已集成，定向CPU通过，实际产品验证待执行。FW7bcb102／libs14ec固定。 |
-| 阶段 | 根已确认现行缺口和真实样本，按下方合同分派资源作者、资源装配及HTTP/MCP宿主施工。 |
+| 版本 | 0.17.67仅版本与记录收口；实际功能、正常EXE和profile来源dc6868f／0.17.66，最终发布构建原件见tmp/model-import-20261108/build-v67/build-result.json。FW7bcb102／libs14ec固定。 |
+| 阶段 | 本批非单位模型导入闭环及profile已完成；不自动恢复原性能目标。 |
 | 基线提交 | 1997ecf8cc2b99113cd5b4ab55c013652f1ebd62；前轮功能/性能证据仍归0.17.62实际来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | 下方模型导入合同中的editdoc资源事务/保存、sceneimport依赖与物编、app/observe接线；不增加单位物编或游戏运行时。 |
-| 下一步 | 三个独立tmp工作树实现后根集中源审/定向CPU，西方世界与“次元”实际模型验证导入、放置、Undo/Redo、恢复、SaveAs及新PID冷开。 |
+| 下一步 | 完成本次正式发布交付后暂停任务；没有排定下一轮施工。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 外部包引用与目录布局不一定一致，须按实际引用解析；模型外形不决定物编Kind，默认doodad且明确拒绝unit/item。 |
-| 最近验证 | 手动活跃采样9个导航区间无零Present，最大相机落后3代、Render.LastError空，用户确认明显改善；西方世界正常1156Present/20.0429秒=57.676FPS，CPU26.303ms/Present，Private1524.985MiB。正式构建及原件见下文与XFSJ报告；本批4个新WT收口后累计100，旧暂停/拒删目标保留。 |
+| 待证假设 | 本批未跑完整格式／地图矩阵、全部14份外部模型及KKWE原机打开；MDL、可视子模型和坏依赖主要依定向CPU，不将两包实图外推为任意模型可用。 |
+| 最近验证 | 13个相关CPU父按实际修复范围通过；西方世界两外部包＋已有模型生成3个doodad／1个destructible，四普通DOO、HTTP/MCP、历史／恢复／SaveAs／新PID冷开通过；3110原成员无遗漏、预期写集外逐字保全，正常567Present/10.0336秒=56.510FPS。本批3个开发WT和1个版本WT收口清理，累计104；旧暂停／拒删目标与用户文件保留。 |
 
 ## 模型导入与非单位物编创建（2026-11-08）
 
-用户明确要求补齐此能力，并指定F:/未整理/_war3/model/次元为测试源，放置对象不能是单位物编。根只读盘点14份MDX均为800版；栗子球引用同目录两张BLP，FranPF引用war3mapImported子目录两张BLP，ChimaeraLightningMissile引用客户端贴图。现V3有obj经典1/2保全编解码、对象目录、profile.prepare和局部普通DOO编辑，但缺资源作者层和物编创建。V2只参考model_import.go的父链合并/经典字段和imp格式；不搬入其mapdoc/service/loader或私有资源manifest。
+用户明确要求补齐此能力，并指定F:/未整理/_war3/model/次元为测试源，放置对象不能是单位物编。根只读盘点14份MDX均为800版；栗子球引用同目录两张BLP，FranPF引用war3mapImported子目录两张BLP，ChimaeraLightningMissile引用客户端贴图。接手时V3有obj经典1/2保全编解码、对象目录、profile.prepare和局部普通DOO编辑，但缺资源作者层和物编创建，本批补齐。V2只参考model_import.go的父链合并/经典字段和imp格式；不搬入其mapdoc/service/loader或私有资源manifest。
 
 - 公共命令为model.import，正文ModelImport：SourcePath（外部MDX/MDL）或ModelPath（当前地图/客户端已有模型）二选一；DependencyRoot仅外部SourcePath可用，默认外部模型所在目录；Kind默认doodad，仅接受doodad/destructible；BaseTypeID可选的四字节模板，Name可选。返回生成TypeID、Kind、模型成员路径和本次写入成员名。资源准备完成后通过现edit.Add放置普通DOO，不写war3mapUnits.doo，不自动转单位。
 - 外部依赖按模型实际贴图/可视子模型引用读取，不整目录打包。先按包内相对路径及模型同目录查找，支持war3mapImported子目录；外部包明确没有的引用才用当前地图/客户端资源。新导入文件放入独立ASCII命名空间，重写模型中的外部依赖路径，避免污染原图同名资产；原客户端引用和replaceable槽保持。坏文件不降格缺失、缺外部依赖报具体引用。MDX只改已解析路径槽，MDL按语法字符串路径改写；原文件只读。
@@ -38,6 +38,16 @@ A源0681f25完成资源作者/历史/保存与最小连续resize成员保留。�
 B源e03a895完成26个白名单文件；根sceneimport两个新父及原profile.prepare/共享纹理两个直接父全部通过（1.047秒），MDX路径改写父和imp保序父通过。C b63a1d3联合编译后，协议父、命令形状及旧profile资源接纳父通过；新Worker历史父捕获真实恢复问题：普通新w3d被纳入特殊地形固定U字段来源，导致原固定资源门拒绝。根定位special_fields整表来源Key与special_universe原U比较，B仅在含导入缓存的同Doc特殊准备范围用真实原始Doc读面并隔离两条来源事实，普通Sources退出后恢复当前有效w3d；保全部U/Height/raw门。补丁assets-special-source-static/special-original-source.patch随65集成，C测试未改，失败父独立复跑通过（0.795秒）。原失败记录保留，不把此问题归为夹具或删除断言；真实GPU、原图SaveAs与冷开仍待。
 
 C源b63a1d3保持既有队列/回执/预算槽，候选读取编译完成后才预扣提交槽，避免导入期间关闭原图后台帧准备。根受影响父共计A3、sceneimport4、mdx1、imp1、app3、observe1，按上述初错/修复范围通过，不称同一EXE整仓测试。根实图工具复用原common启动/HTTP/MCP/截图和已验audit.exe，只追加本功能流程；同Doc两外部实际包，再用已导入ModelPath生成普通装饰物与可破坏物各一个，共四个普通DOO实例，单位数据写集必须保持不变。撤销第二包后将本轮私有模型副本改名，证明Redo/重放不读外部；F盘原件不改。完成暖恢复、SaveAs、保存后Undo/Redo Dirty、新PID冷开和原机位正常FPS短窗；未扩大旧功能矩阵。
+
+### 实图闭环与收口
+
+实际来源dc6868fe0057f39e8b2bf2121b5c34362851a9cf／0.17.66，正式CLI／PE版本及构建来源保持检查通过，[构建原件](../tmp/model-import-20261108/build-v66/build-result.json)。西方世界一次完整流程首轮通过：HTTP导入原F盘栗子球包，MCP导入本轮私有FranPF包副本；各有两张外部BLP。按返回TypeID放置后，Undo摆放／导入使对应目录与profile消失；将私有源模型改名后Redo及相同ID重放成功，重放不加Revision。已有未保存的ModelPath又生成doodad与destructible各一，不重复导入资源；四条实例均为普通DOO。暖恢复、新帧、SaveAs、保存后Undo Dirty／Redo clean、同EXE新PID冷开全部通过。原地图、F盘原件和客户端始终只读。
+
+独立预期写集在Save前冻结。原包3110成员→3119，新增6份模型／贴图、imp、w3d、w3b；原成员仅war3map.doo变化。原17234条DOO逐条不变，新增4条，版本与特殊尾保全，512B前缀保全，无成员遗漏；单位／物品物编、war3mapUnits.doo及脚本未改。[全过程](../tmp/model-import-20261108/xfsj-r0/result.json)、[独立审计](../tmp/model-import-20261108/xfsj-r0/save-audit.json)、[保存副本](../bin/0.17.66/acceptance/model-import/xfsj-r0/imported-doodads.w3x)。原取景被树木遮挡，另在保存副本的新会话用一次普通Update把新增对象移到旁边道路，不保存；根逐图确认栗子球和FranPF贴图及外形，另有完整FranPF近景。该补充不重跑导入／保存矩阵，不修改已封副本；原件visual-r0/r1及profile-r0。
+
+本轮普通导入至新帧HTTP／轮询墙钟0.2371／0.2144秒（后者MCP），已有模型生成类型0.2635／0.2343秒；四次Add为0.1082–0.1308秒，SaveAs1.7030秒，暖恢复1.9567秒。原机位正常10.0336秒／567Present／567pose＝56.510FPS，开图8.8560秒；无并行编译或产品测试，不据单窗宣称性能改善。额外28阶段profile只采一个FranPF导入与Add：PrepareModelImport113.363ms，含等待的效果准备仍占主要墙钟；CPU热点仍为节点／效果与提交。结果与内存边界见[XFSJ报告](XFSJ-RENDER-EDIT-COST.md)。profile初次命令因PowerShell拆开未引号参数而未开始编译，改显式参数数组后构建及运行通过，原失败日志保留。
+
+版本收口复用C代理，只改types.go／version.rc为0.17.67（c81667d），根同步当前文档和R90历史范围更正。功能验证仍归实际0.17.66来源，不重跑测试来换来源标签。最终正式发布构建记录为[tmp/model-import-20261108/build-v67/build-result.json](../tmp/model-import-20261108/build-v67/build-result.json)，产品与版本一致性由该记录表示。本阶段未跑race、全包、大地图矩阵或KKWE原机读回；不把限定闭环称为整个性能目标完成。
 
 ## 0.17.60客户端自动发现与资源补缺（2026-11-08）
 
