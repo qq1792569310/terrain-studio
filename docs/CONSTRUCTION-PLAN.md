@@ -6,16 +6,35 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十六批：地形稀疏页分支直接索引。 |
+| 轮次 | 第四十七批：作者按需投影与普通节点/标量候选列复用。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式52e8012／perf-cliff-direct-pages-r46，build-r46 ready。 |
-| 阶段 | A、十项CPU、完整正常实图和阶段后profile-r43均闭合；实际FPS48.416、拖动服务端146.75ms。 |
-| 基线提交 | 735bb98（产品6f277d3）；正常4aeb821/combined-r45-r1，profile-r42源431b3c4。 |
+| 阶段 | 根已确认字段读面与私有候选寿命，待A/C并行实施。 |
+| 基线提交 | 17458b1（产品787a7aa）；正常52e8012/combined-r46，profile-r43源91a6bc6。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第四十六批产品写入收口；根分析当前作者资格和主发布大头，下一产品任务确认合同后分派。 |
-| 下一步 | 页目录已退出主要热点，先核矩形作者资格0.11/0.32CPU秒和主发布12.363ms整段；不继续页/空闲哈希小项。 |
+| 本批白名单 | A限water/native_points投影及精简新父；C限普通scalar候选列的借还/节点准备/完整发布和精简新父，详见下文。 |
+| 下一步 | A/C独立WT实施，根集中CPU/合并/实图，提交结果后profile-r44四窗。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 维护三窗已缩减约50%/38%/32%，FPS近似且内存反向保留；下一项按当前主要成本与实际消费者选题，不从旧比例预报新收益。 |
-| 最近验证 | 正常combined-r46及profile-r43四窗均首过，空闲维护1.536→0.582ms；83个新WT已清。本轮测试EXE/两go-work删除被策略拒绝，零项删除。 |
+| 待证假设 | 作者投影路径样本约0.06CPU秒，普通节点状态列稳态分配1.35GB；分别省完整记录复制/无用字段展开和每帧私有列分配，综合收益仍待实图。 |
+| 最近验证 | 沿第四十六批完整正常与r43；只重解已有projection采样，无新产品运行。83个新WT已清，旧拒绝清理目标保持。 |
+
+## 第四十七批作者投影与普通候选列合同（2026-11-08）
+
+根据r43转向编辑资格和主发布整段：矩形作者0.32CPU秒中资格策略0.11，Record/投影相关作者0.05、全ProjectAuthor0.06秒；稳态prepareOrdinaryNodes分配1.35GB（约14.1%），其并行节点CPU3.22秒，主发布均值12.363ms。投影与分配有包含关系，不按各项相加预报收益。原件profile-projection-r43.txt、profile-alloc-r43.txt保留。GPU不适合替代这批同步作者准入与CPU效果状态所有权；既有GPU粒子/顶点蒙皮保原，不重复已知旧预算。
+
+根否定新增逐点完整Record缓存：Record本身已是直接页读，缓存完整值仍复制同样的正文，还会新增索引/分配。源码nativeAuthor/projectNativeAuthor只映射Words0/1/2及Words3的2/4/0x10/0x40/0x80，从不读special覆盖位0x08；投影真正需要的是请求mask对应位。第四十三批前的旧合同要求ProjectAuthor必经Record以带special覆盖，是保守限制；现读面证明有效作者结果不依赖它。错误对象携带完整KnownMask，因此未知错误路径仍须反映原Record覆盖后的0x08，不能只看成功值而改变错误正文。Record/Require/EncodeAuthor与完整历史记录不在此次省略范围。
+
+- A新GPT-6.1 Sol/max，WT tmp/wt/perf-native-project-fields，分支codex/perf-native-project-fields。只改internal/war3/water/native_points.go及新增native_projection_test.go。ProjectAuthor保原nil/物理槽越界错误，成功路径借本包不可变页记录的私有指针投影，不复制/外借/写入整记录。specialCoverage只影响运行bit08，不进入作者输出；UnknownError的Slot、Required和完整KnownMask必须与原Record后投影一致，包括实际覆盖代与override，按需补错误元数据，不重跑完整验证或加入缓存/锁/池。
+- 私有projectNativeAuthor按请求mask直接形成七字节，仅读取其所需Words0..3/位；未请求位保持0，mask1高两位、mask3无映射位等原零值保持。need数组及第一未知字段错误保持，错误完整KnownMask仍7word；正常不解码其它作者字段，不扫描无需求的法线word。公开ProjectNativeAuthor按值接口保留并委托同一核，nativeAuthor用于其它完整消费者的函数保持。不得放松任何所需已知位、隐去错源/坏读或更改算术。
+- A新TestNativeProjectionFieldReads使用合法CompileNativePoints、WithSpecialCoverage与Apply真实路径，声明独立七字节/掩码预期，覆盖部分mask/完整mask、未请求未知位、实际覆盖/override及换代后的未知错误完整元数据、旧页不变和nil/越界。原R14/R15父不改expected；不从got回填或读取旧报告。根water四父：新父、TestR14NativeLow18ORPackedAndKnownDomains、TestR14NativeCOWRecordCopyAndIdentity、TestR15NativeSpecialCoverageAndWorkRecordHistory；组合sceneimport的TestShorePolicyUsesObservedWetCorners和editdoc的TestR14NativeNormalMaintenancePreservesAuthorAndOldRoots。
+
+根确认scalarObjectTable.states只属ProcessRuntime逻辑owner的过程状态；parallelFrameRange结束前join，后续PRE2/RIBB、标量、事件、灯读取候选内容。freezeOrdinaryResults单独冻结结果指针/pose序号列，HTTP/旧Frame不持states数组；作者scalarChanges另克隆并只在成功后安装。节点成功时每一行都从当前live取before并写out（包括延期/无定义），故备用列无需先复制全量live；失败的半写列不能流向后续消费者。
+
+- C复用pre2_preview_app（同第四十四批私有列方向），WT tmp/wt/perf-scalar-frame-workspace，分支codex/perf-scalar-frame-workspace，GPT-6.1 Sol/max。产品只internal/app/{shore_runtime.go,scalar_runtime.go,node_runtime.go,effect_frame.go}，可新增就近scalar_workspace.go；新scalar_frame_workspace_test.go，不改旧expected。effectDocument只持一个私有scalarSpare []scalarObjectState，按实际长度借出，缺容量才分配、缩小时清除尾部指针引用，无全图预热或global pool。
+- publishEffectsForScope在prepareOrdinaryNodes前借列并立即保存归还变量/defer；把候选表作为新增私有末参数传入prepareOrdinaryNodes，移除其make。节点全部成功后才继续后续消费者；任何错误在parallel join后归还该候选，活表/旧结果不变。原成功接纳位置把退出使用的旧live列作为spare，安装新表；零状态/新增删除/换源仍取实际冻结index和live行。prepareOrdinaryNodes公开外无调用，根据新私有签名只适配临时profile生成器stage，不改产品埋点。
+- 作者scalarChanges/scalarTableFor仍独立分配/封列，不把作者新列冒成可写旧帧；proposed浅副本清scalarSpare如同现objectSpare，借用不跨owner/候选。reframeEffects未创建普通状态候选，不动其scalarSpare；冻结NodePose/ScalarState/hint内部COW及旧publication生命周期完全保持。
+- C新TestOrdinaryScalarFrameWorkspace复用真实发布/作者夹具，核连续帧实际双列复用、准备后失败的零接纳/成功重试、旧冻结节点/标量读出保持、重送不推进、作者改属性与成员缩小清尾。不得只测借还helper或预造合法状态；可以私有数组地址/尾部断言，须以实际发布和旧结果为主要证明。根app七父：新父、TestEffectObjectFrameWorkspace、TestR46HostNodeHintAcceptanceAndRecovery、TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestOrdinaryEffectsNodeScopeAndCatchup、TestOrdinaryPreviewCadenceAndVisibleCatchup。
+
+A/C仅实施、gofmt和对应包静态编译，不自行运行产品、调研、归档或派代理。根集中上述13父，无新增线程/共享写，不加race/整仓/GPU；失败打回原实施者，只复验受影响范围。正常build-r47/combined-r47沿原图三类HTTP编辑/历史/恢复/审计冷开和计时后RIBB聚焦/五图，结果提交后profile-r44四窗；不是每个模块各跑完整对照。tmp额度2GiB，原图/config/FW/libs/用户文件/旧暂停及所有被拒绝删除目标保持，版本Go环境沿当前，不push/tag。
 
 ## 第四十六批地形页分支直接索引合同（2026-11-08）
 
