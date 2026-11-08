@@ -26,9 +26,13 @@
 
 集中十项CPU首次全过；实图三类HTTP编辑、Undo/Redo、暖恢复、新帧、保存审计与新PID冷开全部通过。3110成员/9927点，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集及冷开全点一致。返回/冷开各128 Scalar，sample2278/43。根已看默认/广角/返回及两聚焦PNG，并与上批聚焦对照，未见明显新增失真；聚焦均12非空条带/424顶点，目标pose与Frame/Camera匹配。已记录Render.LastError空，限本图机位和动画时刻，不作像素/严格首Present证明。
 
-正常结果提交后更新profile-r43同24阶段/28替换四窗，核当前页路径及空闲调度实际缩减。选题依据来自r42：矩形维护页路径0.08/0.17CPU秒，拖动0.07/0.17；稳态pageGet0.72秒，均属CPU样本而非收益预报。GPU未改，不重复gpu-r4；当前常驻16672项、Capacity=Requested437670、live308677/visible6022/draw19、StorageBytes20891160不等物理显存。
+阶段后profile-r43源91a6bc6（产品787a7aa），同24阶段/28替换四窗首次全过。小笔/拖动/矩形维护累计182.074/186.320/203.522→90.902/116.359/138.805ms，减少50.07%/37.55%/31.80%；空闲维护均值1.536→0.582ms，ScheduleIdle CPU1.45→0.45秒，ChunkSchedule pageGet0.72→0.04秒。矩形/拖动页路径分别0.14/0.11→0.02/0.02CPU秒；不能继续按旧热点比例选小项。[阶段剖析对照](../tmp/perf-20261107/profile-comparison-r43.json)。
 
-[正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r46/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r46/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r46/build-result.json)。83个新开发WT已合入清理；既有GUI/清理限制保持。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
+诊断945次Present/20.0055s，含采样47.237FPS、27.050CPUms每Present，较旧诊断反向，不能替代正常48.416/26.707。每Present分配10.342MiB、17581次，较旧约增0.52%/0.48%；自然GC19/强制0。主发布均值12.363ms、renderer3.695ms，仍是主要帧准备段；矩形作者CPU0.32秒中资格策略0.11秒，下一路线先核这些整段，暂不扩页目录小修。四窗无恢复/保存，不以此解释全程峰值。
+
+GPU未改，不重复gpu-r4；当前常驻16672项、Capacity=Requested437670、live308677/visible6022/draw19、StorageBytes20891160不等物理显存。
+
+[正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r46/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r46/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r46/build-result.json)。83个新开发WT已合入清理；本轮测试EXE和两个go-work目录删除被自动审批拒绝（blocked by policy，零项删除），按原件保留不重试。既有GUI限制保持。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 2026-11-07 第十四批组合结果
 
