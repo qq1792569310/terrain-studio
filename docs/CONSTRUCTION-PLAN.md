@@ -7,8 +7,8 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 新授权的定向修复：持续镜头卡顿、自动客户端/多MPQ；上一大范围性能目标保持暂停。 |
-| 版本 | 0.17.61导航View接纳检查点；来源2647dc3的三个定向CPU父已通过，实际导航与0.17.60自动客户端待组合验收。FW7bcb102／libs14ec固定。 |
-| 阶段 | 用户手动采样复现连续导航呈现饥饿与首次可见贴图停顿；实施导航View接纳，客户端自动发现待实图。 |
+| 版本 | 0.17.62可见模型贴图批解码检查点；来源63a4bf7的两个定向CPU父已通过；0.17.61自动客户端及连续相机实图已通过。FW7bcb102／libs14ec固定。 |
+| 阶段 | 两处镜头修复已合入，待用户手动组合复测及阶段后profile；自动客户端与5归档已实图验证。 |
 | 基线提交 | 正常与图像97f0e8a/combined-v57，最新profile源594e468/profile-r49；0.17.58/59仅版本及维护文字变化，不回填历史证据。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | 下方0.17.60客户端发现与MPQ补缺、0.17.61导航视图接纳及0.17.62首用模型贴图批解码；根集中实图采样。 |
@@ -43,11 +43,15 @@
 
 0.17.61实施源2647dc3，根源审要求删除对可信LastPresented的设备/时间戳重复完整性检查，只消费当前身份。三个定向CPU父首次实际运行全部通过（0.478秒）；r0误用了不存在的tests子目录，未启动测试，r1仅更正可执行文件路径。原件scratch-camera-present-latch-cpu-r0/r1，未扩大回归。两版本文件按已定合并顺序取0.17.61，导航产品不改写；真实呈现仍待本次组合复测。
 
+0.17.61正式构建a1f805e通过CLI/PE与来源保持。client-navigation-v61在启动参数和HTTP开图都省略GameDir，实际日志选中本机注册表的D:/dzclient/Game/Warcraft III Frozen Throne、归档数5；刷刷刷开图成功。120次连续旋转目标功能检查中实际Present增加61，最后CameraRevision121与Present121一致，Render.LastError空、ScopePending=false。此窗未声明独占性能，不替代下一真实鼠标手感验收；GUI文件对话框未另外操作。
+
 同一次用户手动采样的Capture栈表明，普通网格appendNativeModels首次sceneTexture逐张串行执行JPEG解码；已有kept draws目录已冻结实际可见网格和材质两贴图键，可直接复用，避免新建全场景预热或常驻后台队列。本项与导航接纳共同修复本次鼠标反馈，不恢复大范围优化目标。
 
 - 新Sol/max子代理navigation_textures在tmp/wt/navigation-textures实施；白名单render/model_pages.go、必要新短批解码文件与精简测试，以及types.go/version.rc升0.17.62。仅处理当前实际可见普通模型draws所需、尚未登记且持编码源的贴图；key去重，沿原modelTextureOptions选级与decodeModelBLP1Levels解码。
 - 按本批规模最多4个CPU worker并行，单项保持串行。worker只读冻结asset并写自己的结果，不访问GPU或改scene map；join后owner按首次需求顺序安装私有已解码asset，清其编码指针，旧源及其它别名保持只读。sceneTexture继续沿原owner CreateTexture和资源寿命，GPU创建/错误/Key/采样/Draw顺序不变。热帧不再解码、不做全图扫描，不改FW或新建线程池/异步资源状态机。
 - 根定向验证所需mip像素、源隔离、去重及热复用；沿本轮一次组合手动profile观察长停顿及真实呈现，不拿CPU总量变化冒充并行墙钟收益。若正常帧开销出现实质反向打回实施者；不增加全图RGBA常驻换取首用速度。
+
+实施源63a4bf7；根新批解码父和既有纹理所有权/失败恢复父全部通过（0.598秒），原件scratch-navigation-textures-cpu-r0。GPU登记失败路径仍还原本批未登记项的编码源，已登记者沿原资源保活；不新增防御校验或异步生命周期。未跑race/全包。正式组合构建后，先串行真实鼠标profile（自动路径继续省略GameDir），再以西方世界两个10秒正常窗观察热帧；不重复旧完整编辑/保存组。全部编译与产品计时互斥。
 
 ## 第五十一批前台作业回执节拍合同（2026-11-08）
 

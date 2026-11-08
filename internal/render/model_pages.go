@@ -453,6 +453,7 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 	// 原序保留效果与可见网格，并预得每片完整大小；越界仍在原消费位置报错。
 	var blobSizes []uint64
 	var plannedTotal, blobUsed uint64
+	var textureBatch modelTextureBatch
 	// 两遍共用同一短命目录；只在原逻辑分片内复用同一冻结GEOS的palette和normal。
 	paletteOffsets := make(map[*sampledGeoset][2]uint32)
 	kept := 0
@@ -472,6 +473,7 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		if bytes > limit || plannedTotal > modelPacketByteLimit-bytes {
 			break
 		}
+		textureBatch.add(r.scene, draw.layer.texture)
 		if len(blobSizes) == 0 || blobUsed+bytes > limit {
 			blobSizes = append(blobSizes, 0)
 			blobUsed = 0
@@ -487,6 +489,12 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		plannedTotal += bytes
 	}
 	draws = draws[:kept]
+	if len(textureBatch.jobs) != 0 {
+		if err := textureBatch.decode(r.scene); err != nil {
+			return nil, err
+		}
+		defer textureBatch.restorePending(r.scene)
+	}
 	clear(paletteOffsets)
 	var blobs [][]byte
 	var total uint64
