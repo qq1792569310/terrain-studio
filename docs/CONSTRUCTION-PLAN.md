@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十五批：冻结可见集直接查询及按效果来源过滤。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c064c98／perf-candidate-reuse-r44，build-r44 ready。 |
-| 阶段 | 根已核完整ObjectID域、现可见集与过滤读者，合同落盘，待B独立WT施工。 |
+| 阶段 | B已合入主线6f277d3，定向六父首次全过，新WT已清，待正式实图。 |
 | 基线提交 | 本批从ce13011（产品0e48859）开始；正常对照c064c98、profile-r41源f47552c。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | B只render冻结剔除选择、同视图工作列表、内部过滤结果消费及精简新父/直接旧父适配，精确路径见下。 |
-| 下一步 | B实施→根源审/六父CPU→合入/清WT→build-r45/combined-r45→结果提交后profile-r42。GPU算法未改，不重复gpu-r4。 |
+| 下一步 | build-r45/combined-r45正常实图及计时后RIBB聚焦，结果提交后profile-r42。GPU算法未改，不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 稀疏槽号页可消除Contains热哈希，源分类可省两族无效扫描；收益须看编辑/实际FPS，不能把CPU采样占比直接预报成帧率。 |
-| 最近验证 | 正常42.439FPS/30.699CPUms、保存冷开/五图通过；profile-r41四窗首过，10.701MiB/Present、17自然GC。81个新WT已清，旧GUI/清理限制不阻断后续性能工作。 |
+| 最近验证 | B源0dc7528六父0.539s首次全过；此前正常42.439FPS/30.699CPUms和profile-r41保作对照。82个新WT已清，旧GUI/清理限制保持。 |
 
 ## 第四十五批可见集查询与过滤合同（2026-11-08）
 
@@ -33,6 +33,10 @@
 - 正常build-r45/combined-r45同原图/机位、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及计时后RIBB聚焦，检实际可见画面/效果数量和编辑尾；不额外重复旧正常/GUI/GPU。结果提交后profile-r42同24阶段28替换四窗，按新热点决定下一工作。
 
 本批tmp额度1GiB，固定版本/FW/libs与Go1.26/遥测off/modfile约定；原图/config/用户文件/旧暂停及所有已拒绝删除目标保持，不push/tag。根负责研究/合同/集中验收/串行合并和新WT及时清理。
+
+实施/定向检查点：B源0dc7528aad3789fd7bf11e7f1b87d30f85cc6b1e→主线6f277d3，六文件204增/55删，新选择62行/新父103行。根源审四层页的uint32拆位、叶非零完整代匹配、构造后只读及nil消费；实际分类仍按source定义非nil，双族各自原序，灯接收槽保原DoodadVisibility门。原work.hidden断言只换成当前集合Count/Contains和两族空列，原可见字流/队列/旧根断言保留。
+
+集中六父首次全部通过，包0.539s/exit0/stderr空，原件doodad-selection-cpu-r0.{source,command,jsonl,stderr.log}。新父以四族合法MDL冷开，经SetView/Apply核Slot0/255/256/65535/65536/高字节/MaxUint32与GenMaxUint32、缺页/零/错误代、同槽新代和两个旧视图仍可读；既有父覆盖真实混合/驻留提交、晚门前缀、失败旧根和RIBB帧身份。没有全仓/race/GPU重复，GUI工具故障未重试。干净新WT已标准Git移除，累计82；实图收益待正式正常组。
 
 ## 第四十四批大块候选复制优化合同（2026-11-08）
 
