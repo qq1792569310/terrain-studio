@@ -6,16 +6,33 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十四批：PRE2小头首写分离与普通效果候选值列复用。 |
+| 轮次 | 第四十五批：冻结可见集直接查询及按效果来源过滤。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c064c98／perf-candidate-reuse-r44，build-r44 ready。 |
-| 阶段 | 第四十四批实现、20项定向/正常实图及阶段后profile闭合；每Present分配少28.02%，整体FPS尚未改善，保持后续优化。 |
-| 基线提交 | 本批从239609d（产品b5306b3）开始；正常对照33e5f2c、profile-r40源7ff907c。 |
+| 阶段 | 根已核完整ObjectID域、现可见集与过滤读者，合同落盘，待B独立WT施工。 |
+| 基线提交 | 本批从ce13011（产品0e48859）开始；正常对照c064c98、profile-r41源f47552c。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批产品施工结束；根只读定位可见集查询与逐帧过滤两段热循环，形成下一具体合同后再派施工。 |
-| 下一步 | 依profile-r41优先处理DoodadCullSelection.Contains与filterDoodadDraws实际CPU成本，核现有同视图冻结结果与必要读者，减少重复身份查询/无效果对象扫描。GPU算法未改，不重复gpu-r4。 |
+| 本批白名单 | B只render冻结剔除选择、同视图工作列表、内部过滤结果消费及精简新父/直接旧父适配，精确路径见下。 |
+| 下一步 | B实施→根源审/六父CPU→合入/清WT→build-r45/combined-r45→结果提交后profile-r42。GPU算法未改，不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 两大分配已显著减少但主发布仍14.107ms；冻结可见集的哈希查询和无效果筛选遍历可合并省工，须先核完整ObjectID/代次及消费者，不能按分配量代替FPS。 |
+| 待证假设 | 稀疏槽号页可消除Contains热哈希，源分类可省两族无效扫描；收益须看编辑/实际FPS，不能把CPU采样占比直接预报成帧率。 |
 | 最近验证 | 正常42.439FPS/30.699CPUms、保存冷开/五图通过；profile-r41四窗首过，10.701MiB/Present、17自然GC。81个新WT已清，旧GUI/清理限制不阻断后续性能工作。 |
+
+## 第四十五批可见集查询与过滤合同（2026-11-08）
+
+最新profile-r41中DoodadCullSelection.Contains累计1.37CPU秒（普通节点worker0.99、主发布0.38），filterDoodadDraws另1.18秒，两段占该20秒采样的主要可直接消除工作。现几何视锥只在scene/View变更时计算，GPU并行视锥不能消除这里的CPU节拍读者和有序过滤，且引入读回；本批复用已冻结资格，不改视锥算法或GPU计算。
+
+根核ObjectID为完整uint32 Slot/Generation，validateObject只拒绝Generation0、没有缩小Slot域；同Scene每Slot只有一个有效代。因此不能用Slot最大值直接扩一个巨型数组，也不能丢Generation或借下标冒身份。当前选择仅Contains/Count及renderer内部过滤读者；旧选择不持场景/GPU资源。filter返回map只用于同帧GEOS光接收槽排除，可改成同一个只读选择。当前全hidden列表在分类后无实际消费者，应删掉而不为旧私有测试保无用正文。
+
+- 新B使用GPT-6.1 Sol/max，在`tmp/wt/perf-doodad-selection`实施。生产白名单`internal/render/{doodad_visibility.go,doodad_selection.go,model_scene_workset.go,model_sample.go}`；新`doodad_selection_test.go`，精准适配`model_scene_workset_test.go`原work.hidden私有断言，实际可见/隐藏身份、字流/顺序/失败旧根及混合效果断言保留。B不调研/归档/核查、不派代理，只实施/gofmt/render静态编译。
+- DoodadCullSelection改用Slot的4层8位稀疏基数页，叶为256个uint32代次；只有实际隐藏槽经过的页才分配。可用私有类型/文件，不做泛型容器框架、池或可写公共API。查询沿页到叶，缺页/零代槽为false，完整代次相等才true；Count保实际隐藏数量。支持Slot0、跨255/256/65535/65536/高字节边界及MaxUint32，Generation含MaxUint32，nil/零选择仍为空。构造只消费已通过scene准入的唯一有效ID，不增加重复合法性校验。
+- 每个scene/View独占新选择树，发布后只读，旧选择/旧帧继续有效，不共享可写页或持objectGPU。仍沿原工作列表一次计算原DoodadDeclaredCullBox/DoodadVisibleInView，不改变DoodadVisibility、HasRootExtent、ShadowOnly、符号尺度/六面规则或visibility摘要字流。对象或View成功变化沿原失效门重建，失败保旧选择。
+- 同一构建循环分别冻结hiddenPRE2与hiddenRibbon的ObjectID列表：只在当前row.culled且实际source.asset.PRE2/Ribbon非nil时加入，分别保scene.order相对顺序；零发射器定义也按非nil原消费者资格保留，不另造运行态预测。删除旧全hidden列，原visible/collect/ribbons/hasPRE2语义保持，特别是屏外RIBB仍完整收集。
+- filterDoodadDraws按两族各自列表执行原实际model映射/Generation/绑定过滤，原d.visible、particles/ribbons拒绘集合、20/24队列有序压紧、Accepted递减及清尾保持，不回填10000前缀、不扩大到派生模型/独立光源。GEOS和同帧光接收槽改用选择Contains；Count为0时内部仍可返回nil选择，nil Contains对应原nil map读false。完整输入源/代次/快照与GPU lease/退休门不动，不新增缓存生命周期接口。
+- 新精简父`TestDoodadCullSparseIDsAndSources`用真实合法冷源/Renderer.Open/View/Apply核稀疏边界、零/错误代查询、旧选择跨视图和同槽新代不变，并以合法plain/PRE2/RIBB/mixed来源核两族列表相对顺序和纯网格排除。可用私有列表断言证实没保无效行，不能只测新helper或复制完整渲染台架。实际三族过滤/灯/队列由已有父覆盖。
+- 根集中render六父：新父、TestModelSceneWorksetReuseAndInvalidation、TestR108RendererDoodadDeclaredVisibility、TestR116PRE2FinalDrawQualification、TestR13PRE2ResidentDrawDirectory、TestR16RibbonFrameBundleIdentityAndAtomicity。public Contains/Count接口及app源未改，不重复纯app假选择用例；无新共享写并发，不加race/整仓/FW全套。错误打回B修因，只复验受影响证据。
+- 正常build-r45/combined-r45同原图/机位、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及计时后RIBB聚焦，检实际可见画面/效果数量和编辑尾；不额外重复旧正常/GUI/GPU。结果提交后profile-r42同24阶段28替换四窗，按新热点决定下一工作。
+
+本批tmp额度1GiB，固定版本/FW/libs与Go1.26/遥测off/modfile约定；原图/config/用户文件/旧暂停及所有已拒绝删除目标保持，不push/tag。根负责研究/合同/集中验收/串行合并和新WT及时清理。
 
 ## 第四十四批大块候选复制优化合同（2026-11-08）
 
