@@ -29,6 +29,10 @@ func (d *Document) OriginalMemberSize(name string) (uint64, error) {
 	if e != nil {
 		return 0, e
 	}
+	return d.originalMemberSizeKey(key)
+}
+
+func (d *Document) originalMemberSizeKey(key string) (uint64, error) {
 	d.readMu.Lock()
 	defer d.readMu.Unlock()
 	if d.dead.Load() {
@@ -65,6 +69,10 @@ func (d *Document) HasOriginalMember(name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return d.hasOriginalMemberKey(key)
+}
+
+func (d *Document) hasOriginalMemberKey(key string) (bool, error) {
 	d.readMu.Lock()
 	defer d.readMu.Unlock()
 	if d.dead.Load() {

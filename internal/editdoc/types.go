@@ -337,23 +337,25 @@ type PathingView struct {
 // ChangeSet 的切片由调用方独占，可跨帧保留或修改，不引用文档正文。
 // 重试结果只返回原命令的身份和版本元数据，不重复发送原变更。
 type ChangeSet struct {
-	MetadataChanges MetadataMask
-	Native          *NativePointDelta `json:"-"`
-	DocID           string
-	CommandID       string
-	BaseRevision    uint64
-	Revision        uint64
-	Replayed        bool
-	Noop            bool
-	Added           []Placement
-	Removed         []Placement
-	Points          []TerrainPointChange
-	DirtyChunks     []DirtyChunk
-	Updated         []PlacementChange
-	PlacementEvents []PlacementEvent
-	Units           []UnitChange
-	Pathing         []PathingChange
-	Terrain         *TerrainPlan `json:"-"`
+	MetadataChanges  MetadataMask
+	ResourcesChanged bool
+	ResourceMembers  []string          `json:",omitempty"`
+	Native           *NativePointDelta `json:"-"`
+	DocID            string
+	CommandID        string
+	BaseRevision     uint64
+	Revision         uint64
+	Replayed         bool
+	Noop             bool
+	Added            []Placement
+	Removed          []Placement
+	Points           []TerrainPointChange
+	DirtyChunks      []DirtyChunk
+	Updated          []PlacementChange
+	PlacementEvents  []PlacementEvent
+	Units            []UnitChange
+	Pathing          []PathingChange
+	Terrain          *TerrainPlan `json:"-"`
 	// 显式影子烘焙及其Undo/Redo的SHD像素净变化（R100）。
 	Shadow []ShadowCell `json:",omitempty"`
 }

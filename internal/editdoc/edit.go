@@ -13,6 +13,7 @@ import (
 
 type historyEntry struct {
 	metadata       *staticHistory
+	resources      *resourceHistory
 	composite      *compositeHistorySeal
 	special        *specialHistoryGroup
 	native         []water.NativePointWrite
@@ -398,6 +399,15 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
+	if entry.resources != nil {
+		before := entry.resources.after
+		if redo {
+			before = entry.resources.before
+		}
+		if d.resources != before {
+			return ChangeSet{}, fmt.Errorf("%w：历史资源状态不匹配", ErrInvalidEdit)
+		}
+	}
 	metadata, err := d.replayStatic(entry.metadata, redo)
 	if err != nil {
 		return ChangeSet{}, err
@@ -566,6 +576,15 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	d.applyPlacementEvents(result.PlacementEvents, result.Updated)
 	metadata.install()
+	if entry.resources != nil {
+		next := entry.resources.before
+		if redo {
+			next = entry.resources.after
+		}
+		d.installResources(next)
+		result.ResourcesChanged = true
+		result.ResourceMembers = slices.Clone(entry.resources.members)
+	}
 	if metadata != nil {
 		result.MetadataChanges, result.Units = metadata.mask, unitChanges(metadata)
 	}

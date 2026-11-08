@@ -33,6 +33,7 @@ type saveData struct {
 	savedCliffIDs        [][4]byte
 	savedNativeAuthorKey [32]byte
 	savedShadow          []byte
+	savedResources       *resourceRoot
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
@@ -102,6 +103,7 @@ func (d *Document) serialize() (saveData, error) {
 		return saveData{}, err
 	}
 	d.serializeResize(&out)
+	d.serializeResources(&out)
 	if d.pathing != nil && d.pathing.touched {
 		body := d.pathing.diskBody()
 		out.writes["war3map.wpm"], out.expected["war3map.wpm"] = body, body
@@ -247,6 +249,7 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	d.mu.Lock()
 	d.savedGroundIDs = data.savedGroundIDs
 	d.savedCliffIDs = data.savedCliffIDs
+	d.savedResources, d.resourceDirty = data.savedResources, false
 	d.specialSavedTailKey = data.savedSpecialTailKey
 	d.nativeSavedAuthorKey = data.savedNativeAuthorKey
 	d.savedAlive = data.savedAlive

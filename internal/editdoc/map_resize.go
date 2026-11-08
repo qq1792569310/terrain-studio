@@ -382,6 +382,17 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	}
 	// 放入与当前保存结果不同、或本文档已改写（含前一次重排替换）的成员；WPM在新文档上由完整寻路重生成。
 	members := map[string][]byte{}
+	// 非几何资源同样随新Doc保留；连续重排还需保留此前已进入原始读面的覆盖正文。
+	if d.resize != nil {
+		for name, body := range d.resize.members {
+			members[name] = body
+		}
+	}
+	if d.resources != nil {
+		for name, body := range d.resources.members {
+			members[name] = body
+		}
+	}
 	for name, body := range final {
 		_, written := data.writes[name]
 		changed := !bytes.Equal(body, source[name])

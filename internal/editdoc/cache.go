@@ -93,6 +93,10 @@ func (d *Document) readOriginalMember(name string, textureView bool) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
+	return d.readOriginalMemberKey(key, textureView)
+}
+
+func (d *Document) readOriginalMemberKey(key string, textureView bool) ([]byte, error) {
 	d.readMu.Lock()
 	defer d.readMu.Unlock()
 	if d.dead.Load() {

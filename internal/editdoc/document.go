@@ -127,6 +127,10 @@ type Document struct {
 	history         []historyEntry
 	cursor          int
 	historyUsed     int64
+	resources       *resourceRoot
+	savedResources  *resourceRoot
+	resourceDirty   bool
+	resourceMissing map[string]struct{}
 
 	memos                  map[string]commandMemo
 	memoOrder              []string
@@ -361,7 +365,7 @@ func (d *Document) publishState() {
 		return
 	}
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved || d.shadowDirty(),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved || d.shadowDirty() || d.resourceDirty,
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed, Map: d.mapInfo}
 	state.PathingReady = d.pathing != nil
@@ -438,6 +442,8 @@ func (d *Document) Close() error {
 	d.readMu.Unlock()
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
+	d.resources, d.savedResources, d.resourceMissing = nil, nil, nil
+	d.resourceDirty = false
 	d.regions, d.cameras, d.pendingStatic = staticTable[w3r.Region]{}, staticTable[w3c.Camera]{}, nil
 	d.units = unitDomain{}
 	d.stroke, d.brushRules = nil, nil
