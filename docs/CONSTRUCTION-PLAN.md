@@ -7,15 +7,23 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65d40d2／perf-terrain-root-reuse-r41，build-r41 ready。 |
-| 阶段 | A/C完整实现已合入，定向A五父/C六父/render一父首次全过；新WT已清，待正式正常组及RIBB聚焦。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；新正式b9e4b0c／perf-ribbon-preview-r42，build-r42 ready；最近完整正常通过仍为65d40d2。 |
+| 阶段 | A/C已合入且定向全过；combined-r42在恢复后广角返回原机位时等待超时，未验收。并行修复用户报告的打开地图入口及左键拖拽方向。 |
 | 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A仅RIBB Freeze的视觉/帧摘要分离及精简新父；C普通RIBB资格/节拍/延期与入镜补全。详见本批合同。 |
-| 下一步 | build-r42/combined-r42沿原正常组并在计时后核RIBB聚焦，正常结果提交后profile-r40四窗。GPU未改不重复gpu-r4。 |
+| 本批白名单 | A仅RIBB Freeze摘要；C普通RIBB资格/节拍/入镜补全；新增独立C的nativehost打开顺序和app环绕方向修复，详见下列合同。 |
+| 下一步 | 根用同正式源定向复现返回机位超时并保存实际状态，定位后打回实施者；新代理在独立WT修复两项GUI问题。修后正常组完整通过并提交再profile-r40。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 可减少RIBB共同姿态/回调与无变化视觉摘要重算，实际FPS/编辑收益待实图；入镜前须当前时刻完整更新，不省有其它CPU消费者的发布。 |
-| 最近验证 | A源c015939五父0.217s；A+C组合ab1fa71的C六父0.824s、render一父0.481s，全部首过；旧正式RIBB聚焦r1两图已看/12条非空条带。 |
+| 最近验证 | A源c015939五父0.217s；A+C组合ab1fa71的C六父0.824s、render一父0.481s首过。combined-r42完成计时/三类编辑/保存审计/暖恢复/广角，随后相机返回超时；RIBB聚焦、新PID冷开未执行。 |
+
+## 用户追加的选图与左键拖拽修复（2026-11-08）
+
+用户明确“左上角文件→打开地图看不到w3x”。根核当前chooseMap已经使用W版原生对话框及`*.w3x;*.w3m`过滤器；实际menuOpen在GameDir为空时先调用chooseClient，后者只列war3.mpq，地图选择尚未发生。改为先走原地图选择，再在确有路径且GameDir为空时选择客户端；取消任一选择均不提交打开命令，已有脏文档确认与错误处理沿原语义。保留独立“选择魔兽客户端…”入口，不新增格式解析或扩展名校验，不读写config.json。
+
+左键环绕输入来自宿主ScreenPosition差分，现Navigate对yaw/pitch都加正位移；依用户要求两轴改为减对应差分，使左键拖拽反向控制当前轨道相机。右/中键平移、滚轮、角度限制、零输入去重和相机版本规则保持。该明确GUI修复不扩地形编辑GUI，编辑验收仍HTTP/MCP。
+
+新C代理GPT-6.1 Sol/max在`tmp/wt/fix-map-dialog-orbit`具体实施，基线b9e4b0c（RIBB性能验收仍待修）；白名单仅`internal/nativehost/ui_windows.go`及`internal/app/{camera.go,navigation_test.go}`。不引入对话框测试抽象；新精简方向父覆盖实际Navigate的独立水平/垂直方向及目标和半径保持。只gofmt/静态编译，根源审并集中执行新父及已有IdleDoesNotPublishCamera、CameraSameValueDoesNotConsumeRevision、RealMovementStillPublishes三个父，随后实际Windows菜单/选图及左键方向检查。GUI定向与RIBB正常性能证据分列，不因菜单修复重测GPU/保存矩阵。新WT合入后及时标准Git移除；tmp额度512MiB，其他固定环境与禁做项沿主计划。
 
 ## 第四十三批普通RIBB屏外预览合同（2026-11-08）
 
@@ -43,6 +51,8 @@ C及组合检查点（2026-11-08）：C源0138fc51e4c6cb8d8338921fac4b9f785bf65c
 组合CPU首过：C六父包0.824s，render身份/原子性一父0.481s，exit0/stderr空，原件ribbon-preview-app-cpu-r0.*。新父用真实3-RIBB+PRE2+BONE源，核每帧宿主DWORD与实际条带回调、槽8在63ms/槽0在125ms到期、真实环序/点对和活粒子年龄、165ms入镜累计40ms；World/Opacity/seek/global/speed/pause/resume同桶强制，失败重送/暖态保环、时钟、随机和旧结果。旧mixed分支已按授权改延期/41ms入镜，plain/plain_pre2断言原样。没有race/全套/GPU重复。
 
 C已合入主线218bbb3，新C WT标准Git移除，累计77；本批产品完整源218bbb3。当前仅定向与旧正式聚焦通过，正式新图/保存冷开及收益仍待build-r42/combined-r42，不把冷合格节点比例当FPS增幅。
+
+正常组首次失败（2026-11-08）：正式构建b9e4b0c、产品218bbb3，build-r42 ready/exit0/source preserved。combined-r42完成稳态计时、三类编辑与历史、保存及审计、暖恢复和wide.png；在xfsj-cost-ribbon.py:192把广角返回初始Camera时，Client.settled等待180s后失败。原等待器仅保留不满足谓词时的null，没有现场详细状态，故目前不能断言RIBB或相机产品原因。result.json的ok=false与console原件冻结，不列完整正常通过，也不将未跑的RIBB聚焦/新PID冷开回填为通过。下一次仅复现开图/暖恢复/广角返回并记录各谓词与实际错误；先定位再修，不原样重跑完整计时组。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
