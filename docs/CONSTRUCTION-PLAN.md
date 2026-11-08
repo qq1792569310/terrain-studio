@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第四十四批：PRE2小头首写分离与普通效果候选值列复用。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式33e5f2c／perf-ribbon-preview-fix-r43，build-r43 ready。 |
-| 阶段 | A/C已合入主线0e48859，20项定向检查闭合，新WT已清；待正式正常组。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c064c98／perf-candidate-reuse-r44，build-r44 ready。 |
+| 阶段 | A/C已合入，20项定向检查及完整正常实图通过；FPS略低、CPU略降，等待新profile解释综合收益。 |
 | 基线提交 | 本批从239609d（产品b5306b3）开始；正常对照33e5f2c、profile-r40源7ff907c。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A只PRE2内部模型/发射器小头COW与直接写者；C只逻辑owner私有对象候选缓冲；精确文件与测试见下列合同。 |
-| 下一步 | build-r44/combined-r44完整实图和RIBB聚焦，结果提交后profile-r41；GPU算法未改，不重复gpu-r4。 |
+| 下一步 | 正常结果提交后profile-r41同四窗，核两大复制的实际减少与当前主要瓶颈；GPU算法未改，不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 避免未触PRE2头整批复制、消除热帧对象列重复分配可减少owner耗时和GC干扰；实际编辑/FPS收益待实图，不据分配占比预报。 |
-| 最近验证 | A首轮11/12通过，旧私有头地址断言适配后仅该父复验0.237s通过；组合C七父0.723s/render一父0.577s首过。此前正常43.450FPS，81个新WT已清。 |
+| 最近验证 | 20项定向闭合；combined-r44首过，850次Present/20.029s=42.439FPS，CPU30.699ms/帧；三类编辑/保存审计/冷开/五图通过，81个新WT已清。 |
 
 ## 第四十四批大块候选复制优化合同（2026-11-08）
 
@@ -43,6 +43,10 @@ A首轮pre2-head-cow-cpu-r0源8620904，11/12父通过、包0.236s/exit1；唯�
 C与A组合源082b144（C65a3614+A8620904）七父0.723s、render身份一父0.577s首次全过/exit0/stderr空；A后续仅pre2_index_test.go断言适配，不影响此组合产品或选中的app/render输入。C新父连续三帧实际交换同两片底层列；第二个RIBB回调失败时第一个候选已写但活列/bundle/system/随机保留，候选归还后再发布/不步进重送、作者World/Opacity及删除成员/尾清、首帧全部冻结结果保持。
 
 集中用Go1.26、遥测off、GOMEMLIMIT=2GiB、go test -json -count=1 -timeout=3m及合同精确父集合；原件pre2-head-cow-cpu-r{0,1}与effect-object-workspace-cpu-r0的source/jsonl/stderr/command保留。无race/全套/GPU重复。两干净新WT已标准Git移除，累计81；产品完整源0e48859，正式实图与收益仍待下一步。
+
+正式正常实图（2026-11-08）：构建源c064c98559f5eb26d6cf0e30f4e4932d3d521d14、产品0e48859，build-r44 ready/exit0/source preserved。combined-r44首次全过三类编辑/Undo/Redo/暖恢复/SaveAs审计/新PID冷开及两次RIBB聚焦。9927点、3110成员，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集完整、冷开全点相同；返回/冷开各128 Scalar，sample1991/46、revision35/1。聚焦均51模型/159发射器/12条非空条带/424顶点，真实pose与Frame/Camera相符；根已看默认/广角/返回及两聚焦PNG，未见明显新增失真，宿主/渲染LastError空。
+
+combined-r43→r44：实际FPS43.450→42.439（850/20.0287s，低2.33%），CPU31.089→30.699ms/Present；稳态Private1496.90→1523.25MiB，恢复后1638.52→1665.70、峰1717.11→1817.87。开图9.855→10.164s、保存2.560→1.870s。小笔apply/undo/redo服务端79.74/65.02/64.34→57.89/52.32/58.15ms，拖动277.55/186.89/257.77→233.85/101.73/119.55ms，矩形305.00/544.31/364.60→256.12/209.94/229.76ms；拖动apply客户端344.25→369.55ms反向、其作者109.89→113.29ms，其余服务器到呈现差额多缩短。上轮完整组曾明显偏慢，已验短对照为拖动172.09/矩形242.55ms，不能把本次完整组差额全归本批收益，也不能混用场景。无重复正常/GPU/短对照；先新profile，保所有正反向记录。常驻GPU16672项、Capacity=Requested437850、live308767/visible6011/draw19，StorageBytes20897640不等物理显存。
 
 ## 用户追加的选图与左键拖拽修复（2026-11-08）
 
