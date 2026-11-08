@@ -8,20 +8,20 @@
 |---|---|
 | 轮次 | 第四十七批：作者按需投影与普通节点/标量候选列复用。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式52e8012／perf-cliff-direct-pages-r46，build-r46 ready。 |
-| 阶段 | 根已确认字段读面与私有候选寿命，待A/C并行实施。 |
+| 阶段 | A/C已合入ac89ffe，十三项CPU首次全过；待正式实图与阶段后profile。 |
 | 基线提交 | 17458b1（产品787a7aa）；正常52e8012/combined-r46，profile-r43源91a6bc6。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A限water/native_points投影及精简新父；C限普通scalar候选列的借还/节点准备/完整发布和精简新父，详见下文。 |
-| 下一步 | A/C独立WT实施，根集中CPU/合并/实图，提交结果后profile-r44四窗。 |
+| 下一步 | build-r47/combined-r47组合实图，提交正常结果后profile-r44四窗。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 作者投影路径样本约0.06CPU秒，普通节点状态列稳态分配1.35GB；分别省完整记录复制/无用字段展开和每帧私有列分配，综合收益仍待实图。 |
-| 最近验证 | 沿第四十六批完整正常与r43；只重解已有projection采样，无新产品运行。83个新WT已清，旧拒绝清理目标保持。 |
+| 最近验证 | A六父、C七父首次全过；各源与命令分列，组合收益待实图。两个新WT已清，累计85。 |
 
 ## 第四十七批作者投影与普通候选列合同（2026-11-08）
 
 根据r43转向编辑资格和主发布整段：矩形作者0.32CPU秒中资格策略0.11，Record/投影相关作者0.05、全ProjectAuthor0.06秒；稳态prepareOrdinaryNodes分配1.35GB（约14.1%），其并行节点CPU3.22秒，主发布均值12.363ms。投影与分配有包含关系，不按各项相加预报收益。原件profile-projection-r43.txt、profile-alloc-r43.txt保留。GPU不适合替代这批同步作者准入与CPU效果状态所有权；既有GPU粒子/顶点蒙皮保原，不重复已知旧预算。
 
-根否定新增逐点完整Record缓存：Record本身已是直接页读，缓存完整值仍复制同样的正文，还会新增索引/分配。源码nativeAuthor/projectNativeAuthor只映射Words0/1/2及Words3的2/4/0x10/0x40/0x80，从不读special覆盖位0x08；投影真正需要的是请求mask对应位。第四十三批前的旧合同要求ProjectAuthor必经Record以带special覆盖，是保守限制；现读面证明有效作者结果不依赖它。错误对象携带完整KnownMask，因此未知错误路径仍须反映原Record覆盖后的0x08，不能只看成功值而改变错误正文。Record/Require/EncodeAuthor与完整历史记录不在此次省略范围。
+根否定新增逐点完整Record缓存：Record本身已是直接页读，缓存完整值仍复制同样的正文，还会新增索引/分配。源码nativeAuthor/projectNativeAuthor只映射Words0/1/2及Words3的2/4/0x10/0x40/0x80，从不读special覆盖位0x08；投影真正需要的是请求mask对应位。综合性能第十一批旧合同要求ProjectAuthor必经Record以带special覆盖，是保守限制；现读面证明有效作者结果不依赖它。错误对象携带完整KnownMask，因此未知错误路径仍须反映原Record覆盖后的0x08，不能只看成功值而改变错误正文。Record/Require/EncodeAuthor与完整历史记录不在此次省略范围。
 
 - A新GPT-6.1 Sol/max，WT tmp/wt/perf-native-project-fields，分支codex/perf-native-project-fields。只改internal/war3/water/native_points.go及新增native_projection_test.go。ProjectAuthor保原nil/物理槽越界错误，成功路径借本包不可变页记录的私有指针投影，不复制/外借/写入整记录。specialCoverage只影响运行bit08，不进入作者输出；UnknownError的Slot、Required和完整KnownMask必须与原Record后投影一致，包括实际覆盖代与override，按需补错误元数据，不重跑完整验证或加入缓存/锁/池。
 - 私有projectNativeAuthor按请求mask直接形成七字节，仅读取其所需Words0..3/位；未请求位保持0，mask1高两位、mask3无映射位等原零值保持。need数组及第一未知字段错误保持，错误完整KnownMask仍7word；正常不解码其它作者字段，不扫描无需求的法线word。公开ProjectNativeAuthor按值接口保留并委托同一核，nativeAuthor用于其它完整消费者的函数保持。不得放松任何所需已知位、隐去错源/坏读或更改算术。
@@ -35,6 +35,12 @@
 - C新TestOrdinaryScalarFrameWorkspace复用真实发布/作者夹具，核连续帧实际双列复用、准备后失败的零接纳/成功重试、旧冻结节点/标量读出保持、重送不推进、作者改属性与成员缩小清尾。不得只测借还helper或预造合法状态；可以私有数组地址/尾部断言，须以实际发布和旧结果为主要证明。根app七父：新父、TestEffectObjectFrameWorkspace、TestR46HostNodeHintAcceptanceAndRecovery、TestR34HostScalarOwnershipAndRecovery、TestR36HostLocalScalarHistory、TestOrdinaryEffectsNodeScopeAndCatchup、TestOrdinaryPreviewCadenceAndVisibleCatchup。
 
 A/C仅实施、gofmt和对应包静态编译，不自行运行产品、调研、归档或派代理。根集中上述13父，无新增线程/共享写，不加race/整仓/GPU；失败打回原实施者，只复验受影响范围。正常build-r47/combined-r47沿原图三类HTTP编辑/历史/恢复/审计冷开和计时后RIBB聚焦/五图，结果提交后profile-r44四窗；不是每个模块各跑完整对照。tmp额度2GiB，原图/config/FW/libs/用户文件/旧暂停及所有被拒绝删除目标保持，版本Go环境沿当前，不push/tag。
+
+实施检查点：A源799ab81660531af64a891e968d5ff12fcfa85700→主线6ef74ef，water两文件167增/30删，新父123行；C源2483ad915437d4ed318d94b0afcc6fc4e4dd29b3→主线ac89ffe，app五文件207增/14删，新父177行。根核A mask→need的逆映射与零位输出、页指针不逃逸/不写、仅错误元数据按真实coverage代/逐槽override补08；私有核返回typed pointer，两公开error包装都明确nil，保无错接口语义。C由调用方持候选，prepareOrdinaryNodes末参数out scalarObjectTable且简化为error返回，所有成功行完整覆盖；原完整接纳位置才换live/spare，失败defer不接纳半写列。根同时核事件仅复制world/冻结node结果、weather副本只消费weather，不扩无实际读者的额外清理口。
+
+根集中13父首次全部通过：A water四父包1.378s、sceneimport岸浪资格一父0.726s、editdoc实际法线维护一父0.380s；C app七父包1.642s。全部exit0/stderr空，原件native-project-fields-cpu-r0.*与scalar-frame-workspace-cpu-r0.*保各自实际WT提交/命令/Go1.26遥测off；不混记为最终主线CPU来源。A新父经Compile/Apply/覆盖、邻槽及本槽override/覆盖换代核固定字段与完整错误；C用真实R46双普通节点/标量和R16条带回调，96ms准备完成后失败、重试复用、连续三帧双列、重送、World/Opacity/成员删除清尾及首帧读者保持。没有race/整仓/GPU重复，最终组合由下次正式实图验证。
+
+两个已合入干净WT均标准Git移除，累计85；各分支和证据保留，旧被拒清理目标不重试。正式build-r47及正常combined-r47尚待，不以复制/分配省略宣称性能结果。
 
 ## 第四十六批地形页分支直接索引合同（2026-11-08）
 
