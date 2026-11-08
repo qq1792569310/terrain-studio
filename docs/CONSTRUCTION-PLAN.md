@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65d40d2／perf-terrain-root-reuse-r41，build-r41 ready。 |
-| 阶段 | A视觉摘要复用已合入7e8d2f9并通过五父CPU；旧正式版实际RIBB聚焦基线已建立，C节拍接线实施中。 |
+| 阶段 | A/C完整实现已合入，定向A五父/C六父/render一父首次全过；新WT已清，待正式正常组及RIBB聚焦。 |
 | 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A仅RIBB Freeze的视觉/帧摘要分离及精简新父；C普通RIBB资格/节拍/延期与入镜补全。详见本批合同。 |
-| 下一步 | A/C完整实施，根定向CPU/实图RIBB聚焦与正常build-r42/combined-r42；正常提交后profile-r40四窗。GPU未改不重复gpu-r4。 |
+| 下一步 | build-r42/combined-r42沿原正常组并在计时后核RIBB聚焦，正常结果提交后profile-r40四窗。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 可减少RIBB共同姿态/回调与无变化视觉摘要重算，实际FPS/编辑收益待实图；入镜前须当前时刻完整更新，不省有其它CPU消费者的发布。 |
-| 最近验证 | A源c015939五父CPU首过0.217s；ribbon-focus-r1旧正式65d40d2两次捕获均接纳12条非空条带，根已看图；r0工具坐标错误原件保留。 |
+| 最近验证 | A源c015939五父0.217s；A+C组合ab1fa71的C六父0.824s、render一父0.481s，全部首过；旧正式RIBB聚焦r1两图已看/12条非空条带。 |
 
 ## 第四十三批普通RIBB屏外预览合同（2026-11-08）
 
@@ -37,6 +37,12 @@
 A检查点（2026-11-08）：源c015939c475b882d95374a16c4d3921d97ba85e3→主线7e8d2f9，三个白名单文件135增/2删，新父119行。根源审两段SHA字流及Freeze冷/有pose分支；新父以真实Game混合PRE2/RIBB走125ms发布、控制器400/500ms调整后的无pose、再到600ms实际发布，并独立核World、GLBS、帧/实际pose头及旧根。五父首次全过0.217s、exit0/stderr空，原件ribbon-preview-core-cpu-r0.*。无race/全套/产品预跑。干净新A WT已标准Git移除，累计76；C仍待组合验证。
 
 实际RIBB机位基线：旧正式65d40d2的ribbon-focus-r0首次失败，原因是r7的World为渲染Y-up、HTTP相机用War3 Z-up，工具直接使用平移列作Target使镜头朝错误方向；该轮不作产品失败/视觉通过，run.log、result和错误PNG及triage保留。根依shore_runtime.go的换轴规则修Target为[-19482.87,-21857.465,100]，同源ribbon-focus-r1首次修后通过。入镜后的捕获和约1秒后捕获均为51模型/159发射器/12 Accepted、12 NonEmptyStrips、12 LayerRuns、424顶点；目标1482/1实际Scalar的LogicalPoseSerial等于当前Frame.PosePublishSerial，CameraRevision匹配。根已看两PNG，实际条带可见；这不是FPS/像素或严格首个Present证明。原件tmp/perf-20261107/ribbon-focus-r{0,1}，PNG在bin/0.17.52/acceptance/perf-20261108-ribbon-focus-r{0,1}。新组用xfsj-cost-ribbon.py在原正常计时及返回查询之后调用同一ribbon_focus.py，其他原正常与profile脚本不改，不重测旧正常组。
+
+C及组合检查点（2026-11-08）：C源0138fc51e4c6cb8d8338921fac4b9f785bf65c0d，带真实A提交后组合ab1fa71；根源审五白名单（333增/26删），源级Game资格由现gameNodeDefinition保证，冷读取实际编译后寿命。现编译器已将有效环寿命夹至至少0.25s，故本图200/250ms、精简短寿命夹具125ms，未改变编译器寿命规则。每帧从上次成功bundle的原float64 speed/bool pause判控制变化，作者dirty取原值列；延期标记与PRE2 Defer均在同私有候选，失败不写原根。
+
+组合CPU首过：C六父包0.824s，render身份/原子性一父0.481s，exit0/stderr空，原件ribbon-preview-app-cpu-r0.*。新父用真实3-RIBB+PRE2+BONE源，核每帧宿主DWORD与实际条带回调、槽8在63ms/槽0在125ms到期、真实环序/点对和活粒子年龄、165ms入镜累计40ms；World/Opacity/seek/global/speed/pause/resume同桶强制，失败重送/暖态保环、时钟、随机和旧结果。旧mixed分支已按授权改延期/41ms入镜，plain/plain_pre2断言原样。没有race/全套/GPU重复。
+
+C已合入主线218bbb3，新C WT标准Git移除，累计77；本批产品完整源218bbb3。当前仅定向与旧正式聚焦通过，正式新图/保存冷开及收益仍待build-r42/combined-r42，不把冷合格节点比例当FPS增幅。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
