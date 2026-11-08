@@ -29,7 +29,11 @@
 
 根看默认/广角/返回及RIBB进入/稳定五图，未见明显新增失真；两聚焦均51模型/159发射器/12非空条带/424顶点，WordIndices300/384，目标logical pose与Frame pose及Camera版本匹配。限本图机位和动画时刻，非像素或严格首Present证明。GPU算法未改，不重复独立pass计时；正常常驻16672项、Capacity=Requested438030、live308891/visible6052/draw19，StorageBytes20904120非物理显存。
 
-阶段后profile-r45待运行：共享prepareEffectsForScope含候选offer等待，新增FinishModelFrameWork宿主入口；父子和并行wall不可相加，旧publish均值也不能当相同纯计算口径直接比较。
+阶段后profile-r45源d6bdc07、产品eb5f002，26阶段/30替换四窗首次通过。1167 Present和pose/20.0276s，含采样58.270FPS、28.304CPUms每Present；正常58.605/26.784仍独立。分配8.813→8.387MiB/Present、17449→16637次，分别少4.83%/4.65%，自然GC17→19/强制0；四窗不含恢复/保存，不能解释正常恢复后Private增长。
+
+新后台主发布累计12.05CPU秒，Host.Render4.68、renderer3.80、节点worker3.61秒，主发布仍最大。准备wall均值16.011ms包含offer等待3.745ms，不能同旧11.876ms纯串行范围直接比较；Finish含Tick空工作入口，累计/Present为12.536ms，与后台重叠不可相加。Tick均值降到0.023ms主要是工作移出，不是消除了计算。
+
+诊断矩形apply209.41→229.74ms，再次反向；作者136.19→144.12、作者至Apply30.23→36.41、尾42.99→49.22ms均延长。拖动服务端162.19ms，小笔Undo47.43→52.55ms，保留所有反向。矩形维护133.251→143.686ms，作者CPU0.30秒（资格0.10/投影0.02），没有新投影大热点。源码Finish先等ready才判作者工作，准备核中途无取消点；下一步优先核过期候选是否无谓做完整帧，不能把计数差直接当精确逐作业归因。[阶段剖析对照](../tmp/perf-20261107/profile-comparison-r45.json)。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r48/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r48/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r48/build-result.json)。86个新开发WT已合入清理，旧测试产物删除拒绝及GUI工具限制保留、不重试。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
