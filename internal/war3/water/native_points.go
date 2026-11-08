@@ -266,45 +266,59 @@ func (v *NativePointView) PackedXY(slot uint32) ([2]float32, error) {
 
 // ProjectAuthor仅证明调用方实际使用的原7B位；未请求位保持占位，禁止当完整Before/保存使用。
 func (v *NativePointView) ProjectAuthor(slot uint32, mask [7]byte) ([7]byte, error) {
-	r, e := v.Record(slot)
-	if e != nil {
-		return [7]byte{}, e
+	if v == nil || slot >= v.info.PointCount {
+		return [7]byte{}, invalid("原生物理点越界")
 	}
-	return projectNativeAuthor(&r, mask)
+	page := v.pages[slot>>8]
+	p, unknown := projectNativeAuthor(&page.records[byte(slot)], mask)
+	if unknown != nil {
+		// 运行覆盖位不参与作者投影，未知错误仍须带上 Record 所见的已知位。
+		if v.specialCoverage != nil && (page.coverageGeneration != v.specialGeneration || page.coverageOverride[byte(slot)>>6]&(uint64(1)<<(slot&63)) == 0) {
+			unknown.KnownMask[3] |= 0x08
+		}
+		return p, unknown
+	}
+	return p, nil
 }
 func ProjectNativeAuthor(r NativePointRecord, mask [7]byte) ([7]byte, error) {
-	return projectNativeAuthor(&r, mask)
+	p, unknown := projectNativeAuthor(&r, mask)
+	if unknown != nil {
+		return p, unknown
+	}
+	return p, nil
 }
 
-// projectNativeAuthor只读取本次调用的局部记录，不保留或改写指针。
-func projectNativeAuthor(r *NativePointRecord, mask [7]byte) ([7]byte, error) {
-	var need [7]uint32
-	need[0] = uint32(mask[0]) | uint32(mask[1]&0x3f)<<8
-	need[1] = (uint32(mask[2]) | uint32(mask[3]&0x3f)<<8) << 18
-	need[2] = uint32(mask[4]&15) | uint32(mask[5])<<8 | uint32(mask[6])<<16
-	if mask[4]&0x10 != 0 {
-		need[3] |= 2
+// projectNativeAuthor只借读本次投影所需的记录字段，不保留或改写记录。
+func projectNativeAuthor(r *NativePointRecord, mask [7]byte) ([7]byte, *NativePointUnknownError) {
+	flags := uint32(mask[4])
+	need := [7]uint32{
+		uint32(mask[0]) | uint32(mask[1]&0x3f)<<8,
+		(uint32(mask[2]) | uint32(mask[3]&0x3f)<<8) << 18,
+		uint32(mask[4]&15) | uint32(mask[5])<<8 | uint32(mask[6])<<16,
+		(flags&0x30)>>3 | (flags&0x40)>>2 | (flags&0x80)>>1 | uint32(mask[3]&0x40)<<1,
 	}
-	if mask[4]&0x20 != 0 {
-		need[3] |= 4
-	}
-	if mask[4]&0x40 != 0 {
-		need[3] |= 0x10
-	}
-	if mask[4]&0x80 != 0 {
-		need[3] |= 0x40
-	}
-	if mask[3]&0x40 != 0 {
-		need[3] |= 0x80
-	}
-	for i, m := range need {
-		if r.KnownMask[i]&m != m {
+	for i, m := range need[:4] {
+		if m != 0 && r.KnownMask[i]&m != m {
 			return [7]byte{}, &NativePointUnknownError{r.Slot, need, r.KnownMask}
 		}
 	}
-	p := nativeAuthor(r)
-	for i := range p {
-		p[i] &= mask[i]
+	var p [7]byte
+	if m := need[0]; m != 0 {
+		height := r.Words[0] & m
+		p[0], p[1] = byte(height), byte(height>>8)
+	}
+	if m := need[1]; m != 0 {
+		height := (r.Words[1] & m) >> 18
+		p[2], p[3] = byte(height), byte(height>>8)
+	}
+	if m := need[2]; m != 0 {
+		material := r.Words[2] & m
+		p[4], p[5], p[6] = byte(material), byte(material>>8), byte(material>>16)
+	}
+	if m := need[3]; m != 0 {
+		flags := byte(r.Words[3] & m)
+		p[3] |= (flags & 0x80) >> 1
+		p[4] |= (flags&0x06)<<3 | (flags&0x10)<<2 | (flags&0x40)<<1
 	}
 	return p, nil
 }
