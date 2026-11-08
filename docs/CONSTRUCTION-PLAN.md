@@ -6,16 +6,40 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十七批：作者按需投影与普通节点/标量候选列复用。 |
+| 轮次 | 第四十八批：预览CPU候选与当前渲染提交重叠。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式88fbe87／perf-project-scalar-workspace-r47，build-r47 ready。 |
-| 阶段 | A/C、十三项CPU、组合实图和阶段后profile-r44均闭合；正常FPS48.603，编辑反向保留。 |
-| 基线提交 | 17458b1（产品787a7aa）；正常52e8012/combined-r46，profile-r43源91a6bc6。 |
+| 阶段 | 根已完成主要调用链与真实候选接纳边界审定，待C实施。 |
+| 基线提交 | 79fa66b（产品ac89ffe）；正常88fbe87/combined-r47，profile-r44源d1dadb9。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第四十七批产品写入已收口；根核当前主发布/冻结目录整段与编辑等待，下一施工合同确认后分派。 |
-| 下一步 | 主发布仍11.876ms/帧、9.36CPU秒；优先核这一大头与作者后等待，不继续投影/备用列的小项。 |
+| 本批白名单 | C限app预览候选接纳、单个异步工作、Tick/Close及nativehost owner接线；详细边界和测试预算见下。 |
+| 下一步 | 实施真正运行于nativehost的单候选重叠，根集中CPU/race及实图；同时报告Present与真实pose率，阶段后profile重新分开计算和确认等待。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 每Present分配下降14.79%，投影样本0.06→0.02秒；正常拖动等待回退未在新诊断复现，不能据此抹去正常反向或预报后续收益。 |
-| 最近验证 | profile-r44四窗首过，8.813MiB/Present，拖动整笔82.466ms；正常编辑/恢复/审计冷开/五图保持独立证据。85个新WT已清。 |
+| 待证假设 | 主发布11.876ms和当前Host.Render约4ms串行占宿主路径；让纯CPU候选与当前GPU提交重叠可能减少关键路径，必须以真实FPS/pose和编辑分段验证。 |
+| 最近验证 | 沿第四十七批完整实图/四窗；本轮只展开原pprof与当前owner/FIFO/GPU增量来源，未重复产品测试。85个新WT已清。 |
+
+## 第四十八批单候选帧重叠合同（2026-11-08）
+
+根继续使用r44：主发布9.36CPU秒/11.876ms均值，Host.Render3.95CPU秒、renderer准备3.19秒（分别约4.05/3.27CPUms每Present）。绑定目录分配约917MB、岸浪值列约564MB虽大，相应直接CPU段约0.4/0.12秒；这些不是本批先做的小项。当前Host.Container按Update→Render串行，nativehost只在Update调用Controller.Tick后渲染。产品没有设置frameRateLimit，ownerIdleDelay只用于非Active/无包路径，不把当前48FPS误作50FPS限流。CPU预览使用ProcessRuntime FIFO，不执行GPU/I/O，可与当前宿主渲染提交重叠；本批不改FW指针、不启用FW另一个GPU线程，不重造GPU算法。
+
+根已核关键反例：PRE2System.BeginStep清residentUpdates，而renderer.commitPRE2ResidentFrame才把有序增量登记pending；不能先在后台接纳完整逻辑发布，再因相机/编辑过期丢掉输入，否则真实GPU增量可能遗漏。必须在现完整成功提交点之前交owner决定，候选未接纳就不推进pose/参数Serial/模型状态/RNG；原globalStep的实际时间推进保持。ribbon_runtime.modelFrameResult原绕FIFO由同Doc宿主确认，新的后台写lastBundle只能在owner决定后完成，并在宿主确认前join，不能把该读写并发化。
+
+- 新C GPT-6 Astra/max，在tmp/wt/perf-model-frame-overlap、codex/perf-model-frame-overlap实施。生产白名单internal/app/{effect_frame.go,playback.go,controller.go,ribbon_runtime.go}，新effect_frame_candidate.go/model_frame_work.go（可按逻辑合并），必要生命周期接线限lifecycle.go；nativehost仅host_windows.go及就近纯owner调度helper。新app/effect_frame_candidate_test.go、model_frame_work_test.go；必要nativehost纯顺序测试可在同批新增。mdx/render/FW/公共HTTP DTO不改。超出该白名单先报具体调用边界，不派调研/档案/二级代理。
+- 将现publishEffectsForScope整段收敛为同步和后台共用的私有准备核，原公开内部调用签名/同步行为保留。在全部节点、标量、RIBB/PRE2、附件/PREM/事件、冻结结果与最终输入已构造之后、r.system/poseSerial/d.objects/scalarObjects/chunks/bindings/lastBundle和随机事务接纳之前，允许一次owner accept/abort决定。不能复制一套发布逻辑；候选的input/status/私有clock可提前形成，但live接纳必须仍是最后无失败交换。
+- 后台准备使用实际ProcessRuntime FIFO。准备完成后持该票等待owner选择，期间不允许另一FX写事件越过候选；不得持c.mu等待。owner拒绝时原defer释放候选/随机事务并归还objectSpare/scalarSpare，活状态/旧bundle/pose/更新序号不变。owner接纳后后台完成原交换，宿主等待其退出FIFO后才调用modelFrameResult/finishModelFrame。准备阶段错误直接返回，不建立无消费者的确认等待。
+- 已ready后不能让ctx取消自行抢先abort正在交给GPU准备的候选；取消/Close由owner明确解决该在途项，随后join。未ready的原ctx/closed检查保持。Close在renderer/FX退休之前结束候选，不能让挂起goroutine持有退出中的Doc或FIFO；不用超时重试、队列堆积或global pool解决寿命。
+- Controller只保一个在途工作和至多一个本轮已完成标记。新增owner入口StartModelFrameWork/FinishModelFrameWork（实现可用同义清晰命名）：Start在当前Tick及窗口输入处理结束后捕获renderer/fx/clock/Doc/generation/revision/order、已接纳View/冻结剔除选择/DNC工作量和真实now，后台只能使用这些CPU输入及逻辑owner，不调用renderer、Host/Win32 UI或GPU。一次逻辑准备轮依次执行原beginHostRound/globalStep/weather及候选clock.advance/完整发布，计时仍取实际now，不预测未来或人为增加步数。
+- 仅在Active、已首呈现/完整scope、无加载/错误/待重送、无未完成job、无事件/相机待办/指针手势时启动；沿现最多128条job表判断，不另造预算/历史缓存。nativehost连续拖镜头或picker/inputBarrier期间也不启动预备。已有工作完成前不启动第二个，忙时不重复渲染计数冒新pose，不建可增长frame队列。
+- Finish在nativehost进入可能阻塞的ui.pump/文件对话框和GPU目标重建之前解决候选，先取得本轮真实窗口生命周期/尺寸（可移动现HostState bookkeeping，避免在旧尺寸下接纳）。使用实际当前Doc/generation/fx/clock/renderer、revision/order、View/环境/播放版本和已到达工作核是否仍可接纳；过期或需要优先作者/相机工作则abort，不做GPU prepare，不给新目标回填旧结果。
+- 候选有效时DNC与Renderer.PrepareModelFrame仍只在宿主owner执行；调用前核真实源，不能绕过Renderer原完整stamp/lease规则。若已经进入DNC/renderer准备，按原语义接纳CPU候选并把真实prepareErr交modelFrameResult，以保同输入重送及驻留增量；不能在GPU准备后因取消把CPU结果反向回滚。只把仍对应当前fx/clock的候选装回Controller，过期错误不污染新Doc，真实当前错误走原block/failFrameGoals。
+- Tick正常路径的globalStep→实际作者事件→SetView/维护→新模型准备保持。若本轮已由Finish成功准备且source/相机/环境/播放、队列/未完成job仍一致，可走空闲短路：消费原View/呈现作业/维护机会，不再次globalStep或发布同一逻辑轮；只处理已到达边界，不吞未来事件。该短路中相机出现变化则准备当前view；新到作者事件留下一owner轮，不用旧帧完成新job。新工作或失效时回原同步路径，编辑优先；不能把全部地图事件改为新的异步API。
+- 正常加载、打开替换、同Doc恢复、resize/最小化/恢复和关闭必须都有候选解决路径；无runtime/无FX沿原同步行为。nativehost默认实际启用新入口，不加用户开关或环境变量把实现藏在未运行分支。未调用新owner入口的CPU独立Controller仍保持原Tick合同，新增测试必须直接执行真实新路径，不能只沿旧同步测试宣称新路径已验。
+- 只允许预览逻辑准备轮与宿主提交重叠，位姿频率不可永久降低，可见入镜仍在当前完整帧前准备。globalStep可已经按真实时刻运行；被拒pose候选不消费参数/随机/pose接纳，下一当前候选按原活前态补到真实时刻。作者Revision/Order、真实完成Present和GPU退休保持，不扩游戏脚本或触发运行时。
+
+根集中CPU预算：新TestEffectsCandidateOwnerCommit、TestControllerModelFrameOverlapLifecycle，覆盖候选ready未接纳、真实接受/拒绝/错误、FIFO次序、旧冻结结果和两备用列、真实resident参数拒绝后不漏进度，以及实际Controller新入口的连续新pose、相机/作者/打开/恢复/暂停/关闭。复用合法R13/R46/R37夹具与现owner/render测试台架，不造新的mock整套引擎。旧父限定TestModelFrameResultOwnerAcknowledgement、TestPRE2ResidentOrdinaryPublicationAndRecovery、TestOrdinaryScalarFrameWorkspace、TestR3ControllerFrameGoalsBindSimulationAndFreshSample、TestR3ControllerModelRecoveryPreservesClockAndWholeTail、TestR2ControllerRecoveryWaitersExitOnFailureSwitchCancelAndClose、TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort。两新父另跑一次race（本批确有新异步读写），必要nativehost纯顺序父一次；旧expected不改，若旧私有调用确与新合同冲突先报根。C仅实施/gofmt/静态编译，集中测试和返修由根负责。
+
+正常build-r48/combined-r48沿指定原图、三类HTTP编辑/历史/暖恢复/审计冷开及计时后RIBB聚焦/五图。根在现临时driver同一before/after State读中增加Effects.PosePublishSerial差值/秒，不增加请求或等待；真实Present FPS与pose率分列，避免重复画旧pose虚报收益。候选接纳新增并发边界使实图为本批必验，GPU算法未变不重复独立pass计时。结果提交后更新profile-r45：原主发布stage指向共用准备核，新增owner确认等待及Finish边界，明确inclusive等待口径变化，不把后台等待当CPU计算或与主线程相加。
+
+本批tmp额度3GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停和所有已拒绝删除目标不动，不push/tag。目标是缩短主要串行路径，收益待实际FPS/pose/编辑分段；若结果有问题先按真实失效路径返修，不通过省略效果或扩大旧测试expected掩盖。
 
 ## 第四十七批作者投影与普通候选列合同（2026-11-08）
 
