@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65d40d2／perf-terrain-root-reuse-r41，build-r41 ready。 |
-| 阶段 | r7限定计数确认25个普通RIBB可降频，覆盖普通RIBB节点槽约70%；完整合同审定，待A/C实施。 |
+| 阶段 | A视觉摘要复用已合入7e8d2f9并通过五父CPU；旧正式版实际RIBB聚焦基线已建立，C节拍接线实施中。 |
 | 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A仅RIBB Freeze的视觉/帧摘要分离及精简新父；C普通RIBB资格/节拍/延期与入镜补全。详见本批合同。 |
 | 下一步 | A/C完整实施，根定向CPU/实图RIBB聚焦与正常build-r42/combined-r42；正常提交后profile-r40四窗。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 可减少RIBB共同姿态/回调与无变化视觉摘要重算，实际FPS/编辑收益待实图；入镜前须当前时刻完整更新，不省有其它CPU消费者的发布。 |
-| 最近验证 | ribbon-preview-census-r7源69fb331一次计数首过，真实scene1/token3/submission3；7源/35普通RIBB全部隐藏，25合格/1052节点槽/85发射器。非性能测量。 |
+| 最近验证 | A源c015939五父CPU首过0.217s；ribbon-focus-r1旧正式65d40d2两次捕获均接纳12条非空条带，根已看图；r0工具坐标错误原件保留。 |
 
 ## 第四十三批普通RIBB屏外预览合同（2026-11-08）
 
@@ -33,6 +33,10 @@
 - 根除原正常组外补一个实际RIBB机位：旧正式65d40d2与新正式各一次聚焦r7的合法实例1482/1附近（最终World由同图来源确定），用HTTP相机/新帧/PNG与RIBB接纳和Scalar观察核入镜；旧组不重复FPS或编辑/保存测量，新机位放正常计时段之外。基线图及元数据在版本化acceptance目录，工具沿现common.launch/look/shot/stop。build-r42/combined-r42其余同原图/机位/三类编辑/历史/恢复/保存审计/新PID冷开，正常先提交，再profile-r40原24阶段28替换四窗；GPU代码未改不重复gpu-r4。
 
 根负责调研/合同/源审/集中测试/串行合并/新WT清理，A/C只实施与gofmt/静态编译，不另派代理。本批tmp额度2GiB，固定0.17.52/FW7bcb102/libs14ec、Go1.26/遥测off/临时modfile；原图/config/用户文件/旧暂停及已拒绝清理目标保持，不push/tag。已有临时编译产物删除拒绝不重试。
+
+A检查点（2026-11-08）：源c015939c475b882d95374a16c4d3921d97ba85e3→主线7e8d2f9，三个白名单文件135增/2删，新父119行。根源审两段SHA字流及Freeze冷/有pose分支；新父以真实Game混合PRE2/RIBB走125ms发布、控制器400/500ms调整后的无pose、再到600ms实际发布，并独立核World、GLBS、帧/实际pose头及旧根。五父首次全过0.217s、exit0/stderr空，原件ribbon-preview-core-cpu-r0.*。无race/全套/产品预跑。干净新A WT已标准Git移除，累计76；C仍待组合验证。
+
+实际RIBB机位基线：旧正式65d40d2的ribbon-focus-r0首次失败，原因是r7的World为渲染Y-up、HTTP相机用War3 Z-up，工具直接使用平移列作Target使镜头朝错误方向；该轮不作产品失败/视觉通过，run.log、result和错误PNG及triage保留。根依shore_runtime.go的换轴规则修Target为[-19482.87,-21857.465,100]，同源ribbon-focus-r1首次修后通过。入镜后的捕获和约1秒后捕获均为51模型/159发射器/12 Accepted、12 NonEmptyStrips、12 LayerRuns、424顶点；目标1482/1实际Scalar的LogicalPoseSerial等于当前Frame.PosePublishSerial，CameraRevision匹配。根已看两PNG，实际条带可见；这不是FPS/像素或严格首个Present证明。原件tmp/perf-20261107/ribbon-focus-r{0,1}，PNG在bin/0.17.52/acceptance/perf-20261108-ribbon-focus-r{0,1}。新组用xfsj-cost-ribbon.py在原正常计时及返回查询之后调用同一ribbon_focus.py，其他原正常与profile脚本不改，不重测旧正常组。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
