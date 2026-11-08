@@ -25,6 +25,8 @@
 
 相机正常专项在刷刷刷基地机位完成24小步平移和24小步缩放：请求至同CameraRevision真实Present的观察中位32.72/30.74ms、最大86.79/48.29ms；窗口180Present/242pose，107.70/144.80每秒，CPU14.58ms/Present。该短窗含输入和10ms观察轮询，不替代稳态FPS，不是GUI物理鼠标端到端测量。下一步用同样动作的新profile查额外准备和地形维护成本，避免无依据扩改。[相机原件](../tmp/perf-20261107/profile/camera-normal-v57/result.json)。
 
+后续0.17.58/594e468的profile-r49已更新：含采样58.882FPS、28.281CPUms/Present、8.373MiB分配/16623次每Present；主要成本仍为模型帧准备、节点和提交。相机同动作诊断中维护wall约92ms，模型准备约605ms，不把维护列为唯一瓶颈。另一次持续输入正常专项4.496s内354Present/710pose，78.732FPS、画面持续推进，最后平移/缩放目标尾36.90/56.22ms；这是HTTP持续意图，非物理鼠标体验证明。无更多产品改动由这些计数自动获准。[阶段后剖析与持续输入汇总](../tmp/perf-20261107/profile-comparison-r49.json)。0.17.58/59仅更新版本标记和维护记录，功能证据仍归0.17.57真实运行。
+
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[完整正常组](../tmp/perf-20261107/profile/xfsj-combined-v57/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-v57/save-audit.json)、[正式构建](../tmp/perf-20261107/build-v57/build-result.json)。两新app父组合检查通过；此前各定向CPU/失败修复/来源以及GUI工具限制见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。版本自0.17.53起按提交递增，历史证据不回填新版本号。
 
 ## 2026-11-07 第十四批组合结果
