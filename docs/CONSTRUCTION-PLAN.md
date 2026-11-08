@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十八批：预览CPU候选与当前渲染提交重叠。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式88fbe87／perf-project-scalar-workspace-r47，build-r47 ready。 |
-| 阶段 | 根已完成主要调用链与真实候选接纳边界审定，待C实施。 |
+| 阶段 | 完整实现及夹具修复已合主线，根九父CPU与新两父race通过，待正式正常实图与阶段后profile。 |
 | 基线提交 | 79fa66b（产品ac89ffe）；正常88fbe87/combined-r47，profile-r44源d1dadb9。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C限app预览候选接纳、单个异步工作、Tick/Close及nativehost owner接线；详细边界和测试预算见下。 |
 | 下一步 | 实施真正运行于nativehost的单候选重叠，根集中CPU/race及实图；同时报告Present与真实pose率，阶段后profile重新分开计算和确认等待。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 主发布11.876ms和当前Host.Render约4ms串行占宿主路径；让纯CPU候选与当前GPU提交重叠可能减少关键路径，必须以真实FPS/pose和编辑分段验证。 |
-| 最近验证 | 沿第四十七批完整实图/四窗；本轮只展开原pprof与当前owner/FIFO/GPU增量来源，未重复产品测试。85个新WT已清。 |
+| 最近验证 | C源3cccd64/e5b8668→主线eb5f002/b016205；九父CPU分首验/单父复验通过，新两父race首次通过，未冒GPU实图。86个新WT已清。 |
 
 ## 第四十八批单候选帧重叠合同（2026-11-08）
 
@@ -41,9 +41,17 @@
 
 实施边界补充：app的Controller持具体*render.Renderer，render现有CPU fakeResources/newRenderer只在包内测试可见。批准C以最小私有owner参数/回调隔离status/scope/cull/Prepare边界，生产捕获真实Renderer，CPU测试只替代GPU边界并运行相同候选/Controller核心；不导出测试API或建立整套fake引擎。CPU结果不证明GPU，最终正常nativehost实图必须真实启用。根另核main.go的BeforeClose实际为server.Close，nativehost.closeAll须在它之前解决候选，避免HTTP handler等FIFO与shutdown相互等待。共用准备核暂定prepareEffectsForScope、等待effectsFrameCandidate.offer、FinishModelFrameWork(allow bool)；已尝试GPU后的确认不可因ctx取消略过，但原modelFrameResult自身检查顺序及同步调用语义不改。
 
-现临时xfsj-cost.py只在原稳态before/after State读取Effects.PosePublishSerial，追加poses/poseFPS，没有新增请求/等待或改变Present/CPU/编辑口径；旧记录没有此项仍如实缺省。已以既有正常r47真实State确认字段并做Python语法检查，未为此单开产品。工具改动范围见model-frame-overlap-driver-note.txt。
+现临时xfsj-cost.py与xfsj-cost-ribbon.py只在原稳态before/after State读取Effects.PosePublishSerial，追加poses/poseFPS，没有新增请求/等待或改变Present/CPU/编辑口径；旧记录没有此项仍如实缺省。已以既有正常r47真实State确认字段，并对两个独立入口做Python语法检查，未为此单开产品。工具改动范围见model-frame-overlap-driver-note.txt。
 
 本批tmp额度3GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停和所有已拒绝删除目标不动，不push/tag。目标是缩短主要串行路径，收益待实际FPS/pose/编辑分段；若结果有问题先按真实失效路径返修，不通过省略效果或扩大旧测试expected掩盖。
+
+实施/首验记录：C提交3cccd6452a73d604f7c5fd7507f8e2c089930143，九文件819增/20删；额外白名单仅process_runtime.go顶部注释随候选持票等待的真实行为更正。app/nativehost静态编译exit0，原件model-frame-overlap-compile-r0。根model-frame-overlap-cpu-r0九父中八过、Controller生命周期一父失败（包1.075s/exit1/stderr空）；三个失败子项都在prepareDNCFrame报“DNC样本缺少同源运行态”。根核新fixture复用的r46HostPrepared带DNC，却未按真实安装调用newDNCRuntime；已回C补真实初始化，未放松产品错误或测试预期。其余八父含真实PRE2参数候选拒绝/补算/重送及PREM随机事务通过，修后只复验该父再做新两父race，保留首次失败原件。
+
+维护提交说明勘误：331858e的说明“候选确认前关闭HTTP”次序文字不准确；实际合同与产品均要求先解决候选，再关闭HTTP服务，以免handler等待FIFO。
+
+定向闭合：C以e5b86681905150917b4ae93c4be1518803dd288d只补fixture的真实newDNCRuntime初始化，未改产品或预期。根model-frame-overlap-cpu-r1仅复验生命周期一父通过（包0.850s），此前八父不重跑；model-frame-overlap-race-r0新两父首次通过（包2.708s/exit0/stderr空），覆盖真实FIFO、ready后取消接纳、DNC、相机/作业/恢复/暂停/关闭。没有新增全仓/FW/独立GPU套件。三组原件均保source/status/go-env/command/jsonl/stderr/exit，C编译r1另存；编译/CPU/race仍是私有GPU边界替身，真实nativehost由下步实图验证。
+
+根串行合入3cccd64→eb5f002138c47ef39764caaa11e017addd73975e及e5b8668→b0162051b48efde3ea83003248852488f518d1a8，产品及测试九文件共823增/20删。干净新WT已标准Git移除，累计86；保留原分支/提交/验证记录，旧暂停及拒删目标不动。正式构建和正常指标尚待，不用CPU通过宣称重叠已带来实际收益。
 
 ## 第四十七批作者投影与普通候选列合同（2026-11-08）
 
