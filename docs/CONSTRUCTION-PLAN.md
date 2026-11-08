@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第五十批：地形完整资格cell的有界批并行。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式2a807de／perf-model-frame-preempt-r49，build-r49 ready。 |
-| 阶段 | 根已完成r46作者/节点主链筛选及只读寿命审定，确认先并行整个资格cell段，待新C实施。 |
+| 阶段 | C完整实现及新夹具修复已合主线，五父CPU与新父race通过，待正式正常实图与阶段后profile。 |
 | 基线提交 | df62bd9（产品3ce9262）；正常2a807de/combined-r49，profile-r46源1644359。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C限sceneimport/topology_policy.go及就近私有terrain_cell_batch.go、新terrain_cell_batch_test.go；不改editdoc/mdx/render/FW/公开协议或旧expected。 |
 | 下一步 | C实施只读资格批次与现Native前后根借读；根五父CPU/新父race及完整实图，再更新profile-r47。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 矩形作者0.31CPU秒中资格0.09、cell0.07；有界并行和免逐点共享锁可能缩短作者延迟，实际竞争/小笔开销待实图。 |
-| 最近验证 | 正式2a807de/combined-r49与profile-r46源1644359四窗均首次通过；26阶段30替换；87个新WT已清，新测试产物拒删/零删除边界见下。 |
+| 最近验证 | C源4b4c047/0050b21→主线fae0e38/41e93f7；五父CPU分首验/新父复验通过，新父race首次通过；88个新WT已清，实图待。 |
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 
@@ -31,7 +31,15 @@ work82的局部重建、空间索引和按实际消费者组织工作继续采�
 - 复用terrainPrefixRead时必须携带现p.WaterInfo的hasWater/BeforeCreated/AfterCreated，不能因waterCreated接口存在而跳过原plan水创建态。作者净证点仍走原in.View.Point保持完整Before/After证明；现composite路径与terrainPrefixRead本身算法不变。这里只消除有Native的cell阶段逐点共享RWMutex竞争，不删除公开调用期检查或实际Doc/Revision门。
 - 新父TestTerrainPolicyCellBatchAcceptance用实际Document/原生Plan/Manifest触发超过一批的合法作者/历史资格；证明所有原资格都检查，明确多个失败时原序首错、失败不接纳、无Native仍原读面及Native快读的水创建态。可在同父用通道控制独立cell回调确认确实并行和稳定错误顺序，不用sleep时限比较或只测调度helper。输入/预期来自合法构造和事前声明，不读归档。
 - 根sceneimport五父：新父、TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan、TestR11SceneImportRampPolicyKeepsNativeMixedContext、TestShorePolicyUsesObservedWetCorners、TestTerrainGlobalGateMatchesPerPointClosure；race仅新父一次。现editdoc/帧/全仓/FW旧套件不重跑，错误回C修因并只复验受改范围。
-- 正常build-r50/combined-r50沿原图、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及五图，Present/pose并列；重看矩形作者和拖动，小笔调度反向也保留。正常结果先提交，再profile-r47复用26阶段/30替换四窗；独立GPU算法未动不重复pass测试。tmp额度2GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停及所有拒删目标不动，不push/tag。
+- 正常build-r50/combined-r50沿原图、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及五图，Present/pose并列；重看矩形作者和拖动，小笔调度反向也保留。正常结果先提交，再profile-r47沿原四窗追加完整资格wall阶段（口径见下）；独立GPU算法未动不重复pass测试。tmp额度2GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停及所有拒删目标不动，不push/tag。
+
+剖析补充：并行后worker的CPU样本不会继续挂在runAuthor调用栈下，不能把父栈下降冒作计算量减少。根在既有临时overlay生成器只增加sceneimport helper包，并为profile-r47追加整个checkTerrainPlan的一个wall阶段（原StampBrush/PlanMaintenance为已知典型父）；预计27阶段/32替换，以实际生成清单为准。其余26阶段/四窗保持，无新端点/请求或产品探针；与前批比作者实际墙钟，同时单列新worker CPU。此项是必要口径补充，不新增并行性能矩阵。
+
+实施/定向检查点：C源4b4c0475dd14d927cefebc4e09ca2c6171bf3bc0→主线fae0e38e72297e4705cd071050ba9dda95fc07a0，三文件441增/21删。私有批次固定512、少于128串行；四段中调用线程做第0段，sync.WaitGroup.Go启动其余段，全部join后原序归并。checkedCells只由主线程写，三个流finish先处理此前cell再返回收集错误；Native借读保真实WaterInfo，净证点与composite路径未改。
+
+根terrain-policy-batch-cpu-r0五父中四旧父通过，新父仅浅水初建子项在BeginBrush空意图预检错误断言，包0.738s/exit1；跨批Native/无Native、作者回滚、历史、通道四段和错误优先子项已过。根核brush.go:187确有合法TerrainIntent{}预检，回C仅修fixture。C以0050b219532fee2b5818b13f91adeda66d0b5e7c→主线41e93f77c107c6b68fe36bd6a377361483a5f5f3增加9行：空预检沿原Manifest，实际Stamp必须恰好一次达到前干后创建及坏岸浪拒绝。未改产品/旧expected，首次失败原件保留。
+
+根cpu-r1仅复验新父通过（包0.661s），已过四旧父不重跑；race-r0仅新父首次通过（包2.359s），均exit0/stderr空。完整前缀terrain-policy-batch-{cpu-r0,cpu-r1,race-r0}保source/status/go-env/command/jsonl/stderr/exit；C compile-r0/r1静态编译也exit0/实际遥测off。新测试经真实33×33作者/Native历史、无Native旧读面和非组合浅水初建达到全部目标，不读归档。产品与修复已串行集成，干净新WT标准Git移除，累计88；保分支/提交/证据，不重试已拒绝的测试产物清理操作。正式实图尚待，不把CPU并行可达表述为性能收益。
 
 ## 第四十九批未ready候选抢占合同（2026-11-08）
 
