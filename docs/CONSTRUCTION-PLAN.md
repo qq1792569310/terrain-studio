@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十四批：PRE2小头首写分离与普通效果候选值列复用。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式33e5f2c／perf-ribbon-preview-fix-r43，build-r43 ready。 |
-| 阶段 | 根已根据profile-r40核清复制来源与读者，合同落盘，待A/C独立WT实施。 |
+| 阶段 | A/C已合入主线0e48859，20项定向检查闭合，新WT已清；待正式正常组。 |
 | 基线提交 | 本批从239609d（产品b5306b3）开始；正常对照33e5f2c、profile-r40源7ff907c。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A只PRE2内部模型/发射器小头COW与直接写者；C只逻辑owner私有对象候选缓冲；精确文件与测试见下列合同。 |
-| 下一步 | A/C实现→根源审/定向CPU→串行合并/清新WT→build-r44/combined-r44→结果提交后profile-r41。GPU算法未改，不重复gpu-r4。 |
+| 下一步 | build-r44/combined-r44完整实图和RIBB聚焦，结果提交后profile-r41；GPU算法未改，不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 避免未触PRE2头整批复制、消除热帧对象列重复分配可减少owner耗时和GC干扰；实际编辑/FPS收益待实图，不据分配占比预报。 |
-| 最近验证 | 正常43.450FPS/31.089CPUms、完整保存冷开/五图通过；profile-r40四窗通过。新旧各三次短对照拖动服务端196.15→172.09ms、矩形266.92→242.55，原正常反向记录保留；79个新WT已清。 |
+| 最近验证 | A首轮11/12通过，旧私有头地址断言适配后仅该父复验0.237s通过；组合C七父0.723s/render一父0.577s首过。此前正常43.450FPS，81个新WT已清。 |
 
 ## 第四十四批大块候选复制优化合同（2026-11-08）
 
@@ -35,6 +35,14 @@
 本批tmp额度2GiB，固定版本/FW/libs、显式Go1.26/遥测off/临时modfile保持。新WT串行合入后及时标准Git清理；原图/config/用户文件/旧暂停及已拒绝删除目标不触碰，不push/tag。根不代写产品，两实施者不承担调研/归档/核查。
 
 实施前测试适配补充：根核A报告的四处真实寿命冲突，扩`pre2_sparse_state_test.go`、`pre2_preview_test.go`、`pre2_pool_test.go`、`pre2_snapshot_test.go`。前者在first再次WarmClone后的Step须读取first当前头并保旧头未改；延期的整头相等只更新新增私有headShared=false预期；后两父原直接detachPool再改缓存头，改为先取当前系统可写头。原实际池/live/free、年龄/随机、完整和render摘要及兄弟隔离断言全保。根增加TestPRE2SlotDirectoryLegacySequence与TestPRE2SnapshotRenderDigestScope，A预算共12父，C7父不变；尚未运行，不能记作产品失败。
+
+实现与集中检查点：A源8620904→主线5d2ee61（13文件269增/36删），C源65a3614→主线0e48859（5文件199增/3删）；新父分别175/170行。根源审小头所有实际写入口、空闲块与源/兄弟分支，确认Step退休判断取分离后的当前头；C在原完整成功接纳处换活列，defer归还候选/旧活列，旧冻结读者不借过程列。
+
+A首轮pre2-head-cow-cpu-r0源8620904，11/12父通过、包0.236s/exit1；唯一失败是pre2_index_test.go:55仍要求克隆后未写发射器头地址不同，根核后交A精准适配该私有断言并保独立指针列、真实退休/排序/快照/新插入断言。修复源19babef→主线d899888，只改此测试文件7增/2删；r1仅该父0.237s通过，其余11父按未变产品/测试保原证据，不回填首轮通过。新父公开路径已核三分支/再克隆、128槽换块、驻留与CPU延期、真实退休尾和旧冻结内容。
+
+C与A组合源082b144（C65a3614+A8620904）七父0.723s、render身份一父0.577s首次全过/exit0/stderr空；A后续仅pre2_index_test.go断言适配，不影响此组合产品或选中的app/render输入。C新父连续三帧实际交换同两片底层列；第二个RIBB回调失败时第一个候选已写但活列/bundle/system/随机保留，候选归还后再发布/不步进重送、作者World/Opacity及删除成员/尾清、首帧全部冻结结果保持。
+
+集中用Go1.26、遥测off、GOMEMLIMIT=2GiB、go test -json -count=1 -timeout=3m及合同精确父集合；原件pre2-head-cow-cpu-r{0,1}与effect-object-workspace-cpu-r0的source/jsonl/stderr/command保留。无race/全套/GPU重复。两干净新WT已标准Git移除，累计81；产品完整源0e48859，正式实图与收益仍待下一步。
 
 ## 用户追加的选图与左键拖拽修复（2026-11-08）
 
