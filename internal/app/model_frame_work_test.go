@@ -31,10 +31,14 @@ func newModelOverlapController(t *testing.T) (*Controller, modelFrameOwner, *ren
 	if err != nil {
 		t.Fatal(err)
 	}
+	dnc, err := newDNCRuntime(p)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	close(done)
-	c := &Controller{ctx: ctx, cancel: cancel, runtime: runtime, fx: fx, prepared: p, playback: clock, effects: effects,
+	c := &Controller{ctx: ctx, cancel: cancel, runtime: runtime, fx: fx, prepared: p, playback: clock, effects: effects, dnc: dnc,
 		host: &engine.Host{}, scene: 48, generation: 1, lifecycle: HostActive, mirrorRevision: fx.revision,
 		terrainAcceptedOrder: fx.terrainOrder, terrainQueuedOrder: fx.terrainOrder, width: 320, height: 240,
 		camera: defaultCamera([3]float64{}), events: make(chan event, 64), queue: make(chan work, 64), done: done,
