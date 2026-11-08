@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第四十八批：预览CPU候选与当前渲染提交重叠。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式88fbe87／perf-project-scalar-workspace-r47，build-r47 ready。 |
-| 阶段 | 完整实现及夹具修复已合主线，根九父CPU与新两父race通过，待正式正常实图与阶段后profile。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式92abf3b／perf-model-frame-overlap-r48，build-r48 ready。 |
+| 阶段 | 完整实现、CPU/race及正常实图闭合，Present/pose同58.605每秒；编辑分段有反向，待阶段后profile。 |
 | 基线提交 | 79fa66b（产品ac89ffe）；正常88fbe87/combined-r47，profile-r44源d1dadb9。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C限app预览候选接纳、单个异步工作、Tick/Close及nativehost owner接线；详细边界和测试预算见下。 |
-| 下一步 | 实施真正运行于nativehost的单候选重叠，根集中CPU/race及实图；同时报告Present与真实pose率，阶段后profile重新分开计算和确认等待。 |
+| 下一步 | 正常结果提交后更新profile-r45，分开后台准备/owner等待与实际CPU，优先核矩形及小笔Undo反向，再决定下一大瓶颈。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 主发布11.876ms和当前Host.Render约4ms串行占宿主路径；让纯CPU候选与当前GPU提交重叠可能减少关键路径，必须以真实FPS/pose和编辑分段验证。 |
-| 最近验证 | C源3cccd64/e5b8668→主线eb5f002/b016205；九父CPU分首验/单父复验通过，新两父race首次通过，未冒GPU实图。86个新WT已清。 |
+| 待证假设 | 重叠已见正常FPS提高20.58%且pose计数一致；矩形apply及小笔Undo延长、恢复后Private增加的主要来源待新profile，不以单轮归因。 |
+| 最近验证 | 正式92abf3b/combined-r48完整实图首次通过，九父CPU/新两父race、保存审计/冷开/五图证据见下。86个新WT已清。 |
 
 ## 第四十八批单候选帧重叠合同（2026-11-08）
 
@@ -52,6 +52,12 @@
 定向闭合：C以e5b86681905150917b4ae93c4be1518803dd288d只补fixture的真实newDNCRuntime初始化，未改产品或预期。根model-frame-overlap-cpu-r1仅复验生命周期一父通过（包0.850s），此前八父不重跑；model-frame-overlap-race-r0新两父首次通过（包2.708s/exit0/stderr空），覆盖真实FIFO、ready后取消接纳、DNC、相机/作业/恢复/暂停/关闭。没有新增全仓/FW/独立GPU套件。三组原件均保source/status/go-env/command/jsonl/stderr/exit，C编译r1另存；编译/CPU/race仍是私有GPU边界替身，真实nativehost由下步实图验证。
 
 根串行合入3cccd64→eb5f002138c47ef39764caaa11e017addd73975e及e5b8668→b0162051b48efde3ea83003248852488f518d1a8，产品及测试九文件共823增/20删。干净新WT已标准Git移除，累计86；保留原分支/提交/验证记录，旧暂停及拒删目标不动。正式构建和正常指标尚待，不用CPU通过宣称重叠已带来实际收益。
+
+正常实图检查点：正式92abf3b5185183e3cdc407070ec66731a0cc93d8（产品eb5f002，夹具b016205），build-r48 ready/exit0/source preserved。combined-r48首次运行全过，三类HTTP编辑/Undo/Redo/暖恢复/保存审计/新PID冷开；3110成员/9927点，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集及冷开全点一致。返回/冷开各128 Scalar，revision35/1、sample2730/63。两聚焦51模型/159发射器/117Collected/12非空条带/424顶点、WordIndices300/384，目标pose与Frame/Camera版本一致；根看五图未见明显新增失真，限本图机位/动画时刻，不冒像素或严格首Present。五个已记录Render.LastError均空。
+
+正常r47→r48：Present48.603→58.605FPS（1179/20.1178s，增20.58%）；两个窗口pose584/595，各等于同窗Present，总pose率58.605/s，不回填旧记录。CPU26.079→26.784ms/Present（增2.70%），开图8.731→8.476s、保存1.703→1.776s。稳态Private1524.030→1517.385MiB（少6.645），恢复后1722.14→1800.07（多77.93）、峰1782.60→1800.74（多18.14），整体内存改善尚不能成立。GPU16672项，Capacity=Requested438030，live308891/visible6052/draw19，Storage20904120非物理显存。
+
+正常编辑保反向：小笔服务端apply/undo/redo49.75/42.24/54.76→52.50/55.56/45.39ms，客户端155.28/153.98/152.40→142.93/156.81/155.86ms。拖动服务端174.91/82.14/79.85→158.13/76.57/73.90ms，apply作者69.18→84.25反向、作者至Apply51.62→20.61改善、呈现尾53.60→53.27近似；客户端263.27/138.10/157.80→248.25/154.38/170.67ms。矩形服务端209.996/193.073/175.531→232.518/175.876/165.692ms，apply作者130.09→138.56、作者至Apply34.95→42.74、呈现尾44.45→51.21均延长；客户端279.43/303.75/251.37→356.43/282.02/259.66ms。客户端含100ms轮询/请求/状态读取，不全归网络；分段中位不可相加。正常同图/机位、新PID/暖10秒/两10秒窗，无并行编译/测试，单轮不承诺统计显著。原件normal-comparison-r48.json、profile/xfsj-combined-r48、build-r48；正常汇总仅追加一次。先提交再profile，不重复旧组以寻找更好数字。
 
 ## 第四十七批作者投影与普通候选列合同（2026-11-08）
 
