@@ -34,6 +34,8 @@
 
 本批tmp额度2GiB，固定版本/FW/libs、显式Go1.26/遥测off/临时modfile保持。新WT串行合入后及时标准Git清理；原图/config/用户文件/旧暂停及已拒绝删除目标不触碰，不push/tag。根不代写产品，两实施者不承担调研/归档/核查。
 
+实施前测试适配补充：根核A报告的四处真实寿命冲突，扩`pre2_sparse_state_test.go`、`pre2_preview_test.go`、`pre2_pool_test.go`、`pre2_snapshot_test.go`。前者在first再次WarmClone后的Step须读取first当前头并保旧头未改；延期的整头相等只更新新增私有headShared=false预期；后两父原直接detachPool再改缓存头，改为先取当前系统可写头。原实际池/live/free、年龄/随机、完整和render摘要及兄弟隔离断言全保。根增加TestPRE2SlotDirectoryLegacySequence与TestPRE2SnapshotRenderDigestScope，A预算共12父，C7父不变；尚未运行，不能记作产品失败。
+
 ## 用户追加的选图与左键拖拽修复（2026-11-08）
 
 用户明确“左上角文件→打开地图看不到w3x”。根核当前chooseMap已经使用W版原生对话框及`*.w3x;*.w3m`过滤器；实际menuOpen在GameDir为空时先调用chooseClient，后者只列war3.mpq，地图选择尚未发生。改为先走原地图选择，再在确有路径且GameDir为空时选择客户端；取消任一选择均不提交打开命令，已有脏文档确认与错误处理沿原语义。保留独立“选择魔兽客户端…”入口，不新增格式解析或扩展名校验，不读写config.json。
