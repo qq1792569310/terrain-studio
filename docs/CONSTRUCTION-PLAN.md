@@ -7,12 +7,12 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第五十二批：用户反馈的镜头输入/端口显示及刷刷刷渲染修复。 |
-| 版本 | 当前源码0.17.54，FW7bcb102／libs14ec固定；上一正式0.17.52／4902b31／perf-active-frame-receipt-r51。 |
-| 阶段 | 镜头/端口接线与九父CPU通过，正式构建待执行；独占profile-r48为56.222FPS，未复现异常大退化。倾斜及曲线缺陷已定位，继续施工。 |
+| 版本 | 当前源码0.17.55，FW7bcb102／libs14ec固定；正式0.17.54/d930c13/camera-input-v54的PE、CLI和来源门通过。 |
+| 阶段 | 镜头/端口九父通过；倾斜三纯核父及真实历史/三域恢复父通过，继续集成Hermite与单Birth修复后实图。独占profile-r48为56.222FPS。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | 下方0.17.54宿主/相机/端口和0.17.55普通DOO倾斜白名单；根维护现行文档。节点曲线待定向确认后派工。 |
-| 下一步 | 构建0.17.54，普通倾斜在独立WT实施；根确认D09Z恒值缩放与柱上效果，合并后实际机位和相机专项。 |
+| 下一步 | 串行集成已定向通过的0.17.56/57，构建合并版本，复拍三处实际机位；正常西方世界与相机专项后刷新profile。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 55–60FPS下额外20ms门可能错过首个可匹配回执，活跃目标逐轮消费或减少一轮等待；实际收益须看同源回执与编辑尾，不能预填一帧必省。 |
 | 最近验证 | C源311264e→主线9c15f24，三旧父CPU首次通过；正常三类编辑/历史/恢复/保存冷开及五图通过，755Present/37.721FPS，CPU43.481ms。旧正式窄对照1123Present/55.806FPS，CPU29.845ms。89个新WT已清。 |
@@ -64,9 +64,28 @@ C源7f55124完成0.17.54接线，三个包静态编译通过；根五个导航/�
 - 冷建、普通新增/变换、Undo/Redo及同Doc恢复都用同一World入口。倾斜依赖仅为正限制实例实际三个采样点覆盖的地面角点，冷建稀疏索引、对象移动/增删后局部更新；编辑按脏点/实际SurfacePatch找到受影响实例，不每帧或每笔全图扫描。用After Native/Surface计算新World，沿现render.ObjectUpdate+Rotation标记和现FX维护接纳；旧World来自Before，只有成功Apply后发布镜像/依赖，失败保原状态，不动作者revision语义。无需另存倾斜或加入新缓存框架。
 - 精简纯核覆盖负限制独立矩阵、零倾斜原快路、正坡度和物编继承；app用真实地形改动/UndoRedo派生证明受影响对象World与无关对象保持，主要实际验证仍为原图东北机位和已有编辑入口。不读取V2报告作测试expected。原图、config及FW/libs不变。
 
-### 节点曲线异常定位（待审定施工）
+实施源90d62c7，九文件；倾斜字段保持Profile内部，不增HTTP字段。根三sceneimport父首次通过（0.692s）；app新父经两次夹具修复后通过（0.658s）：首次把Deferred作者阶段误当新H7地表，后补M到达旋转断言；第二次缺实际prepareCliffRecovery且十段超过现四段尾范围，改用合法首M/H/M三域恢复、余下Undo/Redo/移动逐笔原CPU接纳。未改产品或放松恢复门。最终测试修复以ordinary-tilt-app-cpu-r2.source-diff.patch并入本更新，保r0/r1失败原件；H/M高0→16→0→16、固定Z、局部依赖和错误Q旧根不变均证，实图尚待。
+
+集成源审另删除新增的恢复索引全表Equal错误门（ordinary-tilt-remove-recheck.patch）：私有派生索引沿既有完整tail/Native/三域接纳，不再加一层全量完整性复检；Equal只留在定向夹具。上述CPU通过时该额外错误分支未触发，最终合并编译与实图覆盖此简化。
+
+### 0.17.56 Hermite值与切线修复施工
 
 原图基地2 D09Z仅一个Stand和Death，KGSC global0的XY两端均1、切线均0；理论上XY应恒1，只有Z在1至1.2间变化。实际当前截图同用户小矩形，不能归为默认序列优先级。根查classic_node_arithmetic.go的mode2权重为h00/h10/h01/h11，但相乘次序为左Value/左OutTan/右InTan/右Value，右端值和切线错位；classic_scalar.go同式。需用独立恒值/端点控例确认并修正相关共享叶，避免用禁动画掩盖。源图细节见shua-model-detail-d09z.json，未改原资源。
+
+根独立计算旧式在t=0.5时，值1/1、切线0/0输出h00+h11=0.375，明确违反本模型的恒XY源值；当前截图缩小与用户现象一致。旧R37/R38“裸槽不重排”按形成时原机假设保留，不能继续用来要求V3接受明显失真；不据此声称推翻全部原机反汇编。
+
+- 新Sol/max实施mdx_hermite，tmp/wt/mdx-hermite；产品仅mdx/classic_node_arithmetic.go及classic_scalar.go的mode2系数对应，沿原Value/OutTan/InTan/Value乘加次序，把第三/四系数改为h11/h01。mode0/1/3、四元数SQUAD/identity、选窗/时间/PreF/hints/来源和cache生命周期不变，不新增域/ABI/开关/验证层。TXAN和PRE2等沿既有共享叶自然消费，不复制算法。
+- 新精简父使用独立端点/恒值/非零切线数学值，另由真实NodePose global曲线覆盖D09Z型XY恒1/Z变化；历史直接受此错误expected影响的父按新明确数学更正并说明，不重写无关矩阵。根集中运行受影响父与实际基地跨全局时间截图，不用禁动画或改默认Stand。
+- types.go/version.rc递增0.17.56；因两个实施WT从0.17.54分叉，根先集成0.17.55再0.17.56，版本冲突只按预定后者值解，不更改实现内容。原源数据只读，文档由根维护。
+
+### 0.17.57单Birth装饰特效的编辑预览
+
+根已定位图二：D09N石柱没有PRE2，绿色效果是相邻D07Q共8个实例，来自客户端War3x.mpq的Abilities/Spells/Items/TomeOfRetraining/TomeOfRetrainingCaster.mdx。实际模型只有Birth0..1767、flags1，3个GEOS/2个PRE2；KMTA末帧均0，KP2V在1400后0。0.17.54实际HTTP八实例皆FrameMS1767、NonLooping=true，当前Scalar同样FrameMS1767、GEOS/LayerAlpha0；并非资源缺失。根已看固定机位图与显式900ms取样图，前者仍有早期残留粒子，不冒称已等待全寿命；用户长时间缺失与末帧规则相符。
+
+- 复用C model_frame_overlap在tmp/wt/birth-preview-loop实施，产品白名单app/playback_clock.go、playback.go、playback_query.go及锚点时间缓存的必要直接适配和精简测试；types.go/version.rc递增0.17.57。根按55→56→57串行集成，旧数据及原序列Flags不改。
+- 仅普通存活DOO（DoodadVisibility且非DeathAppearance）默认动作中，编译可用序列恰一条、名字大小写无关Birth、非循环且End>Start，给私有anchor设置默认预览循环位。初始帧与global时钟不变，resolveAnchor沿现循环模运算；无新时钟或事件运行时。多动作/Stand、单位物品、派生效果及死亡锁定不扩范围。
+- 显式逐对象Sequence或FrameMS控制清除该默认循环位并按源Flags处理，即使指定当前同值也构成模式变化；场景暂停/倍率或global控制保留它，暖恢复同Doc保原anchor，不悄悄重启。锚点缓存键须含该位，不能与源非循环时间合并。公开PlaybackObject.NonLooping反映实际当前播放方式，不伪改源ModelSequence.Flags。
+- 根精简CPU覆盖自动Birth多周期、同资源非DOO/死亡/多动作不启用、显式同值关闭默认循环及global不变；实际原图在超过原片段/粒子寿命后仍有新同源效果帧。不加全仓或游戏触发事件模拟，不改原地图。
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 

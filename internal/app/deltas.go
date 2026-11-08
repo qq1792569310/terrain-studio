@@ -236,12 +236,16 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		}
 	}
 	orderedShadow := false
-	object := func(v editdoc.Placement) (render.Object, error) {
+	beforeGround, afterGround := ordinaryGroundEndpoints(p, d, out.Terrain)
+	object := func(v editdoc.Placement, ground sceneimport.OrdinaryGround) (render.Object, error) {
 		profile, ok := p.FindProfile(v.TypeID, v.Variation)
 		if !ok || !profile.Editable || v.Life == 0 {
 			return render.Object{}, fmt.Errorf("对象%s/%d未通过不可变能力清单", v.TypeID, v.Variation)
 		}
-		object := sceneimport.ObjectFor(v, profile)
+		object, err := ground.ObjectFor(v, profile)
+		if err != nil {
+			return render.Object{}, err
+		}
 		orderedShadow = orderedShadow || object.ShadowMask != (render.AssetKey{})
 		return object, nil
 	}
@@ -250,7 +254,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !exists || old != v {
 			return out, errors.New("删除对象镜像身份/正文不符")
 		}
-		o, err := object(v)
+		o, err := object(v, beforeGround)
 		if err != nil {
 			return out, err
 		}
@@ -260,7 +264,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if _, exists := p.Placements[v.Handle]; exists {
 			return out, errors.New("新增对象身份已存在")
 		}
-		o, err := object(v)
+		o, err := object(v, afterGround)
 		if err != nil {
 			return out, err
 		}
@@ -271,17 +275,20 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !exists || old != v.Before || v.After.Handle != v.Before.Handle {
 			return out, errors.New("变换对象镜像或身份不符")
 		}
-		before, err := object(v.Before)
+		before, err := object(v.Before, beforeGround)
 		if err != nil {
 			return out, err
 		}
-		after, err := object(v.After)
+		after, err := object(v.After, afterGround)
 		if err != nil {
 			return out, err
 		}
 		out.Updated = append(out.Updated, render.ObjectUpdate{Before: before, After: after, ChangeMask: objectChangeMask(v, before, after)})
 	}
 	if err := bridgeObjectEvents(d, &out, orderedShadow); err != nil {
+		return out, err
+	}
+	if err := appendOrdinaryTiltUpdates(p, d, &out, beforeGround, afterGround); err != nil {
 		return out, err
 	}
 	if err := appendUnitItemUpdates(p, d, &out); err != nil {
@@ -304,7 +311,8 @@ func objectChangeMask(v editdoc.PlacementChange, before, after render.Object) re
 			mask |= render.ObjectChangeScale
 		}
 	}
-	if math.Float32bits(v.Before.RuntimeAngle) != math.Float32bits(v.After.RuntimeAngle) {
+	if math.Float32bits(v.Before.RuntimeAngle) != math.Float32bits(v.After.RuntimeAngle) ||
+		before.Appearance.EffectiveScale == after.Appearance.EffectiveScale && [12]float32(before.World[:12]) != [12]float32(after.World[:12]) {
 		mask |= render.ObjectChangeRotation
 	}
 	if v.Before.TypeID != v.After.TypeID || v.Before.Variation != v.After.Variation || v.Before.Flags != v.After.Flags || v.Before.Life != v.After.Life || before.Asset != after.Asset || before.ModelSourceKey != after.ModelSourceKey || before.Appearance.DefinitionRGB != after.Appearance.DefinitionRGB || before.Appearance.Opacity != after.Appearance.Opacity || before.ShadowMask != after.ShadowMask || before.ShadowOnly != after.ShadowOnly {
@@ -341,8 +349,17 @@ func bridgeObjectEvents(d editdoc.ChangeSet, out *render.ChangeSet, shadow bool)
 	for _, v := range out.Updated {
 		shadow = shadow || v.Before.ShadowMask != (render.AssetKey{}) || v.After.ShadowMask != (render.AssetKey{})
 	}
-	// 纯旧普通网格调用允许缺事件；真实A事务始终给索引，影子绝不猜顺序。
+	// 旧无固定影子调用仍按原缺省顺序；写全事件后可追加地形派生变换。
 	if len(d.PlacementEvents) == 0 && !shadow {
+		for _, id := range out.Remove {
+			out.ObjectEvents = append(out.ObjectEvents, render.ObjectEvent{Kind: render.ObjectEventRemove, ID: id})
+		}
+		for _, o := range out.Upsert {
+			out.ObjectEvents = append(out.ObjectEvents, render.ObjectEvent{Kind: render.ObjectEventAdd, ID: o.ID})
+		}
+		for _, u := range out.Updated {
+			out.ObjectEvents = append(out.ObjectEvents, render.ObjectEvent{Kind: render.ObjectEventUpdate, ID: u.After.ID})
+		}
 		return nil
 	}
 	if len(d.PlacementEvents) != len(wanted) {
@@ -462,6 +479,7 @@ func (c *Controller) apply(e event) (err error) {
 		return err
 	}
 	clock.commit(clockPatch)
+	publishOrdinaryTiltMirror(p, d, delta)
 	publishUnitItemMirror(p, delta)
 	publishUnitItemEdits(p, d, delta)
 	publishTerrainMirror(p, surfacePlan, accepted)

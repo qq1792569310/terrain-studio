@@ -37,6 +37,8 @@ func (e *ResourceReadError) Unwrap() error { return e.Cause }
 type Profile struct {
 	teamColorKnown            bool
 	teamColor                 uint8
+	maxPitch, maxRoll         float32
+	visibilityRadius          float32
 	TypeID                    [4]byte
 	Variation                 int32
 	Name, Kind, Path          string
@@ -107,6 +109,7 @@ type Prepared struct {
 	Sources             []ResourceSource
 	Manifest            *CapabilityManifest
 	Placements          map[editdoc.Handle]editdoc.Placement
+	OrdinaryTilt        OrdinaryTiltIndex
 	UnitItems           *UnitItemCatalog
 	UnitItemObjects     []render.Object
 	waterWarmCreated    *bool
@@ -608,12 +611,20 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			return nil, fmt.Errorf("地形完整冷准备／预览回退：%w", err)
 		}
 	}
+	ordinaryGround := p.OrdinaryGround()
 	for _, placement := range seed.Placements {
 		profile, _ := p.FindProfile(placement.TypeID, placement.Variation)
 		if placementShadow(placement, profile) != (render.AssetKey{}) && !validShadowPosition(placement.Position) {
 			return nil, fmt.Errorf("对象%s/%d固定影子位置不是有限值", placement.TypeID, placement.Variation)
 		}
 		if object, present := sceneObjectFor(placement, profile); present {
+			if !object.ShadowOnly && profile.hasTerrainTilt() {
+				samples := ordinaryGround.samples(placement, profile)
+				if err := ordinaryGround.orient(placement, profile, samples, &object); err != nil {
+					return nil, err
+				}
+				p.OrdinaryTilt.set(placement.Handle, object, samples)
+			}
 			p.Scene.Objects = append(p.Scene.Objects, object)
 		}
 	}
@@ -795,6 +806,9 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	if colorErr != nil {
 		p.Error = colorErr.Error()
 	}
+	if tiltErr := resolveOrdinaryTilt(&p, row, mods, prefix); tiltErr != nil && p.Error == "" {
+		p.Error = tiltErr.Error()
+	}
 	// 活/死寻路都属于派生闭包；先应用各自覆盖，再判断none，不让空覆盖留下旧贡献。
 	if p.Kind == "destructible" && !nonePath(deathPath) {
 		p.Pathing += "|" + deathPath
@@ -834,13 +848,16 @@ func findModification(t *obj.Table, id [4]byte, field string) (obj.Modification,
 }
 func finite(f float32) bool { return !math.IsNaN(float64(f)) && !math.IsInf(float64(f), 0) }
 
-// ObjectFor消费文档权威运行角，再以P*W*P换到Kaiju Y-up；不重新解释作者冷角度。
-// War3摆放世界矩阵为T*S*R：先绕Z转，再沿世界X/Y缩放，非等比缩放且非0/180度时与常规T*R*S不同。
-// Game运行时slot6019（D041，90度，DOO缩放3.5/13）实测局部X→世界+Y×52、局部Y→世界-X×14，见work45附篇十§3.2。
+// ObjectFor消费文档权威运行角与固定倾斜，再以P*W*P换到Kaiju Y-up。
+// 零倾斜保原T*S*Rz快路，正限制由OrdinaryGround.ObjectFor补充地表派生。
 func ObjectFor(p editdoc.Placement, profile Profile) render.Object {
 	s, c := float32(math.Sin(float64(p.RuntimeAngle))), float32(math.Cos(float64(p.RuntimeAngle)))
 	sx, sy, sz := p.Scale[0]*profile.DefinitionScale, p.Scale[1]*profile.DefinitionScale, p.Scale[2]*profile.DefinitionScale
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, DoodadVisibility: true, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), DeathAppearance: p.Life == 0, World: [16]float32{c * sx, 0, s * sy, 0, 0, sz, 0, 0, -s * sx, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
+	o := render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, DoodadVisibility: true, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), DeathAppearance: p.Life == 0, World: [16]float32{c * sx, 0, s * sy, 0, 0, sz, 0, 0, -s * sx, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
+	if (profile.maxPitch < 0 || profile.maxRoll < 0) && !profile.hasTerrainTilt() {
+		setOrdinaryTiltWorld(&o, float64(p.RuntimeAngle), tiltAngle(0, profile.maxPitch), tiltAngle(0, profile.maxRoll))
+	}
+	return o
 }
 
 func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {

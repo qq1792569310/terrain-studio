@@ -304,6 +304,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		return errors.New("同文档恢复缺少与已Apply基底一致的checkpoint")
 	}
 	mirror := *previous
+	mirror.OrdinaryTilt = previous.OrdinaryTilt.Clone()
 	mirror.UnitItemObjects = append([]render.Object(nil), previous.UnitItemObjects...)
 	if previous.UnitItems != nil {
 		// 作者镜像逐槽数组独立复制，重放不触旧owner正文；冻结类型缓存共享。
@@ -370,6 +371,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 			return err
 		}
 		pending = append(pending, converted)
+		publishOrdinaryTiltMirror(&mirror, d, converted)
 		publishUnitItemMirror(&mirror, converted)
 		publishUnitItemEdits(&mirror, d, converted)
 		updatePreparedMirror(&mirror, d)
