@@ -22,6 +22,8 @@ type modelFrameOwner struct {
 
 type modelFrameWork struct {
 	frame                  effectsFrameCandidate
+	ctx                    context.Context
+	cancel                 context.CancelFunc
 	owner                  modelFrameOwner
 	runtime                *ProcessRuntime
 	doc                    *editdoc.Document
@@ -29,6 +31,8 @@ type modelFrameWork struct {
 	fx                     *effectDocument
 	before                 *playbackClock
 	clock                  playbackClock
+	docID                  string
+	simulation             uint64
 	generation, nextJob    uint64
 	scene, revision, order uint64
 	environment            uint64
@@ -71,7 +75,7 @@ func (c *Controller) modelFrameIdleLocked() bool {
 func (c *Controller) modelFrameSourceLocked(w *modelFrameWork) bool {
 	return c.runtime == w.runtime && c.renderer == w.owner.renderer && c.doc == w.doc && c.prepared == w.prepared &&
 		c.fx == w.fx && c.playback == w.before && c.generation == w.generation && c.nextJob == w.nextJob &&
-		c.playback.revision == w.clock.revision &&
+		c.playback.revision == w.simulation &&
 		c.scene == w.scene && c.mirrorRevision == w.revision && c.terrainAcceptedOrder == w.order && c.camera.Revision == w.view.Revision &&
 		c.width == int(w.view.Width) && c.height == int(w.view.Height) &&
 		(c.prepared == nil || c.prepared.Scene.Environment.Revision == w.environment)
@@ -79,9 +83,16 @@ func (c *Controller) modelFrameSourceLocked(w *modelFrameWork) bool {
 
 func modelFrameStatusCurrent(w *modelFrameWork, status render.Status) bool {
 	return !status.Closed && !status.Suspended && !status.PresentationPending && status.LastError == nil &&
-		status.DocID == w.clock.docID && status.Scene == w.scene &&
+		status.DocID == w.docID && status.Scene == w.scene &&
 		status.AppliedRevision == w.revision && status.View == w.view && status.EnvironmentRevision == w.environment &&
-		status.DesiredSimulationRevision == w.clock.revision
+		status.DesiredSimulationRevision == w.simulation
+}
+
+// 调用方持c.mu；只通知当前候选退出，不取消作者请求，也不替owner决定ready后的接纳。
+func (c *Controller) cancelModelFrameWorkLocked() {
+	if w := c.modelWork; w != nil {
+		w.cancel()
+	}
 }
 
 func (c *Controller) startModelFrameWork(now time.Time, owner modelFrameOwner) error {
@@ -101,6 +112,7 @@ func (c *Controller) startModelFrameWork(now time.Time, owner modelFrameOwner) e
 	}
 	w := &modelFrameWork{frame: newEffectsFrameCandidate(), owner: owner, runtime: c.runtime, doc: c.doc, prepared: c.prepared,
 		fx: c.fx, before: c.playback, clock: *c.playback, generation: c.generation, nextJob: c.nextJob,
+		docID: c.playback.docID, simulation: c.playback.revision,
 		scene: c.scene, revision: c.mirrorRevision, order: c.terrainAcceptedOrder, environment: status.EnvironmentRevision, view: status.View}
 	if !c.modelFrameSourceLocked(w) || !modelFrameStatusCurrent(w, status) ||
 		receipt.Identity.DocID != w.clock.docID || receipt.Identity.Scene != status.Scene || receipt.Identity.Revision != w.revision ||
@@ -120,11 +132,13 @@ func (c *Controller) startModelFrameWork(now time.Time, owner modelFrameOwner) e
 	}
 	w.clock.water = w.clock.water.clone()
 	culled := owner.culled()
+	w.ctx, w.cancel = context.WithCancel(c.ctx)
 	c.modelWork = w
-	ctx := c.ctx
+	ctx := w.ctx
 	c.mu.Unlock()
 	go func() {
 		defer w.frame.finish()
+		defer w.cancel()
 		if w.frame.err = w.runtime.beginHostRound(ctx, now); w.frame.err != nil {
 			return
 		}
@@ -151,9 +165,14 @@ func (c *Controller) startModelFrameWork(now time.Time, owner modelFrameOwner) e
 func (c *Controller) FinishModelFrameWork(allow bool) error {
 	c.mu.RLock()
 	w := c.modelWork
+	obsolete := w != nil && (!allow || !c.modelFrameSourceLocked(w) || !c.modelFrameIdleLocked())
 	c.mu.RUnlock()
 	if w == nil {
 		return nil
+	}
+	// 尚未ready时只读捕获身份，不碰后台正在积分的clock；已知过期先通知粗阶段退出。
+	if obsolete {
+		w.cancel()
 	}
 	<-w.frame.ready
 	c.mu.RLock()

@@ -290,6 +290,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	c.jobOrder = append(c.jobOrder, job.ID)
 	c.lastJob = job.ID
 	c.queue <- work{job: job.ID, command: cmd, generation: generation, ctx: ctx}
+	c.cancelModelFrameWorkLocked()
 	return job, nil
 }
 
@@ -1510,6 +1511,7 @@ func (c *Controller) SetCamera(camera Camera) error {
 	camera.Revision = c.camera.Revision + 1
 	c.camera = camera
 	c.cameraPending = true
+	c.cancelModelFrameWorkLocked()
 	return nil
 }
 func (c *Controller) RequestCapture(req render.CaptureRequest) error {

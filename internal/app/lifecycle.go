@@ -92,6 +92,7 @@ func (c *Controller) HostState(state HostLifecycle, width, height int) error {
 	}
 	if c.lifecycle != state || sizeChanged {
 		c.cameraPending = true
+		c.cancelModelFrameWorkLocked()
 	}
 	c.lifecycle = state
 	if sizeChanged {

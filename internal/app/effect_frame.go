@@ -104,6 +104,13 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 	if d == nil || clock == nil {
 		return input, status, false, errors.New("逻辑效果/模型时钟未完整安装")
 	}
+	// 只有异步候选在大段计算之间响应抢占；同步发布保原错误次序和完整计算。
+	checkCandidate := func() error {
+		if decide != nil && ctx != nil {
+			return ctx.Err()
+		}
+		return nil
+	}
 	err := r.run(ctx, func() error {
 		if d.docID != clock.docID || view.Revision == 0 {
 			return errors.New("效果发布Doc/相机身份无效")
@@ -172,7 +179,13 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 		ordinaryStates := d.borrowFrameScalars()
 		scalarSpare := ordinaryStates.states
 		defer func() { d.scalarSpare = scalarSpare }()
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		if e = d.prepareOrdinaryNodes(clock, times, ordinaryBindings, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled, ordinaryStates); e != nil {
+			return e
+		}
+		if e = checkCandidate(); e != nil {
 			return e
 		}
 		waterIncrement := int32(0)
@@ -258,6 +271,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 				}
 			}
 			chunks[index] = models
+		}
+		if e = checkCandidate(); e != nil {
+			return e
 		}
 		ids := make(map[render.ObjectID]uint64, len(objects.values))
 		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects.values)+len(derived))
@@ -366,6 +382,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		shoreDrawn := len(derived)
 		attachmentFrame, e := d.prepareAttachments(candidate, plan, clock, objects, chunks, derived, ribbonStamp(stamp), view.NativeCamera, frozen)
 		if e != nil {
@@ -382,6 +401,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
 			}
 		}
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		// 只前移候选初始化；普通scalar与EVTS越键仍在PREM之后原位置执行。
 		eventFrame, e := r.newEventFrame(d, clock, candidate, plan, attachmentFrame, derived, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
 		if e != nil {
@@ -392,6 +414,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		defer premFrame.abort()
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		derived = premFrame.derived
 		scalarObjects := ordinaryStates
 		e = d.prepareOrdinaryScalars(clock, times, objects, ordinaryBindings, ribbonStamp(stamp), scalarObjects)
@@ -399,6 +424,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		// R84：EVTS越键只在全部父姿态之后；SPN子实例同为派生模型，局部灯随后一并采样。
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		if e = eventFrame.prepareEvents(scalarObjects, chunks, shoreDrawn); e != nil {
 			return e
 		}
@@ -410,6 +438,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		if e = d.finishPREM(candidate, premFrame.emitters); e != nil {
+			return e
+		}
+		if e = checkCandidate(); e != nil {
 			return e
 		}
 		drawModels = append(drawModels, eventFrame.drawModels...)
@@ -539,6 +570,9 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 			status.Weather.SampleSerial = stamp.SampleSerial
 		}
 		savedClock := *clock
+		if e = checkCandidate(); e != nil {
+			return e
+		}
 		if decide != nil && !decide(input, status) {
 			return errEffectsCandidateAborted
 		}
