@@ -28,9 +28,13 @@ combined-r43完成三类HTTP编辑、Undo/Redo、同Doc恢复、新帧、SaveAs�
 
 GUI四项CPU方向/零输入/版本测试通过，菜单调用顺序已源审。实际文件框和鼠标操作未运行：node_repl重置前后及cua_repl均在初始化时报找不到kernel assets路径。HTTP真实w3x开图与相机往返通过不能替代该GUI边界。无全套/race/GPU重复；GPU代码未改，gpu-r4保原来源，不能把当前StorageBytes当物理显存。
 
-正常结果先提交，再更新profile-r40四窗，定位RIBB成本和编辑反向后决定下一主要瓶颈；不凭单次结果归因GC/系统或宣布该组合方向无效。旧profile-r39主发布13.653ms、RIBB发布2.09CPU秒仅作为选择本批的依据，不能继续当新热点。
+阶段后profile-r40已完成（源7ff907c、24阶段/28替换）：主发布13.653→13.869ms，RIBB发布CPU2.09→1.86s，Freeze1.24→1.26、视觉重哈希0.85→0.72；整体CPU主发布仍9.53s。每Present分配15.344→14.866MiB、malloc19497→18144，分别少3.11%/6.94%，25自然GC/0强制。普通节点/标量1.564/0.658ms，renderer4.463ms。诊断41.971FPS/32.232CPUms单列，不能冒正常43.450/31.089。[最新profile对照](../tmp/perf-20261107/profile-comparison-r40.json)。
 
-[正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r43/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r43/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r43/build-result.json)。79个新开发WT已合并清理；下一阶段路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
+新profile中16 Stamp86.110→87.236ms近似，整笔106.374→128.164；拖动/矩形维护169.906/198.216→196.875/222.161ms，矩形作者planTerrain CPU0.11→0.12s、PrepareAuthor仍0.06s。为核实正常编辑反向，旧/新正式各一新PID、暖10秒、三次拖动及三次矩形含历史/恢复，串行无profile。三次中位服务端拖动apply/undo/redo196.15/106.45/113.78→172.09/101.54/103.08ms，矩形266.92/205.61/221.34→242.55/203.14/209.71ms；矩形Undo客户端264.33→294.85ms仍反向。没有复现完整组中的成倍回退，原正常反向结果仍保留，小样本不代表统计显著收益。[追加编辑对照](../tmp/perf-20261107/edit-comparison-r43.json)。
+
+下一步优先CPU帧准备的大块候选复制：新alloc_space采样WarmClone直接2.08GB、effectObjectTable.clone直接2.04GB，合占33.12%。根先核不可变旧帧读者和实际更新比例，决定整段减复制方案，并结合现有GPU驻留边界评估数值迁移；不继续细抠RIBB摘要。不凭一次结果归因GC/系统或宣布本组合方向无效。四窗未覆盖保存/恢复，不能据此解释保存反向和恢复内存变化。
+
+[正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r43/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r43/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r43/build-result.json)。79个新开发WT已合并清理；本轮测试EXE/go-work清理被自动审批拒绝，零删除并保留。下一阶段路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 2026-11-07 第十四批组合结果
 
