@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十九批：作者/相机到达时提前停止未ready预览候选。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式92abf3b／perf-model-frame-overlap-r48，build-r48 ready。 |
-| 阶段 | 根已按r45与真实Submit/Finish/候选调用链审定准备中退出，复用C实施；第四十八批证据保留。 |
+| 阶段 | C完整实现已合主线，根三父CPU/两父race首次通过，待正常实图与阶段后profile；第四十八批证据保留。 |
 | 基线提交 | 28843e9（产品eb5f002、夹具b016205）；正常92abf3b/combined-r48，profile-r45源d6bdc07。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C限app候选私有取消、Submit/SetCamera/HostState接线及准备核粗阶段退出，新/旧相关父测试；不扩renderer/FW/公开协议。 |
 | 下一步 | 同脉络C实施准备中抢占，根三父CPU/两父race及完整实图，阶段后profile-r46；优先看矩形/小笔Undo分段和正常FPS保留程度。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新工作到达后在大计算阶段之间停止候选，可能减少旧预览与作者并行争用及owner等待；不承诺矩形全部回退都来自该路径。 |
-| 最近验证 | 正式92abf3b/combined-r48、profile-r45源d6bdc07均首次实图通过；26阶段30替换，Present/pose1167次，86个新WT已清。 |
+| 最近验证 | C源d0b981b→主线3ce9262，三父CPU1.212s/两父race2.851s首次通过，87个新WT已清；本批尚待实图。 |
 
 ## 第四十九批未ready候选抢占合同（2026-11-08）
 
@@ -29,6 +29,10 @@ r45正常/诊断均见矩形apply反向，仍沿编辑≥渲染优先。根已�
 - 新父TestModelFrameWorkPriorityCancellation使用现最小GPU边界与实际CPU/FIFO核；可用真实cull接口回调/通道卡在准备中，提交合法命令/实际SetCamera/HostState后释放，证明未offer即可退出、没有GPU调用、live与spare/序号保持、FIFO后继可继续。不得靠sleep阈值或只测cancel函数。补GPU Prepare期间新job到达仍接纳真实驻留输入的情况。既有TestEffectsCandidateOwnerCommit保随机/参数补算/旧冻结根，TestControllerModelFrameOverlapLifecycle保完整生命周期，不改旧expected。
 - 根仅三父CPU：新父和上述两父；race仅新父和Controller生命周期父。前三批旧CPU已在各自源通过，不重跑九父或全仓。错误回C修因，只复验受改范围；新私有取消不做单独GUI/GPU算法套件。
 - 正常build-r49/combined-r49沿现原图完整HTTP/历史/恢复/保存冷开与五图，Present/pose并列；与r48真实分段比较，不省效果制造性能。结果提交后profile-r46沿26阶段/30替换、同四窗；保r45等待口径说明，不把少offer调用直接当成功率。tmp额度3GiB；版本0.17.52/FW7bcb102/libs14ec/遥测off及原图/config/用户文件/旧暂停/拒删边界保持，不push/tag。
+
+实施/定向检查点：C源d0b981b42e3ed1a4196e66cd25d81b8be9f3236f→主线3ce92620dff923e23967e45bace2609da92153b2，五文件246增/4删。四个生产文件只增加候选私有ctx/cancel、捕获不变DocID/Simulation、实际变化通知及九个粗阶段检查；同步decide=nil路径不读新ctx，offer之后没有取消检查，原无失败交换/确认保持。186行新父通过真实节点剔除查询卡住准备，覆盖合法入队、相机、尺寸、挂起、Finish拒绝和已到事件；相同状态/相机及失败请求不取消。GPU期间新作者仍接纳驻留正文，原序号重送且新job未被旧帧完成。
+
+根model-frame-preempt-cpu-r0三父首次通过（包1.212s）；model-frame-preempt-race-r0新优先取消与Controller生命周期两父首次通过（包2.851s），均exit0/stderr空。保留C源、空工作区、实际遥测off及source/status/go-env/command/jsonl/exit原件；C静态编译model-frame-preempt-compile-r0也exit0。未复跑前批九父/全仓/FW/GPU/GUI。干净新WT已标准Git移除，累计87；性能仍待正常实图，CPU取消可达不等同延迟改善。
 
 ## 第四十八批单候选帧重叠合同（2026-11-08）
 
