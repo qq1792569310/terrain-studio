@@ -25,6 +25,8 @@
 
 新C代理GPT-6.1 Sol/max在`tmp/wt/fix-map-dialog-orbit`具体实施，基线b9e4b0c（RIBB性能验收仍待修）；白名单仅`internal/nativehost/ui_windows.go`及`internal/app/{camera.go,navigation_test.go}`。不引入对话框测试抽象；新精简方向父覆盖实际Navigate的独立水平/垂直方向及目标和半径保持。只gofmt/静态编译，根源审并集中执行新父及已有IdleDoesNotPublishCamera、CameraSameValueDoesNotConsumeRevision、RealMovementStillPublishes三个父，随后实际Windows菜单/选图及左键方向检查。GUI定向与RIBB正常性能证据分列，不因菜单修复重测GPU/保存矩阵。新WT合入后及时标准Git移除；tmp额度512MiB，其他固定环境与禁做项沿主计划。
 
+实施/CPU检查点：源0b4856a→主线2dea1a6，三文件46增/14删；根逐项源审菜单取消/脏确认和两轴改号。app/nativehost静态编译通过。CPU-r0因PowerShell未引用`-test.v`而传成错误flag，exit2未运行断言；保失败原件，引用参数后的CPU-r1四父全部通过/exit0。没有产品断言失败或全套/race扩展，GUI待正式合并构建。干净新WT标准Git移除，累计78。
+
 ## 第四十三批普通RIBB屏外预览合同（2026-11-08）
 
 根据profile-r39主发布13.653ms/帧、RIBB发布2.09CPU秒（主发布9.57中的约22%）选择该完整路径。r7源69fb331、产品35e2f74，一次开图后scene1/token3/submission3/device1首过退出，未跑性能组。普通RIBB7源/35实例/1496节点槽全部隐藏，其中无实际灯光/可视EVTS/已解析附件/PREM模型的3源25实例为1052节点槽（70.32%）、85发射器，全部有PRE2、非零Opacity、Game节点域；12个79节点实例最短LifeSpan0.4s，另13个8节点实例0.5s。其余10个普通实例有灯光、事件或附件，保持原逐帧；岸浪/派生RIBB也保持。原件ribbon-preview-census-r7/{source,census,result,summary}.json、overlay/辅助源/构建启动命令及Go环境保留，冷计数不是收益比例。
@@ -54,9 +56,11 @@ C已合入主线218bbb3，新C WT标准Git移除，累计77；本批产品完整
 
 正常组首次失败（2026-11-08）：正式构建b9e4b0c、产品218bbb3，build-r42 ready/exit0/source preserved。combined-r42完成稳态计时、三类编辑与历史、保存及审计、暖恢复和wide.png；在xfsj-cost-ribbon.py:192把广角返回初始Camera时，Client.settled等待180s后失败。原等待器仅保留不满足谓词时的null，没有现场详细状态，故目前不能断言RIBB或相机产品原因。result.json的ok=false与console原件冻结，不列完整正常通过，也不将未跑的RIBB聚焦/新PID冷开回填为通过。下一次仅复现开图/暖恢复/广角返回并记录各谓词与实际错误；先定位再修，不原样重跑完整计时组。
 
-返回机位已定位：同正式源return-camera-r0仅开图→广角→返回即失败，实际TerrainScope.ScopePending=false/Desired=Accepted，但LastPresented停在Camera2而当前3；model-sample返回共享ErrTerrainScopePending使TerrainView持续Pending。旧正式65d40d2的return-camera-baseline-r1通过普通/暖恢复/矩形编辑再恢复三组往返。根仅在ribbonInput的相机拒绝处加诊断文字的两处构建输入映射（实际一源替换）后，return-camera-diag-r0记录model1398/gen1、LastPoseCamera2/current3、culled=true。原因是工作列表仍完整收集屏外RIBB，读其相机依赖；降频候选已成功逻辑发布而renderer拒绝，后续按原失败重送保同旧姿态，故不能等节拍自然恢复。不是地形维护未完成，也不能放松renderer身份门或反复推进失败候选。
+返回机位已定位：同正式源return-camera-r0仅开图→广角→返回即失败，实际TerrainScope.ScopePending=false/Desired=Accepted，但LastPresented停在Camera2而当前3；model-sample返回共享ErrTerrainScopePending使TerrainView持续Pending。旧正式65d40d2的return-camera-baseline-r1通过普通/暖恢复/矩形编辑再恢复三组往返。根仅在ribbonInput的相机拒绝处加诊断文字的一源构建映射后，return-camera-diag-r0记录model1398/gen1、LastPoseCamera2/current3、culled=true。原因是工作列表仍完整收集屏外RIBB，读其相机依赖；降频候选已成功逻辑发布而renderer拒绝，后续按原失败重送保同旧姿态，故不能等节拍自然恢复。不是地形维护未完成，也不能放松renderer身份门或反复推进失败候选。
 
 C修复合同：复用pre2_preview_app，新`tmp/wt/perf-ribbon-preview-camera`；仅`internal/app/{effect_frame.go,ribbon_preview_test.go}`。合格普通RIBB的延期增加已有publication最后实际姿态CameraRevision等于当前View.Revision的条件，相机变更时先真实Publish再允许同机位节拍延期；同一正式View身份保证相机正文相同，不加冗余矩阵比较。保屏外完整收集、全部renderer来源/相机/代次门与失败重送语义，不扩大成删收集或改统计。新增断言放已有精简父：隐藏同桶改相机也更新两实例、LastPoseStamp与实际Camera为当前、下一同相机短步再次延期；原165ms入镜带相机变更时按新规则两个实例实际更新。根只复验该新父、普通预览父及原render RIBB身份父；修后同一最短往返三组及完整正常组/RIBB聚焦闭合，成功提交后profile-r40。诊断EXE不作性能来源。
+
+实施前旧父适配：根核ordinary_preview_test.go的40ms之前原先所有kind都改变相机，再要求mixed延期，已与新增相机强制规则冲突。精准扩此文件白名单，把该两行相机变化仅留plain/plain_pre2；mixed40ms继续核同机位延期，41ms仍改相机并核入镜，专用RIBB父补隐藏相机变化断言。不删除实际失败断言、不改另两分支。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
