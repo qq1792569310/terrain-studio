@@ -19,7 +19,7 @@
 
 ## 第四十五批可见集查询与过滤合同（2026-11-08）
 
-最新profile-r41中DoodadCullSelection.Contains累计1.37CPU秒（普通节点worker0.99、主发布0.38），filterDoodadDraws另1.18秒，两段占该20秒采样的主要可直接消除工作。现几何视锥只在scene/View变更时计算，GPU并行视锥不能消除这里的CPU节拍读者和有序过滤，且引入读回；本批复用已冻结资格，不改视锥算法或GPU计算。
+最新profile-r41中DoodadCullSelection.Contains累计1.37CPU秒（普通节点worker0.99、主发布0.38），filterDoodadDraws另1.18秒，两段是本轮明确的CPU热点。根进一步定位filter行采样：visibility字流写哈希0.45秒保原，PRE2/RIBB两类映射查询0.42/0.22秒才是源分类直接针对的部分，不把整个filter时间当可消除上限。现几何视锥只在scene/View变更时计算，GPU并行视锥不能消除这里的CPU节拍读者和有序过滤，且引入读回；本批复用已冻结资格，不改视锥算法或GPU计算。行证据profile-filter-lines-r41.txt保留。
 
 根核ObjectID为完整uint32 Slot/Generation，validateObject只拒绝Generation0、没有缩小Slot域；同Scene每Slot只有一个有效代。因此不能用Slot最大值直接扩一个巨型数组，也不能丢Generation或借下标冒身份。当前选择仅Contains/Count及renderer内部过滤读者；旧选择不持场景/GPU资源。filter返回map只用于同帧GEOS光接收槽排除，可改成同一个只读选择。当前全hidden列表在分类后无实际消费者，应删掉而不为旧私有测试保无用正文。
 
