@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第五十一批：前台待帧作业每owner轮消费真实回执。 |
-| 版本 | 当前源码0.17.53，FW7bcb102／libs14ec固定；上一正式0.17.52／4902b31／perf-active-frame-receipt-r51，build-r51 ready。 |
-| 阶段 | C接线/三旧父CPU及完整功能通过；异常稳态有用户同时测试这一干扰，旧版窄对照55.806FPS。保留原数，独占profile待运行。 |
+| 轮次 | 第五十二批：用户反馈的镜头输入/端口显示及刷刷刷渲染修复。 |
+| 版本 | 当前源码0.17.54，FW7bcb102／libs14ec固定；上一正式0.17.52／4902b31／perf-active-frame-receipt-r51。 |
+| 阶段 | 镜头/端口接线与九父CPU通过，正式构建待执行；独占profile-r48为56.222FPS，未复现异常大退化。倾斜及曲线缺陷已定位，继续施工。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 已完成lifecycle.go接线；新增版本身份internal/app/types.go、build/windows/version.rc、scripts/build.ps1，根维护现行文档。镜头与渲染问题先定位后单列施工范围。 |
-| 下一步 | 递增版本并提交当前结果；独占profile-r48沿现27阶段/32替换四窗。随后先修端口显示/相机响应与俯仰，再定位一起刷刷刷地图三处渲染差异。 |
+| 本批白名单 | 下方0.17.54宿主/相机/端口和0.17.55普通DOO倾斜白名单；根维护现行文档。节点曲线待定向确认后派工。 |
+| 下一步 | 构建0.17.54，普通倾斜在独立WT实施；根确认D09Z恒值缩放与柱上效果，合并后实际机位和相机专项。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 55–60FPS下额外20ms门可能错过首个可匹配回执，活跃目标逐轮消费或减少一轮等待；实际收益须看同源回执与编辑尾，不能预填一帧必省。 |
 | 最近验证 | C源311264e→主线9c15f24，三旧父CPU首次通过；正常三类编辑/历史/恢复/保存冷开及五图通过，755Present/37.721FPS，CPU43.481ms。旧正式窄对照1123Present/55.806FPS，CPU29.845ms。89个新WT已清。 |
@@ -42,6 +42,31 @@
 B源5f4673e完成三文件接线，21增/15删；PowerShell Parser零错误，根已审diff。与本次正常结果文档一起保存为0.17.53检查点，不把静态检查冒正式PE构建通过；下一产品构建沿现脚本实际验证PE/CLI。
 
 新反馈：GUI显示MCP实际HTTP端口；右键平移/滚轮延迟；左键左右已正常但上下方向仍异常。根已见nativehost在Tick之后才Navigate，且拖动时停止后台候选，先核这条输入至新视图链。一起刷刷刷!_地形2.w3x三处差异分别为装饰物姿态、柱上特效、矩形特效缩放，用户截图为原软件观测；缺旋转数据/默认动画只是候选原因，须读取实际对象与模型后确认。只读参考V2既有实现，不恢复原软件取证，不修改原地图。施工白名单与精简验证在定位后补充。
+
+阶段后独占profile-r48首次通过：0.17.53/f4db527，渲染产品仍9c15f24；原27阶段/32替换四窗不变。1126Present/1125pose，20.0276s，含采样56.222FPS/27.670CPUms每Present；无重现r51正常的37.721FPS。steady Tick1127次/19.38ms、同步prepareModelFrame零次、异步prepareEffects1126次/18.702s（含offer等待4.404s）、Finish2253次/14.746s，后台路径正常，不存在重复同步准备的观察。CPU31.50s中异步主发布11.68s、节点worker4.48s、Host.Render4.64s，热点未整体迁移；分配10009058856字节/18921512次，18自然GC/0强制。该诊断不替换正常数，也不能单凭顺序测量证明唯一环境原因；将原异常标为有并行干扰，停止无证据的回退修复。原件profile-r48及profile-cum-r48.txt。
+
+### 0.17.54镜头输入与端口显示施工
+
+- 复用Astra/max的model_frame_overlap，tmp/wt/camera-input-latency；产品白名单internal/nativehost/{host_windows.go,host_other.go,ui_windows.go}、internal/app/camera.go、cmd/terrain-studio/main.go，以及这些已有测试的直接适配。版本由该提交同时把types.go/version.rc升至0.17.54，构建脚本已自动跟随；根维护文档与集中测试。
+- 原owner顺序Finish候选→UI泵/交换链/HostState保持；将现指针/快捷键和Navigate消费块移到PollSceneCompletions/Tick前，让本帧已收到的相机进入本次SetView和准备。保原指针先采样/分派再导航顺序、模态阻断/错误/UI刷新/退出，不加新队列、线程、延时、TryLock或绕过来源检查。先修明确的一帧滞后，不假称解决所有拖动CPU成本；不在移动时强启会被下一输入取消的额外候选。
+- 水平yaw仍-dx，垂直pitch改+dy，沿现俯仰限幅/目标/半径；更新已有方向父的独立几何预期，保持零输入不消耗版本。
+- main传observe.Server.URL()到nativehost.Options，标题在FPS附近直接显示MCP实际HTTP地址（含端口），启动和刷新一致；不输出token、不新增服务器/端口配置，不用固定端口猜测。非WindowsOptions保持签名一致。
+- 根定向CPU为已有导航方向/真实移动/空闲/来源恢复父，UI标题FPS与新增端口断言、owner串行父；不另造顺序镜像或注入框架。实际HTTP相机变更与新帧、正式小图截图并检查Render.LastError；GUI物理鼠标体感尚须如实区分，既有CUA初始化失败未有外部修复，不改用Win32脚本绕过。原西方世界完整编辑组已跑不为UI接线再跑一遍；正常稳态和相机专项放在合并后的实际图验证中。
+
+C源7f55124完成0.17.54接线，三个包静态编译通过；根五个导航/相机父与四个UI标题/owner父全部通过（实际包0.308/0.290s）。首轮根test2json命令的PowerShell未引号参数被拆成-test，尚未进入用例；已改用明确参数数组，原失败日志保留，非产品失败。未加race/全包。新增!inputPending保持滚轮本帧不额外启动候选。主线合并后正式构建及实际机位验证待执行。
+
+### 0.17.55普通装饰物完整倾斜施工
+
+根用原V3解析器只读原地图确认6146普通摆放/289类型；D05G共9项，dfil=TerrainCopy/4a46e626091c9348b18dcd27.mdx、dmap=-105、dmar=-90、dvis=50。V3 resolveProfile和ObjectFor没有消费倾斜，原World只有yaw/scale。V2 native-visual-fidelity-r0-2026-10-14.md同一对象记录与当前原字段吻合，其纯旋转算法可参考；不复制V2数据链。此处负值是原弧度限制的固定倾斜用法，不转换成角度。
+
+- 新Sol/max实施ordinary_tilt，在tmp/wt/ordinary-tilt；白名单sceneimport/import.go与新ordinary_tilt.go、app/{deltas,recovery}.go及必要新ordinary_tilt派生文件和直接测试。只处理普通DOO，不扩单位/特殊DOO/脚本。版本types.go/version.rc为0.17.55，根串行集成。
+- 解析SLK maxpitch/maxroll/visradius和继承物编dmap/dmar/dvis或bmap/bmar，沿原类型数值错误说明，不重复资源校验。零倾斜保原快路；固定负限制直接得到固定角。正限制按V2三采样点地面法线及原先后限幅，使用现GroundView/Native与地面高度规则，现代浮点即可；完整World为T*S*Rz*Ry*Rx再P*W*P。不改作者DOO角度、缩放或保存格式。
+- 冷建、普通新增/变换、Undo/Redo及同Doc恢复都用同一World入口。倾斜依赖仅为正限制实例实际三个采样点覆盖的地面角点，冷建稀疏索引、对象移动/增删后局部更新；编辑按脏点/实际SurfacePatch找到受影响实例，不每帧或每笔全图扫描。用After Native/Surface计算新World，沿现render.ObjectUpdate+Rotation标记和现FX维护接纳；旧World来自Before，只有成功Apply后发布镜像/依赖，失败保原状态，不动作者revision语义。无需另存倾斜或加入新缓存框架。
+- 精简纯核覆盖负限制独立矩阵、零倾斜原快路、正坡度和物编继承；app用真实地形改动/UndoRedo派生证明受影响对象World与无关对象保持，主要实际验证仍为原图东北机位和已有编辑入口。不读取V2报告作测试expected。原图、config及FW/libs不变。
+
+### 节点曲线异常定位（待审定施工）
+
+原图基地2 D09Z仅一个Stand和Death，KGSC global0的XY两端均1、切线均0；理论上XY应恒1，只有Z在1至1.2间变化。实际当前截图同用户小矩形，不能归为默认序列优先级。根查classic_node_arithmetic.go的mode2权重为h00/h10/h01/h11，但相乘次序为左Value/左OutTan/右InTan/右Value，右端值和切线错位；classic_scalar.go同式。需用独立恒值/端点控例确认并修正相关共享叶，避免用禁动画掩盖。源图细节见shua-model-detail-d09z.json，未改原资源。
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 

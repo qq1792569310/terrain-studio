@@ -18,7 +18,7 @@ func TestNativeUIOwnerFramesStaySerialAfterLoadFailure(t *testing.T) {
 		depth++
 		deepest = max(deepest, depth)
 		ticks++
-		titles = append(titles, windowTitle(state, nil, ""))
+		titles = append(titles, windowTitle(state, nil, "", ""))
 		depth--
 	}, func(err error) { t.Fatal(err) })
 	if ticks != 0 || len(queue) != 1 {

@@ -10,6 +10,7 @@ import (
 
 type Options struct {
 	Title, ProjectDir, GameDir, MapPath string
+	MCPAddress                          string
 	Width, Height                       int
 	BeforeClose                         func() error
 	Logf                                func(string, ...any)

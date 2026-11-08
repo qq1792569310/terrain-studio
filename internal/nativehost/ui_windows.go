@@ -207,12 +207,16 @@ func captionText(value string, limit int) string {
 	}
 	return value
 }
-func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
+func windowTitle(s app.Snapshot, job *app.Job, localFailure, address string) string {
 	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "plateau": "平台", "smooth": "平滑", "texture": "地表纹理", "blight": "荒芜", "place": "摆放", "select": "选择", "move": "移动", "rotate": "旋转", "scale": "缩放"}[s.Tool]
 	if tool == "" {
 		tool = "浏览"
 	}
-	title := fmt.Sprintf("地形工作室 V3 %s | FPS %.1f [%s]", app.Version, s.Render.RenderFPS, tool)
+	title := fmt.Sprintf("地形工作室 V3 %s | FPS %.1f", app.Version, s.Render.RenderFPS)
+	if address != "" {
+		title += " | MCP " + address
+	}
+	title += " [" + tool + "]"
 	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" || s.Tool == "texture" || s.Tool == "blight" {
 		shape := "圆"
 		if s.Brush.Shape == editdoc.BrushSquare {
@@ -596,7 +600,7 @@ func (u *windowUI) refresh(now time.Time) {
 			job = &j
 		}
 	}
-	title := windowTitle(s, job, u.errors.message())
+	title := windowTitle(s, job, u.errors.message(), u.options.MCPAddress)
 	if title != u.lastTitle {
 		u.lastTitle = title
 		setWindowText.Call(u.hwnd, uintptr(unsafe.Pointer(wide(title))))

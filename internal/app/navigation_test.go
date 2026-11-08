@@ -106,14 +106,16 @@ func TestControllerNavigationRealMovementStillPublishes(t *testing.T) {
 
 func TestControllerNavigationOrbitDragDirection(t *testing.T) {
 	const tolerance = 1e-9
-	// 夹具相机位于目标正南，右拖使相机向西环绕，下拖使相机降低。
+	// 夹具相机位于目标正南，右拖向西环绕，下拖升高，上拖降低。
 	for _, tc := range []struct {
 		name                  string
 		dx, dy                float64
 		movingAxis, fixedAxis int
+		increases             bool
 	}{
-		{"向右拖拽", 24, 0, 0, 2},
-		{"向下拖拽", 0, 24, 2, 0},
+		{"向右拖拽", 24, 0, 0, 2, false},
+		{"向下拖拽", 0, 24, 2, 0, true},
+		{"向上拖拽", 0, -24, 2, 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := viewportController()
@@ -122,7 +124,8 @@ func TestControllerNavigationOrbitDragDirection(t *testing.T) {
 				t.Fatal(err)
 			}
 			after := c.camera
-			if after.Eye[tc.movingAxis] >= before.Eye[tc.movingAxis] || math.Abs(after.Eye[tc.fixedAxis]-before.Eye[tc.fixedAxis]) > tolerance {
+			delta := after.Eye[tc.movingAxis] - before.Eye[tc.movingAxis]
+			if tc.increases && delta <= 0 || !tc.increases && delta >= 0 || math.Abs(after.Eye[tc.fixedAxis]-before.Eye[tc.fixedAxis]) > tolerance {
 				t.Fatalf("环绕方向错误，眼点从 %v 变为 %v", before.Eye, after.Eye)
 			}
 			if after.Target != before.Target || math.Abs(length(sub(after.Eye, after.Target))-length(sub(before.Eye, before.Target))) > tolerance {

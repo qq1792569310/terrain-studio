@@ -45,22 +45,22 @@ func TestR5NativeWaterMenuScopeAndModelOnlySpeed(t *testing.T) {
 
 func TestR5NativeWaterTitleKeepsPausedAndAwaitingPresentationDistinct(t *testing.T) {
 	state := app.Snapshot{Playback: app.PlaybackSnapshot{DocID: "doc", Paused: true, Speed: 2}, Water: app.WaterSnapshot{Present: true, ReadySampleSerial: 9}}
-	title := windowTitle(state, &app.Job{Status: "state_accepted"}, "")
+	title := windowTitle(state, &app.Job{Status: "state_accepted"}, "", "")
 	if !strings.Contains(title, "场景暂停") || !strings.Contains(title, "模型速度 ×2") || !strings.Contains(title, "等待画面更新") {
 		t.Fatal("相位存在被误作新画面完成", title)
 	}
 	state.Playback.Paused = false
 	state.Playback.Suspended = true
-	if title = windowTitle(state, nil, ""); !strings.Contains(title, "场景暂停") {
+	if title = windowTitle(state, nil, "", ""); !strings.Contains(title, "场景暂停") {
 		t.Fatal("最小化还显示场景播放", title)
 	}
 	state.Playback.Suspended = false
-	if title = windowTitle(state, nil, ""); !strings.Contains(title, "场景播放") || !strings.Contains(title, "模型速度 ×2") {
+	if title = windowTitle(state, nil, "", ""); !strings.Contains(title, "场景播放") || !strings.Contains(title, "模型速度 ×2") {
 		t.Fatal("恢复后标题范围错误", title)
 	}
 	// 没有水仍是同一套场景控件，不伪造额外水开关或时间代。
 	state.Water = app.WaterSnapshot{}
-	if title = windowTitle(state, nil, ""); !strings.Contains(title, "场景播放") {
+	if title = windowTitle(state, nil, "", ""); !strings.Contains(title, "场景播放") {
 		t.Fatal(title)
 	}
 }

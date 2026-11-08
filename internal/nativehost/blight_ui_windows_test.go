@@ -21,7 +21,7 @@ func TestR8NativeBlightToolAndShiftInput(t *testing.T) {
 	for _, shape := range []editdoc.BrushShape{editdoc.BrushCircle, editdoc.BrushSquare} {
 		for _, size := range []uint8{1, 8} {
 			s := app.Snapshot{Tool: "blight", Brush: app.BrushSettings{Size: size, Shape: shape}, TerrainView: app.TerrainViewSnapshot{ShowBlight: false}}
-			title := windowTitle(s, nil, "")
+			title := windowTitle(s, nil, "", "")
 			want := "圆形"
 			if shape == editdoc.BrushSquare {
 				want = "方形"
@@ -30,7 +30,7 @@ func TestR8NativeBlightToolAndShiftInput(t *testing.T) {
 				t.Fatal("标题不显示实际工具及复用形状", title)
 			}
 			s.TerrainView.ShowBlight = true
-			if windowTitle(s, nil, "") != title {
+			if windowTitle(s, nil, "", "") != title {
 				t.Fatal("显示开关偷换作者工具")
 			}
 		}

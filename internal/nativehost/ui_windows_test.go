@@ -50,7 +50,7 @@ func TestNativeUIOwnedPumpStopsAfterCloseAndPreservesQuit(t *testing.T) {
 
 func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 	s := app.Snapshot{Tool: "raise", Loading: true, Stage: "准备地表", Document: editdoc.State{Dirty: true, SourcePath: "map.w3x"}}
-	title := windowTitle(s, nil, "")
+	title := windowTitle(s, nil, "", "")
 	for _, part := range []string{"[升高]", "未保存", "后台准备", "map.w3x"} {
 		if !strings.Contains(title, part) {
 			t.Fatalf("可见标题缺少%s：%s", part, title)
@@ -59,7 +59,7 @@ func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 	s.Loading = false
 	s.LastError = "画面需要冷恢复：设备失败"
 	failed := &app.Job{Status: "failed", Error: "作者CAS失败"}
-	title = windowTitle(s, failed, "")
+	title = windowTitle(s, failed, "", "")
 	if !strings.Contains(title, "需要冷恢复") || !strings.Contains(title, "作者CAS失败") {
 		t.Fatal("GPU/作者失败被状态标题覆盖")
 	}
@@ -67,7 +67,7 @@ func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 	s.Tool = "place"
 	s.Document.Dirty = false
 	s.Stage = "已打开地图"
-	title = windowTitle(s, &app.Job{Status: "completed"}, "")
+	title = windowTitle(s, &app.Job{Status: "completed"}, "", "")
 	if strings.Contains(title, "操作失败") || strings.Contains(title, "未保存") || !strings.Contains(title, "[摆放]") {
 		t.Fatal("正常状态仍冒旧错误或工具丢失")
 	}
@@ -75,6 +75,7 @@ func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 
 func TestNativeUITitleRenderFPS(t *testing.T) {
 	s := app.Snapshot{Tool: "raise", Loading: true, Stage: "准备地表", Document: editdoc.State{Dirty: true, SourcePath: "map.w3x"}}
+	const address = "http://127.0.0.1:49371"
 	for _, tc := range []struct {
 		name string
 		fps  float64
@@ -85,10 +86,10 @@ func TestNativeUITitleRenderFPS(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s.Render.RenderFPS = tc.fps
-			title := windowTitle(s, nil, "")
-			prefix := "地形工作室 V3 " + app.Version + " | FPS " + tc.want + " [升高]"
-			if !strings.HasPrefix(title, prefix) || strings.Count(title, "FPS ") != 1 {
-				t.Fatalf("真实FPS未按一位小数置于工具前或仍留旧值：%s", title)
+			title := windowTitle(s, nil, "", address)
+			prefix := "地形工作室 V3 " + app.Version + " | FPS " + tc.want + " | MCP " + address + " [升高]"
+			if !strings.HasPrefix(title, prefix) || strings.Count(title, "FPS ") != 1 || strings.Count(title, "MCP ") != 1 {
+				t.Fatalf("标题未保当前FPS及实际MCP地址：%s", title)
 			}
 			for _, part := range []string{"未保存", "后台准备：准备地表", "map.w3x"} {
 				if !strings.Contains(title, part) {
@@ -97,12 +98,15 @@ func TestNativeUITitleRenderFPS(t *testing.T) {
 			}
 		})
 	}
+	if title := windowTitle(s, nil, "", ""); strings.Contains(title, "MCP ") {
+		t.Fatalf("未提供服务地址时显示了虚构端口：%s", title)
+	}
 }
 
 func TestNativeUIBrushAndSuspensionRemainVisible(t *testing.T) {
 	s := app.Snapshot{Tool: "smooth", Brush: app.BrushSettings{Size: 6, Shape: editdoc.BrushSquare}, HostLifecycle: app.HostSuspended, Document: editdoc.State{Dirty: true}}
 	job := &app.Job{Status: "author_committed"}
-	title := windowTitle(s, job, "")
+	title := windowTitle(s, job, "", "")
 	for _, text := range []string{"[平滑]", "方形6", "窗口暂停", "未保存", "等待画面"} {
 		if !strings.Contains(title, text) {
 			t.Fatalf("暂停/笔刷状态被覆盖：%s", title)
@@ -110,7 +114,7 @@ func TestNativeUIBrushAndSuspensionRemainVisible(t *testing.T) {
 	}
 	s.HostLifecycle = app.HostResizing
 	s.LastError = "设备失效，需要冷恢复"
-	title = windowTitle(s, job, "")
+	title = windowTitle(s, job, "", "")
 	if !strings.Contains(title, "调整窗口") || !strings.Contains(title, "设备失效") {
 		t.Fatal("交互resize掩盖了真实GPU失败")
 	}

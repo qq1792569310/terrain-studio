@@ -17,6 +17,7 @@ import (
 
 type Options struct {
 	Title, ProjectDir, GameDir, MapPath string
+	MCPAddress                          string
 	Width, Height                       int
 	BeforeClose                         func() error
 	Logf                                func(string, ...any)
@@ -165,18 +166,11 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			pending = pending[:0]
 			dragging = false
 		}
-		// 先交付已完成的 GPU 回执，让本次 Tick 在准备新帧前消费。
-		frameErr := errors.Join(finishErr, host.Window.GpuInstance.PrimaryDevice().PollSceneCompletions())
-		tickErr := controller.Tick()
-		if frameErr == nil {
-			frameErr = tickErr
-		}
-		if frameErr != nil {
-			ui.showIssue(uiFrameError, frameErr)
-		} else {
-			ui.clearIssue(uiFrameError)
-		}
+		// 指针先于导航派发，本轮相机输入交给下面同次Tick的SetView和模型准备。
 		ui.processPointers(time.Now())
+		if host.Closing {
+			return
+		}
 		for _, v := range pending {
 			if ui.blocksInput(v.x, v.y) {
 				dragging = false
@@ -216,8 +210,19 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			lastX, lastY = v.x, v.y
 		}
 		pending = pending[:0]
+		// 先交付已完成的 GPU 回执，让本次 Tick 在准备新帧前消费。
+		frameErr := errors.Join(finishErr, host.Window.GpuInstance.PrimaryDevice().PollSceneCompletions())
+		tickErr := controller.Tick()
+		if frameErr == nil {
+			frameErr = tickErr
+		}
+		if frameErr != nil {
+			ui.showIssue(uiFrameError, frameErr)
+		} else {
+			ui.clearIssue(uiFrameError)
+		}
 		ui.refresh(time.Now())
-		if state == app.HostActive && !swapchain.Pending && !dragging && ui.picker == 0 && !pickerWasOpen && !ui.inputBarrier && !ui.modal && !ui.input.down && len(ui.input.queue) == 0 {
+		if state == app.HostActive && !swapchain.Pending && !inputPending && !dragging && ui.picker == 0 && !pickerWasOpen && !ui.inputBarrier && !ui.modal && !ui.input.down && len(ui.input.queue) == 0 {
 			if err := controller.StartModelFrameWork(); err != nil {
 				ui.showIssue(uiFrameError, err)
 			}

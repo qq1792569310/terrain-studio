@@ -91,7 +91,7 @@ func run() error {
 	defer server.Close()
 	logf("V3启动：版本=%s 观察地址=%s 连接文件=%s", app.Version, server.URL(), server.ConnectionPath())
 	log.SetOutput(io.MultiWriter(logFile, os.Stderr))
-	return nativehost.Run(ctx, controller, nativehost.Options{ProjectDir: root, GameDir: *game, MapPath: *mapPath, Width: *width, Height: *height, BeforeClose: server.Close, Logf: logf})
+	return nativehost.Run(ctx, controller, nativehost.Options{ProjectDir: root, GameDir: *game, MapPath: *mapPath, MCPAddress: server.URL(), Width: *width, Height: *height, BeforeClose: server.Close, Logf: logf})
 }
 
 func projectRoot(value string) (string, error) {

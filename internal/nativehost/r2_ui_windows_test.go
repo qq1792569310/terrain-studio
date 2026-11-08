@@ -23,14 +23,14 @@ func TestR2NativeUITextureChoiceAndActualBrushStayVisible(t *testing.T) {
 		t.Fatal("可用纹理仍被旧原因文案禁用")
 	}
 	s := app.Snapshot{Tool: "texture", Brush: app.BrushSettings{Size: 4, Shape: editdoc.BrushSquare, GroundID: ground.ID, TextureVariation: -1}}
-	title := windowTitle(s, nil, "")
+	title := windowTitle(s, nil, "", "")
 	for _, part := range []string{"地表纹理", "Osmb", "方形4", "自动变化"} {
 		if !strings.Contains(title, part) {
 			t.Fatalf("纹理手势实际设置不可见：%s", title)
 		}
 	}
 	s.Brush.TextureVariation = 31
-	if !strings.Contains(windowTitle(s, nil, ""), "变化31") {
+	if !strings.Contains(windowTitle(s, nil, "", ""), "变化31") {
 		t.Fatal("固定变化与自动变化不能区分")
 	}
 }
