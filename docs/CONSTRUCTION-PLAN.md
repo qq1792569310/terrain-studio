@@ -6,16 +6,33 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十二批：按不可变根取消编辑作者阶段的重复资格和地表比较。 |
+| 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式65d40d2／perf-terrain-root-reuse-r41，build-r41 ready。 |
-| 阶段 | 第四十二批正常结果已提交096937d，profile-r39四窗首过；拖动Stamp与矩形作者计算下降，下一大头待根确认。 |
-| 基线提交 | 本批从8e14842（产品6db026e）开始；正常对照f283c47、profile-r38源deb4f88。 |
+| 阶段 | r7限定计数确认25个普通RIBB可降频，覆盖普通RIBB节点槽约70%；完整合同审定，待A/C实施。 |
+| 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A仅cliff/topology.go、dependencies.go、新topology_reuse_test.go及editdoc/terrain_plan.go、新terrain_qualification_reuse_test.go；不改app/render/FW。详见本批合同。 |
-| 下一步 | 根转查仍占13.65ms/帧的主发布整段和可省消费者工作；不沿已减半作者计划继续微调，确认后才授权下批。GPU未改不重复gpu-r4。 |
+| 本批白名单 | A仅RIBB Freeze的视觉/帧摘要分离及精简新父；C普通RIBB资格/节拍/延期与入镜补全。详见本批合同。 |
+| 下一步 | A/C完整实施，根定向CPU/实图RIBB聚焦与正常build-r42/combined-r42；正常提交后profile-r40四窗。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 拖动16Stamp115.876→86.110ms、矩形planTerrain0.24→0.11CPU秒已见直接计算下降；恢复后内存反向仍未归因，四窗无恢复不能排除。 |
-| 最近验证 | 正常65d40d2全流程首过/43.3825FPS；profile-r39源096937d四窗首过，856Present/20.0060s，诊断42.7871FPS单列；定向11父首过。 |
+| 待证假设 | 可减少RIBB共同姿态/回调与无变化视觉摘要重算，实际FPS/编辑收益待实图；入镜前须当前时刻完整更新，不省有其它CPU消费者的发布。 |
+| 最近验证 | ribbon-preview-census-r7源69fb331一次计数首过，真实scene1/token3/submission3；7源/35普通RIBB全部隐藏，25合格/1052节点槽/85发射器。非性能测量。 |
+
+## 第四十三批普通RIBB屏外预览合同（2026-11-08）
+
+根据profile-r39主发布13.653ms/帧、RIBB发布2.09CPU秒（主发布9.57中的约22%）选择该完整路径。r7源69fb331、产品35e2f74，一次开图后scene1/token3/submission3/device1首过退出，未跑性能组。普通RIBB7源/35实例/1496节点槽全部隐藏，其中无实际灯光/可视EVTS/已解析附件/PREM模型的3源25实例为1052节点槽（70.32%）、85发射器，全部有PRE2、非零Opacity、Game节点域；12个79节点实例最短LifeSpan0.4s，另13个8节点实例0.5s。其余10个普通实例有灯光、事件或附件，保持原逐帧；岸浪/派生RIBB也保持。原件ribbon-preview-census-r7/{source,census,result,summary}.json、overlay/辅助源/构建启动命令及Go环境保留，冷计数不是收益比例。
+
+用户已允许屏外降频和入镜前补算，本批扩到这些实际无额外CPU读者的RIBB，放宽原只限非RIBB的批次范围。渲染器当前按对象剔除同时门控其RIBB提交，故沿同次实际culled结果选更新范围。GPU迁移仍可另评估，但该成本包含CPU节点/PRE2回调和帧摘要；先取消屏外高频整段工作，不仅压一处hash写入。VisualKey仍为原字流，Frame Digest和state digest继续反映当前完整帧，不删来源/代次/快照接纳门。
+
+- A复用node_reframe_check（GPT-6.1 Sol/max），新tmp/wt/perf-ribbon-preview-core。白名单`internal/war3/mdx/{model_publication.go,ribbon_runtime.go,model_publication_reuse_test.go}`。把现rehash的视觉正文与帧头两段必要地分开，完整rehash仍执行两段、字流/算法/字段顺序不变。Freeze只有本候选没有成功Publish（calls==0）且已有publication时保已有VisualKey；新publication/实际Publish仍重算视觉。每次Freeze仍更新原当前头、必要NodePose.Reframe、ClockDigest、Frame Digest和state.hash；SetPlayback/AdvanceAnimation不改实际旧视觉正文，不能把控制器时钟当新visual取样。旧根/旧publication不可写；不新增缓存字段/池/线程或改public API。
+- A新精简父`TestRibbonFreezeReusesVisualBody`覆盖合法真实Game混合源的实际Publish后无pose冻结、控制时钟变化但视觉保持、下一次实际Publish刷新、旧结果保持及冷首次Freeze；帧摘要按原完整重算路径对照，另外核独立时间/矩阵/身份值，不从got回填预期。不复制大夹具。根一次A五父：新父、TestR16RibbonControllerIntegerSequencePauseAndClone、TestR16RibbonPublicationMutualLoopsPostorderAndTicks、TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2、TestR16RibbonRuntimeCloneAbortAndWarmRoots。
+- C复用pre2_preview_app（GPT-6.1 Sol/max），新tmp/wt/perf-ribbon-preview-app。白名单`internal/app/{node_runtime.go,effect_frame.go,ribbon_preview.go,ribbon_preview_test.go,ordinary_preview_test.go}`。冻结ordinaryResultSource增加仅源级的RIBB节拍：Game普通Ribbon且有node、无Lights、无实际EventResources、AttachmentModels/PREMModels均空才合格。间隔为所有正LifeSpan一半的毫秒下取整，最少1、最多250；没有正寿命的空活条带按250。冷取定义即可，不能逐帧复制Emitter目录。非RIBB原250ms/16相位完全保持，共用必要的带interval桶计算可允许，不能改原相位字流。
+- 普通RIBB沿同次culled与16相位判断。首次/无实际publication、可见或nil cull、暂停/挂起、原World/Opacity的previewDirty、锚或GlobalRevision改变，以及Speed/Paused控制变化均立即真实Publish。保原来源验证；原d.scalarObjects中的作者dirty可读取，不能取已被prepareOrdinaryNodes清掉的候选dirty。合格隐藏且同桶时沿原plan.publish(...false)只重封，不AdvanceAnimation/Publish/读RibbonTick；有PRE2者调用现DeferModelUpdate，阻止全局fallback推进。只在真正发布后记录原effectModel.previousMS为实际absolute毫秒，RIBB原未使用此值；不新建大实例列或改派生的时间字段。
+- 无pose时标记对应ordinaryStates候选deferred，使标量/节点保原实际Time/Camera/LastPoseStamp/hint及结果，冻结视图仍报告当前Frame；入镜/到期按当前真实动画时钟一次Publish，已有RIBB环按实际累计tick推进，PRE2沿原共同回调。间隔不超过正寿命一半，不能按固定250ms反复清掉短寿命环；慢帧/长停顿沿原寿命重置语义。失败重送不再推进、同Doc暖恢复保原时钟/环/随机与未变正文，真实可见首帧不得沿用屏外旧姿态。未合格普通与全部岸浪/派生路径不改。
+- C新精简父`TestRibbonPreviewCadenceAndCatchup`复用现真实混合夹具，核首次/同桶延期/按寿命错峰/到期/入镜、PRE2 fallback不额外推进、World/Opacity/seek/global/speed/pause强制更新、失败重送/旧帧与同Doc暖态。参数和实际回调数、矩阵/时间/环结果作为断言，避免仅测helper。旧ordinary_preview_test的mixed短间隔“必须逐帧”分支与新合同冲突：根授权仅该分支改成延期及入镜补全，plain/plain_pre2原断言保留。Lights/事件/附件资格拒绝可作精简源级断言，不重造旧全链矩阵。
+- 根C六父：新父、TestOrdinaryPreviewCadenceAndVisibleCatchup、TestR16ControllerRibbonPostorderTickAndMixedPublication、TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle、TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery、TestPRE2OffscreenCadenceAndVisibleCatchup；组合render只TestR16RibbonFrameBundleIdentityAndAtomicity。无新并发/共享写，不加race或整仓/FW全套；源审/错误修复后只复验受改集合。
+- 根除原正常组外补一个实际RIBB机位：旧正式65d40d2与新正式各一次聚焦r7的合法实例1482/1附近（最终World由同图来源确定），用HTTP相机/新帧/PNG与RIBB接纳和Scalar观察核入镜；旧组不重复FPS或编辑/保存测量，新机位放正常计时段之外。基线图及元数据在版本化acceptance目录，工具沿现common.launch/look/shot/stop。build-r42/combined-r42其余同原图/机位/三类编辑/历史/恢复/保存审计/新PID冷开，正常先提交，再profile-r40原24阶段28替换四窗；GPU代码未改不重复gpu-r4。
+
+根负责调研/合同/源审/集中测试/串行合并/新WT清理，A/C只实施与gofmt/静态编译，不另派代理。本批tmp额度2GiB，固定0.17.52/FW7bcb102/libs14ec、Go1.26/遥测off/临时modfile；原图/config/用户文件/旧暂停及已拒绝清理目标保持，不push/tag。已有临时编译产物删除拒绝不重试。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
