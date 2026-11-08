@@ -2,14 +2,16 @@
 //
 // 与 terraincopy-go 的约定一致：按游戏补丁覆盖顺序
 // war3patch.mpq → war3xlocal.mpq → war3x.mpq → war3.mpq 打开，
-// 前面的归档优先；基础 war3.mpq 必需。归档以 MPQ_OPEN_READ_ONLY 打开，
-// 不复制、不修改客户端文件。
+// 基础 war3.mpq 必需。目录内的其它 MPQ 按不区分大小写的文件名排序，
+// 仅补充标准归档中缺失的资源。客户端归档均以只读方式打开。
 package gamedata
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -17,8 +19,10 @@ import (
 	"terrainstudiokaijuv3/internal/war3/slk"
 )
 
+const baseArchiveName = "war3.mpq"
+
 // 补丁覆盖顺序，与游戏一致：排在前面的归档优先。
-var archiveOrder = []string{"war3patch.mpq", "war3xlocal.mpq", "war3x.mpq", "war3.mpq"}
+var archiveOrder = []string{"war3patch.mpq", "war3xlocal.mpq", "war3x.mpq", baseArchiveName}
 
 // Client 是一组按优先级排列的只读客户端归档。
 type Client struct {
@@ -44,31 +48,33 @@ func Discover(dir string) ([]string, error) {
 	found := map[string]string{}
 	for _, entry := range entries {
 		lower := strings.ToLower(entry.Name())
-		for _, want := range archiveOrder {
-			if lower != want {
-				continue
-			}
-			if prior, ok := found[lower]; ok {
-				return nil, fmt.Errorf("gamedata: 客户端目录含大小写重复的归档 %s 与 %s", prior, entry.Name())
-			}
-			info, err := entry.Info()
-			if err != nil {
-				return nil, fmt.Errorf("gamedata: 无法检查 %s: %w", entry.Name(), err)
-			}
-			if !info.Mode().IsRegular() {
-				return nil, fmt.Errorf("gamedata: %s 不是普通文件", entry.Name())
-			}
-			found[lower] = entry.Name()
+		if filepath.Ext(lower) != ".mpq" || entry.IsDir() && !slices.Contains(archiveOrder, lower) {
+			continue
 		}
+		if prior, ok := found[lower]; ok {
+			return nil, fmt.Errorf("gamedata: 客户端目录含大小写重复的归档 %s 与 %s", prior, entry.Name())
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil, fmt.Errorf("gamedata: 无法检查 %s: %w", entry.Name(), err)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("gamedata: %s 不是普通文件", entry.Name())
+		}
+		found[lower] = entry.Name()
 	}
-	if found["war3.mpq"] == "" {
+	if found[baseArchiveName] == "" {
 		return nil, fmt.Errorf("gamedata: 目录 %s 缺少 war3.mpq；当前只支持 MPQ 客户端，不支持 CASC", abs)
 	}
-	paths := make([]string, 0, len(archiveOrder))
+	paths := make([]string, 0, len(found))
 	for _, name := range archiveOrder {
 		if actual, ok := found[name]; ok {
 			paths = append(paths, filepath.Join(abs, actual))
+			delete(found, name)
 		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(found)) {
+		paths = append(paths, filepath.Join(abs, found[name]))
 	}
 	return paths, nil
 }
@@ -79,7 +85,7 @@ func Open(dir string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{Dir: filepath.Dir(paths[len(paths)-1]), paths: paths, archives: make([]mpq.Archive, len(paths))}
+	c := &Client{Dir: filepath.Dir(paths[0]), paths: paths, archives: make([]mpq.Archive, len(paths))}
 	for i, p := range paths {
 		a, err := mpq.Open(p)
 		if err != nil {

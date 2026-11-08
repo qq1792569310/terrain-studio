@@ -700,23 +700,27 @@ func (c *Controller) authorOpenOptions(work string, paths []string, rules *editd
 	return options
 }
 
+// ResolveOpenClientDir 共用开图客户端选择，供窗口在目录未知时回到手选。
+func (c *Controller) ResolveOpenClientDir(mapPath, explicit string) string {
+	c.mu.RLock()
+	session := c.opts.GameDir
+	c.mu.RUnlock()
+	return gamedata.ResolveClientDir(mapPath, explicit, session)
+}
+
 func (c *Controller) load(item work) {
 	profile, err := sceneimport.ResolveEditorProfile(item.command.EditorProfileID)
 	if err != nil {
 		c.finishLoadError(item, err)
 		return
 	}
-	gameDir := item.command.GameDir
-	if gameDir == "" {
-		c.mu.RLock()
-		gameDir = c.opts.GameDir
-		c.mu.RUnlock()
-	}
+	gameDir := c.ResolveOpenClientDir(item.command.Path, item.command.GameDir)
 	paths, err := gamedata.Discover(gameDir)
 	if err != nil {
 		c.finishLoadError(item, err)
 		return
 	}
+	c.log("打开地图使用客户端目录：%s，归档数=%d", filepath.Dir(paths[0]), len(paths))
 	private := filepath.Join(c.opts.WorkDir, "documents", NewID())
 	if err = os.MkdirAll(private, 0700); err != nil {
 		c.finishLoadError(item, err)

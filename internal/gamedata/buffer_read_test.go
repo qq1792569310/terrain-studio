@@ -13,7 +13,18 @@ import (
 func r86amMPQClient(t testing.TB, files map[string][]byte) *Client {
 	t.Helper()
 	dir := t.TempDir()
-	archive, err := mpq.Create(filepath.Join(dir, "war3.mpq"), mpq.SuggestMaxFileCount(0, len(files)))
+	writeClientMPQ(t, filepath.Join(dir, baseArchiveName), files)
+	client, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { client.Close() })
+	return client
+}
+
+func writeClientMPQ(t testing.TB, path string, files map[string][]byte) {
+	t.Helper()
+	archive, err := mpq.Create(path, mpq.SuggestMaxFileCount(0, len(files)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,12 +37,6 @@ func r86amMPQClient(t testing.TB, files map[string][]byte) *Client {
 	if err = archive.Close(); err != nil {
 		t.Fatal(err)
 	}
-	client, err := Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { client.Close() })
-	return client
 }
 
 type r86amReadArchive struct {

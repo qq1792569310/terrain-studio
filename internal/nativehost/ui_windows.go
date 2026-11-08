@@ -458,18 +458,19 @@ func (u *windowUI) command(id int) {
 		if path == "" {
 			return
 		}
-		if u.options.GameDir == "" {
-			dir, err := chooseClient(u.hwnd)
+		gameDir := u.c.ResolveOpenClientDir(path, u.options.GameDir)
+		if gameDir == "" {
+			gameDir, err = chooseClient(u.hwnd)
 			if err != nil {
 				u.showError(err)
 				return
 			}
-			if dir == "" {
+			if gameDir == "" {
 				return
 			}
-			u.options.GameDir = dir
+			u.options.GameDir = gameDir
 		}
-		if _, err = u.c.MenuAction("open", path, u.options.GameDir); err != nil {
+		if _, err = u.c.MenuAction("open", path, gameDir); err != nil {
 			u.showError(err)
 		}
 	case menuSave:

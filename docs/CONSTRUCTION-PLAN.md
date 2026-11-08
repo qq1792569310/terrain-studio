@@ -6,16 +6,38 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第五十二批：用户反馈的镜头输入/端口显示及刷刷刷渲染修复。 |
-| 版本 | 当前0.17.59只同步版本标记及阶段后profile记录；功能同已验0.17.57/97f0e8a；0.17.58/594e468正式CLI/PE/来源已通过，FW7bcb102／libs14ec固定。 |
-| 阶段 | 本批反馈修复与实图通过，profile-r49及持续相机已更新；用户要求本阶段提交后暂停，不开展下一轮优化。正常59.512FPS，连续请求期间78.732FPS。 |
+| 轮次 | 新授权的定向修复：持续镜头卡顿、自动客户端/多MPQ；上一大范围性能目标保持暂停。 |
+| 版本 | 0.17.60客户端自动发现与MPQ补缺检查点；来源44f2acb的定向CPU已通过，实际开图待组合验收。FW7bcb102／libs14ec固定。 |
+| 阶段 | 用户手动采样复现连续导航呈现饥饿与首次可见贴图停顿；实施导航View接纳，客户端自动发现待实图。 |
 | 基线提交 | 正常与图像97f0e8a/combined-v57，最新profile源594e468/profile-r49；0.17.58/59仅版本及维护文字变化，不回填历史证据。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批实现已集成；现仅版本标记与验证维护，下一产品任务须按下方新profile大头审定，不沿旧白名单惯性施工。 |
-| 下一步 | 完成本次最终构建后暂停，等待用户明确恢复。恢复时优先现r49的编辑关键等待及模型帧准备/节点/提交大头，不重跑已闭合反馈或旧基线。 |
+| 本批白名单 | 下方0.17.60客户端发现与MPQ补缺、0.17.61导航视图接纳；根集中实图采样。 |
+| 下一步 | 合并导航View接纳，集中实际鼠标复测与空GameDir开图；仅完成本次两项新授权，不恢复大范围优化目标。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 输入期间准备数多于Present，可能含可合并工作，但差额还包括取消/等待，不能直接按比值删准备。GPU迁移须核上传/CPU消费者与同步收益，暂无新方案被证明。 |
 | 最近验证 | 0.17.57完整功能与六反馈图通过；r49四窗及camera窗口首次通过，含采样58.882FPS；持续输入4.496s/354Present/710pose，未停画。0.17.59最终构建状态见[构建记录](../tmp/perf-20261107/build-v59/build-result.json)；本次版本WT清理后累计96，旧暂停/拒删目标保留。 |
+
+## 0.17.60客户端自动发现与资源补缺（2026-11-08）
+
+用户明确授权两项新修复并询问动画计时，上一大范围goal仍暂停。本机HKCU的32/64视图及HKLM32 InstallPath实际指向D:/dzclient/Game/Warcraft III Frozen Throne；目录包含war3.mpq、War3x.mpq、War3xLocal.mpq、War3Patch.mpq与patch.mpq。V2 service/map_client*.go提供注册表、有限地图祖目录及ProgramFiles候选；V2/V3 gamedata当前都只装四个标准归档，已有补丁优先与地图优先，无需重建资源链。
+
+- 新Sol/max子代理client_autodiscovery在tmp/wt/client-autodiscovery实施；白名单internal/gamedata发现/选源及直接测试，app/controller.go的runOpen目录解析与必要简短会话目录读取，nativehost/ui_windows.go开图客户端衔接，types.go/version.rc升0.17.60。根集中测试/合并，原注册表与原客户端只读，不读config，不写系统设置。
+- 显式GameDir和当前会话已选目录优先；空目录时按HKCU/HKLM、32/64视图的InstallPath/InstallPathX，再Program/ProgramX（取exe目录），地图向上最多八级、常规ProgramFiles候选查找war3.mpq。REG_EXPAND_SZ沿系统展开，候选去重；只检查候选，不扫盘或递归。GUI先自动选择，找不到才沿原手选；CLI/HTTP空GameDir走同一解析。无必要预打开所有归档或重复完整校验。
+- 标准优先级保持war3patch→war3xlocal→war3x→war3；目录其余直接*.mpq按不区分大小写文件名稳定排序追加，仅在前面确实缺失时补充。地图资源仍最高，坏读/坏覆盖仍报告，不伪装缺失。实际全部归档继续进入原保护路径/关闭所有权；不引入V2服务链、全图预热或文件内容缓存。
+- 精简CPU覆盖候选顺序/环境展开/Program与地图祖目录、显式目录不覆盖、标准覆盖与额外补缺/坏读、实际CLI路径入口。根以本机注册表和刷刷刷HTTP空GameDir真实开图验证，不篡改注册表造命中。
+- 动画已核playback_clock.advanceModel使用now.Sub(lastNow)的单调时间×speed，FrameMS是毫秒时间轴，不是渲染帧数；暂停/挂起及屏外低频政策另行保持，不为回答问题改动画。
+- 本轮computer-use技能初始化仍报failed to write kernel assets/os error3，未发出任何鼠标动作，不改用Win32注入绕过。随后用户主动手动操作，根复用原profile EXE和HTTP读面，不建HID重放。tmp额度2GiB，不重跑三处已闭合视觉修复。
+
+### 0.17.61导航视图接纳
+
+0.17.60实施源44f2acb完成12个白名单文件；根源审通过，四个gamedata定向父首次通过（0.532秒），覆盖候选优先级/有限祖目录、注册表展开、四标准与额外MPQ补缺及坏归档错误、读取所有权。原件scratch-client-autodiscovery-cpu-r0；Go1.26.0实测遥测off及原隔离目录。子代理仅静态编译三包，未启动产品；本机空GameDir真实开图待最终组合构建。
+
+用户手动完成右键平移、左键旋转及滚轮，并报告三项都卡。manual-navigation-before-v59记录30.38秒CPU采样和144次200ms状态读面；功能来源仍594e468/0.17.58，与0.17.59相同。连续旋转中5.153秒处CameraRevision457、最近Present仍347，200ms窗新增55次pose却零Present；ScopePending持续为真。源码SetView每次使ScheduleScopeKey变化，而Capture必须等完全相同的维护scope，连续输入会一直抢跑维护，构成呈现饥饿。不能删地形/作者来源门来掩盖。
+
+- 复用Astra/max的model_frame_overlap，在tmp/wt/camera-present-latch实施；产品白名单app/lifecycle.go及直接导航测试，必要的简短renderer只读状态方法须先协调；types.go/version.rc为0.17.61。根先合并0.17.60，再串行集成。
+- 使用已有desired camera与cameraPending保留、合并最新意图；同尺寸连续导航时，让当前renderer View先实际呈现，再接纳下一最新View。未呈现期间不重复SetView导致旧scope作废，也不丢弃累积拖动/滚轮。窗口尺寸变化必须立即接纳，首开/恢复/错误、作者与播放仍沿原真实身份和来源规则，不伪造完成或重标旧pose。不给输入加固定sleep、队列或节流频率，不动FW或宽松化TerrainScopeReady。
+- 根定向覆盖连续新意图不会饿死旧View、呈现后取最新、resize即刻、原导航/目标回执；主要验收为用户同图手动操作及实际Present。源审后再定是否需要第二个针对首次可见贴图的修复，不先全面迁移。
+- 同轮缩放Capture最大502.903ms，CPU中sceneTexture→BLP JPEG解码1.02秒；这是另一条首次可见资源的同步成本，不能把整体停顿全归为scope。原始记录保留，后续只追证实际影响，不重跑无关完整矩阵。
 
 ## 第五十一批前台作业回执节拍合同（2026-11-08）
 

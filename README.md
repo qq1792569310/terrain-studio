@@ -28,6 +28,8 @@
 
 窗口提供中文原生菜单、模型／纹理选择、Open／SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP／MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增编辑能力与验收走 HTTP／MCP，不扩 GUI 编辑控件。
 
+打开地图时优先使用显式指定或会话已选的客户端目录，否则从 Warcraft III 注册表、地图祖目录和常规安装目录自动发现；GUI 找不到时再手选。标准归档按 War3Patch→War3xLocal→War3x→war3 优先读取，其余同目录 MPQ 仅补充缺失资源，地图内资源仍优先。
+
 构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH／明确配置发现，build work 与对象进入本版 bin 下的新 go-work 槽。EXE、冻结资源、PNG 和 SaveAs 副本只写 `bin/<version>/`；日志、诊断和 scratch 只写 `tmp/`，两者均被 Git 忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 的可变配置或输出。
 
 “已载”表示 CPU 准备与目录登记，不代表 GPU 预热。冷加载后台进行，实际未支持的原因和数量公开；不以任意对象预算静默丢内容。
