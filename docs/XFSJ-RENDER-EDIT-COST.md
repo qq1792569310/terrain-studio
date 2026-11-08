@@ -28,7 +28,11 @@
 
 combined-r44首次完成三类HTTP编辑、历史、同Doc暖恢复、新帧、保存审计、新PID冷开及RIBB聚焦。9927点、3110成员，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集完整、冷开全点一致。返回/冷开各128 Scalar，sample1991/46。根已看默认/广角/返回及两聚焦PNG，未见明显新增失真；聚焦均12条非空条带/424顶点，目标实际pose与Frame/Camera匹配，宿主/渲染LastError空。限本图/机位，不是逐像素或严格首Present证明。
 
-正常结果提交后更新profile-r41同24阶段28替换四窗，核两大复制是否减少及热点迁移，再决定下一施工。此前profile-r40的WarmClone/effectObjectTable.clone直接分配合33.12%只是选题依据，不能继续冒作当前成本。GPU代码未改，gpu-r4保原来源；本轮稳态GPU16672项、Capacity=Requested437850、live308767/visible6011/draw19、StorageBytes20897640，后者不等驱动物理显存。
+阶段后profile-r41四窗已完成（源f47552c、24阶段28替换）：每Present分配14.866→10.701MiB，少28.02%；malloc18144→18285，多0.78%，自然GC25→17/0强制。WarmClone直接分配2.08GB→368.97MB，实际首写头另计takePRE2WriteSlot；普通效果热帧整列clone分配已消失。减少分配并未降低本次正常Private，二者分列。[新profile对照](../tmp/perf-20261107/profile-comparison-r41.json)。
+
+主发布13.869→14.107ms，节点1.564→1.478、标量0.658→0.679、renderer4.463→4.585、Capture1.240→1.312ms。主发布仍9.50CPU秒，node/scalar worker3.54/1.56、renderer3.61；inclusive项不能相加。诊断41.175FPS/32.646CPUms与正常42.439/30.699分列，未见整体FPS改善。16拖动Stamp87.236→96.434ms、整笔128.164→128.221，拖动/矩形维护196.875/222.161→200.637/219.795ms；诊断apply服务端小笔62.61→67.68、拖动204.60→232.07、矩形292.62→269.74ms，方向仍混合。
+
+下一重点是新profile中的可见集查询与过滤：DoodadCullSelection.Contains累计1.37CPU秒，filterDoodadDraws另1.18秒；源码仍在热帧反复查ObjectID哈希并对所有hidden对象尝试PRE2/RIBB映射。几何视锥已随scene/View冻结，这些CPU节拍消费者不能仅靠GPU计算视锥省掉；根将先核完整身份与源分类，形成去重复查询/无效遍历的合同。GPU代码未改，gpu-r4保原来源；本轮稳态GPU16672项、Capacity=Requested437850、live308767/visible6011/draw19、StorageBytes20897640不等物理显存。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r44/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r44/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r44/build-result.json)。81个新开发WT已合入清理；既有GUI工具故障和临时编译清理拒绝边界保持，未重试。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
