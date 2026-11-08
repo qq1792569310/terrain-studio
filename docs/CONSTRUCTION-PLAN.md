@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；新正式b9e4b0c／perf-ribbon-preview-r42，build-r42 ready；最近完整正常通过仍为65d40d2。 |
-| 阶段 | A/C已合入且定向全过；combined-r42在恢复后广角返回原机位时等待超时，未验收。并行修复用户报告的打开地图入口及左键拖拽方向。 |
+| 阶段 | 返回机位原因已定位，C修复b5306b3及三个受影响父通过；两项GUI修复2dea1a6及四父通过。新WT已清，待正式修后实图。 |
 | 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A仅RIBB Freeze摘要；C普通RIBB资格/节拍/入镜补全；新增独立C的nativehost打开顺序和app环绕方向修复，详见下列合同。 |
-| 下一步 | 根用同正式源定向复现返回机位超时并保存实际状态，定位后打回实施者；新代理在独立WT修复两项GUI问题。修后正常组完整通过并提交再profile-r40。GPU未改不重复gpu-r4。 |
+| 下一步 | build-r43正式合并源先跑最短三组相机往返，再combined-r43完整正常组/RIBB聚焦；通过提交后profile-r40。实际GUI自动化因工具初始化失败未执行，CPU方向和菜单源审分列。GPU未改不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 可减少RIBB共同姿态/回调与无变化视觉摘要重算，实际FPS/编辑收益待实图；入镜前须当前时刻完整更新，不省有其它CPU消费者的发布。 |
-| 最近验证 | A源c015939五父0.217s；A+C组合ab1fa71的C六父0.824s、render一父0.481s首过。combined-r42完成计时/三类编辑/保存审计/暖恢复/广角，随后相机返回超时；RIBB聚焦、新PID冷开未执行。 |
+| 最近验证 | C修复0d288f7：app两父1.178s、render一父0.475s首过；UI源0b4856a四父通过。旧65d40d2三组相机往返通过；b9e4b0c失败原因已证，旧失败不回填。 |
 
 ## 用户追加的选图与左键拖拽修复（2026-11-08）
 
@@ -26,6 +26,8 @@
 新C代理GPT-6.1 Sol/max在`tmp/wt/fix-map-dialog-orbit`具体实施，基线b9e4b0c（RIBB性能验收仍待修）；白名单仅`internal/nativehost/ui_windows.go`及`internal/app/{camera.go,navigation_test.go}`。不引入对话框测试抽象；新精简方向父覆盖实际Navigate的独立水平/垂直方向及目标和半径保持。只gofmt/静态编译，根源审并集中执行新父及已有IdleDoesNotPublishCamera、CameraSameValueDoesNotConsumeRevision、RealMovementStillPublishes三个父，随后实际Windows菜单/选图及左键方向检查。GUI定向与RIBB正常性能证据分列，不因菜单修复重测GPU/保存矩阵。新WT合入后及时标准Git移除；tmp额度512MiB，其他固定环境与禁做项沿主计划。
 
 实施/CPU检查点：源0b4856a→主线2dea1a6，三文件46增/14删；根逐项源审菜单取消/脏确认和两轴改号。app/nativehost静态编译通过。CPU-r0因PowerShell未引用`-test.v`而传成错误flag，exit2未运行断言；保失败原件，引用参数后的CPU-r1四父全部通过/exit0。没有产品断言失败或全套/race扩展，GUI待正式合并构建。干净新WT标准Git移除，累计78。
+
+GUI自动化限制：根按computer-use技能尝试初始化`@oai/sky`，node_repl在任何窗口操作前报`failed to write kernel assets: 系统找不到指定的路径。(os error 3)`；重置后同错。现有cua_repl入口也同错，未取得任何窗口/鼠标状态。没有用源码/CPU通过冒实际GUI通过，也不另造Win32自动化框架。正式程序的HTTP开图/相机往返仍继续，实际文件框与鼠标方向需要后续可用窗口环境复核。
 
 ## 第四十三批普通RIBB屏外预览合同（2026-11-08）
 
@@ -61,6 +63,8 @@ C已合入主线218bbb3，新C WT标准Git移除，累计77；本批产品完整
 C修复合同：复用pre2_preview_app，新`tmp/wt/perf-ribbon-preview-camera`；仅`internal/app/{effect_frame.go,ribbon_preview_test.go}`。合格普通RIBB的延期增加已有publication最后实际姿态CameraRevision等于当前View.Revision的条件，相机变更时先真实Publish再允许同机位节拍延期；同一正式View身份保证相机正文相同，不加冗余矩阵比较。保屏外完整收集、全部renderer来源/相机/代次门与失败重送语义，不扩大成删收集或改统计。新增断言放已有精简父：隐藏同桶改相机也更新两实例、LastPoseStamp与实际Camera为当前、下一同相机短步再次延期；原165ms入镜带相机变更时按新规则两个实例实际更新。根只复验该新父、普通预览父及原render RIBB身份父；修后同一最短往返三组及完整正常组/RIBB聚焦闭合，成功提交后profile-r40。诊断EXE不作性能来源。
 
 实施前旧父适配：根核ordinary_preview_test.go的40ms之前原先所有kind都改变相机，再要求mixed延期，已与新增相机强制规则冲突。精准扩此文件白名单，把该两行相机变化仅留plain/plain_pre2；mixed40ms继续核同机位延期，41ms仍改相机并核入镜，专用RIBB父补隐藏相机变化断言。不删除实际失败断言、不改另两分支。
+
+相机修复检查点：C源0d288f7→主线b5306b3，三文件29增/5删。根源审确认prepareOrdinaryNodes每轮先清deferred，原资格不成立不会残留延期；真实publication非nil且原其它条件成立时才读取一次Info并核实际LastPoseStamp相机版本。新父在173ms两隐藏实例同桶换相机、核实际Camera/LastPoseStamp，174ms同机位再次延期；165ms可见与仍隐藏者均更新，原粒子年龄/环与控制断言保留。定向app两父包1.178s、render一父0.475s首次全过/exit0/stderr空，无全套/race/GPU重复。新C WT标准Git移除，累计79；完整实图仍待修后正式build-r43，诊断版不参与收益对照。
 
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
