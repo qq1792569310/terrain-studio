@@ -211,7 +211,12 @@ func testTerrainCellBatchWaterCreation(t *testing.T) {
 	probe, shore := *p.Manifest, *p.Shore
 	shore.Failure = PreparationFact{State: "unavailable"}
 	probe.shore = &shore
+	waterChecks := 0
 	doc := openTerrainCellBatchFixture(t, p, files, func(in editdoc.TerrainIntent) error {
+		// BeginBrush 用空意图预检，实际水计划由 StampBrush 提交给政策。
+		if in.View == nil && in.Terrain == nil && len(in.Points) == 0 && len(in.DirtyChunks) == 0 {
+			return p.Manifest.CheckTerrain(in)
+		}
 		wi, ok := in.Terrain.WaterInfo()
 		if !ok || in.Terrain.Info().Kind != editdoc.TerrainPlanWater || wi.Origin != editdoc.TerrainWaterOriginDeepShallow ||
 			wi.BeforeCreated || !wi.AfterCreated || in.View.NativeBefore() == nil || in.View.NativeAfter() == nil {
@@ -220,6 +225,7 @@ func testTerrainCellBatchWaterCreation(t *testing.T) {
 		if err := p.Manifest.CheckTerrain(in); err != nil {
 			t.Fatalf("完整岸浪目录拒绝合法浅水笔：%v", err)
 		}
+		waterChecks++
 		return probe.CheckTerrain(in)
 	})
 	if _, err = doc.BeginBrush(editdoc.Meta{CommandID: "water-begin", ExpectedRevision: 1}, editdoc.BrushBegin{
@@ -230,6 +236,9 @@ func testTerrainCellBatchWaterCreation(t *testing.T) {
 	}
 	before := doc.State()
 	_, err = doc.StampBrush(editdoc.Meta{CommandID: "water-stamp", ExpectedRevision: before.Revision}, editdoc.BrushStamp{StrokeID: "water", Sequence: 1, World: [2]float64{32, 32}})
+	if waterChecks != 1 {
+		t.Fatalf("浅水实际资格检查%d次，预期1次，笔刷错误%v", waterChecks, err)
+	}
 	if want := fmt.Sprintf("%v：岸浪基础目录未准备", editdoc.ErrUnsupported); !errors.Is(err, editdoc.ErrUnsupported) || err.Error() != want {
 		t.Fatalf("首次创建岸浪错误为%v，预期%s", err, want)
 	}
