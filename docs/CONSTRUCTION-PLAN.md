@@ -59,6 +59,8 @@
 
 下一大头只读定位（同次r39原件，未补跑）：主发布9.57CPU秒中RIBB发布2.09、附件1.08、PRE2参数0.91、事件0.70、beginEffects0.69、planRibbonFrame0.69为inclusive且部分相互包含。Freeze现为小头浅拷贝，1.24CPU秒主要来自publication.rehash0.85和state.hash0.37；不能沿“深克隆整个publication”的假设施工。原件profile-publish-cum-r39.txt、profile-freeze-lines-r39.txt已保存。根下一步先核整段帧状态/摘要的实际读者及共享所有权，尚无新产品授权，不因单个hash名称直接改来源门或换算法。
 
+RIBB候选的限定补计数（2026-11-08）：r6原目录给7源/35普通RIBB、默认35隐藏、1496全节点槽；RIBB路径在后两批未改变，这些只作形态线索，不当新性能结论。r39实际稳态共51个RIBB模型/159发射器，普通来源的灯光、已解析附件/PREM/可视EVTS资格及条带寿命尚缺，不能先把全部RIBB按250ms更新。根沿既有一次开图计数入口，在tmp/perf-20261107/ribbon-preview-census-r7加入单次app只读overlay，按普通RIBB完整来源记录实际消费者、最短LifeSpan/发射率/容量、隐显与一个合法实例World/Handle；只用公开定义读面，无需mdx改动。源/命令/Go环境/overlay和计数保该槽，诊断EXE在bin/0.17.52/verification/perf-ribbon-preview-census-r7。指定原图到真实新帧、计数完成即退出，不跑暖窗/FPS/编辑/保存/图像/CPU或GPU采样。补的是r6没有的资格与寿命，不重复相同问题；结果入账后才授权产品合同。
+
 ## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
 
 根完成限定补充计数：r6源3a41c7f、产品1e939a8，352源/17234实例，真实scene1/token4/submission4/device1后退出。非RIBB普通模型17199实例；默认隐藏动态6591实例，原Full槽95415/Needed88166，所有CPU效果根及祖先并集35556。其中未降频的970实例Needed28450→14287；已降频5621实例59716→21269。联合根包括PRE2、ATCH、PREM、LITE及可视EVTS，无根落在原Needed外。r5只看PRE2的子集已按250ms更新，故不单独施工那个窄子集。两个census均非性能测量，不拿冷节点差额当帧率比例；原件node-consumers-r5/r6的source/result/census/summary与构建/启动记录保留。新profile-r37中普通节点worker4.47CPU秒、prepareSampleBatch2.96秒及约2.95GB分配为当前直接依据。
