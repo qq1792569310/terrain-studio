@@ -39,6 +39,10 @@
 
 正常build-r48/combined-r48沿指定原图、三类HTTP编辑/历史/暖恢复/审计冷开及计时后RIBB聚焦/五图。根在现临时driver同一before/after State读中增加Effects.PosePublishSerial差值/秒，不增加请求或等待；真实Present FPS与pose率分列，避免重复画旧pose虚报收益。候选接纳新增并发边界使实图为本批必验，GPU算法未变不重复独立pass计时。结果提交后更新profile-r45：原主发布stage指向共用准备核，新增owner确认等待及Finish边界，明确inclusive等待口径变化，不把后台等待当CPU计算或与主线程相加。
 
+实施边界补充：app的Controller持具体*render.Renderer，render现有CPU fakeResources/newRenderer只在包内测试可见。批准C以最小私有owner参数/回调隔离status/scope/cull/Prepare边界，生产捕获真实Renderer，CPU测试只替代GPU边界并运行相同候选/Controller核心；不导出测试API或建立整套fake引擎。CPU结果不证明GPU，最终正常nativehost实图必须真实启用。根另核main.go的BeforeClose实际为server.Close，nativehost.closeAll须在它之前解决候选，避免HTTP handler等FIFO与shutdown相互等待。共用准备核暂定prepareEffectsForScope、等待effectsFrameCandidate.offer、FinishModelFrameWork(allow bool)；已尝试GPU后的确认不可因ctx取消略过，但原modelFrameResult自身检查顺序及同步调用语义不改。
+
+现临时xfsj-cost.py只在原稳态before/after State读取Effects.PosePublishSerial，追加poses/poseFPS，没有新增请求/等待或改变Present/CPU/编辑口径；旧记录没有此项仍如实缺省。已以既有正常r47真实State确认字段并做Python语法检查，未为此单开产品。工具改动范围见model-frame-overlap-driver-note.txt。
+
 本批tmp额度3GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停和所有已拒绝删除目标不动，不push/tag。目标是缩短主要串行路径，收益待实际FPS/pose/编辑分段；若结果有问题先按真实失效路径返修，不通过省略效果或扩大旧测试expected掩盖。
 
 ## 第四十七批作者投影与普通候选列合同（2026-11-08）
