@@ -187,8 +187,9 @@ func TestRibbonPreviewCadenceAndCatchup(t *testing.T) {
 	}
 	resend(retry)
 	view.Revision++
-	visible := publish(165, effectDoodadCullMap{second.ID: true}, 1)
+	visible := publish(165, effectDoodadCullMap{second.ID: true}, 2)
 	check(visible, visible, first, 290, 165)
+	check(visible, visible, second, 290, 165)
 	emitter, err := visible.PRE2.Emitter(0)
 	if err != nil || emitter.ModelInstanceID != visible.PRE2ObjectInstances[first.ID] || len(emitter.Live) != 2 ||
 		math.Abs(float64(emitter.Live[0].Particle.Age-live[0].Particle.Age)-0.040) > 1e-6 || ring(visible).PublishSerial != 3 ||
@@ -242,4 +243,21 @@ func TestRibbonPreviewCadenceAndCatchup(t *testing.T) {
 			t.Fatal("屏外控制没有立即进入真实RIBB姿态", step.ms, info)
 		}
 	}
+
+	view.Revision++
+	view.NativeCamera.Eye[0] += 32
+	changedView := publish(173, hidden, 2)
+	for _, want := range []struct {
+		object render.Object
+		frame  int32
+	}{{first, 508}, {second, 300}} {
+		pub := check(changedView, changedView, want.object, want.frame, 173)
+		info := pub.NodePose().Info()
+		if info.LastPoseStamp.CameraRevision != view.Revision || info.Camera != view.NativeCamera {
+			t.Fatal("同桶换机位未刷新屏外RIBB的实际相机", want.object.ID, info.LastPoseStamp, info.Camera)
+		}
+	}
+	steadyView := publish(174, hidden, 0)
+	check(steadyView, changedView, first, 508, 173)
+	check(steadyView, changedView, second, 300, 173)
 }

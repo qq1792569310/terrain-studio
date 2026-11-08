@@ -268,11 +268,15 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 						// 节点候选已清作者dirty，延期须检查上一实际准备留下的作者状态。
 						before := &d.scalarObjects.states[ordinary]
 						row := &ordinaryBindings.byOrdinary[ordinary]
-						state.deferred = !forceRibbonPose && culled != nil && culled.Contains(id) &&
+						if !forceRibbonPose && culled != nil && culled.Contains(id) &&
 							!before.previewDirty && before.nodeResult != nil && row.anchorMatches && row.sourceMatches &&
 							effectPlaybackMatches(&model, row.anchor, clock.ribbonGlobalRevision) &&
 							!previewBucketChanged(id, absolute, uint32(model.previousMS), interval) &&
-							model.publication != nil && model.publication.Info().PosePublished
+							model.publication != nil {
+							info := model.publication.Info()
+							// 渲染仍收集屏外RIBB，相机换代须准备实际姿态。
+							state.deferred = info.PosePublished && info.LastPoseStamp.CameraRevision == view.Revision
+						}
 					}
 				}
 				pose := preview == nil || !preview.deferred

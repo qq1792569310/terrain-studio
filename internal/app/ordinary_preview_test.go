@@ -90,8 +90,10 @@ func TestOrdinaryPreviewCadenceAndVisibleCatchup(t *testing.T) {
 			oldObserved, _, _ := oldObservations.lookup(first.ID)
 			// scalar_runtime.go的候选值列分别持独占历史与冻结结果。
 			oldState := doc.scalarObjects.get(first.ID)
-			view.Revision++
-			view.NativeCamera.Eye[0]++
+			if kind != "mixed" {
+				view.Revision++
+				view.NativeCamera.Eye[0]++
+			}
 			short := publish(40, allHidden)
 			if kind == "mixed" {
 				// RIBB共同Time只填局部帧，预览全局时钟保留在publication。
