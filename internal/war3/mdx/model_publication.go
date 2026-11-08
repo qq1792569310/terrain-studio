@@ -87,6 +87,11 @@ func (p *ModelPublication) clone() *ModelPublication {
 }
 
 func (p *ModelPublication) rehash() {
+	p.rehashVisual()
+	p.rehashFrame()
+}
+
+func (p *ModelPublication) rehashVisual() {
 	h := sha256.New()
 	var b [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }
@@ -129,7 +134,12 @@ func (p *ModelPublication) rehash() {
 		}
 	}
 	copy(p.info.VisualKey[:], h.Sum(nil))
-	h.Reset()
+}
+
+func (p *ModelPublication) rehashFrame() {
+	h := sha256.New()
+	var b [8]byte
+	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }
 	h.Write(p.info.SourceSHA[:])
 	h.Write(p.info.RibbonDefinitionKey[:])
 	h.Write(p.info.VisualKey[:])

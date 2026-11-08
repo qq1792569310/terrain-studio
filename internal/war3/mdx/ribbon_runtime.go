@@ -197,7 +197,11 @@ func (c *RibbonModelCandidate) Freeze() (*RibbonModelState, *ModelPublication, e
 	p.info.PreviewGlobalElapsedMS = c.next.controller.previewGlobal
 	p.info.FullControllerMode = c.next.controller.flags&0x80 != 0
 	p.info.ClockDigest = c.next.clockHash()
-	p.rehash()
+	// 控制器可独立推进；已有视觉正文只在实际发布姿态后重封摘要。
+	if c.next.publication == nil || c.calls != 0 {
+		p.rehashVisual()
+	}
+	p.rehashFrame()
 	c.next.publication = p
 	c.next.digest = c.next.hash()
 	v := c.next
