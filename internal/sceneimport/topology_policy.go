@@ -112,17 +112,15 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			return fail("作者纹理不在原表")
 		}
 	}
-	// 同次Plan/View只检查每格一次；三路资格仍按原顺序遍历并各自核范围。
-	checkedCells := make([]uint64, (uint64(m.width-1)*uint64(m.height-1)+63)/64)
+	var view terrainQualificationView = in.View
+	// 同步政策返回前先等待全部工作段结束，借读的前后根只在此期间使用。
+	if before, after := in.View.NativeBefore(), in.View.NativeAfter(); before != nil && after != nil {
+		view = terrainPrefixRead{info: v, before: before, after: after, hasWater: hasWater,
+			beforeCreated: wi.BeforeCreated, afterCreated: wi.AfterCreated}
+	}
+	cellWidth := m.width - 1
 	checkCell := func(id cliff.CellID) error {
-		if uint64(id) >= uint64(m.width-1)*uint64(m.height-1) {
-			return fail("完整资格cell越界")
-		}
 		index := int(id)
-		word, bit := index/64, uint64(1)<<uint(index%64)
-		if checkedCells[word]&bit != 0 {
-			return nil
-		}
 		if index >= len(m.heightAllowed) || index >= len(m.heightReasons) {
 			return fail("完整静态消费者域未准备")
 		}
@@ -133,10 +131,10 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		} else if !m.heightAllowed[index] {
 			return fail("静态消费者未闭：" + m.heightReasons[index])
 		}
-		x, y := index%(m.width-1), index/(m.width-1)
+		x, y := index%cellWidth, index/cellWidth
 		var shoreWet [2]bool
 		for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
-			a, b, e := in.View.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
+			a, b, e := view.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
 			if e != nil {
 				return e
 			}
@@ -150,46 +148,57 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			}
 			// 荒芜格高度：调度维护按高度dirty重建荒芜独立几何（ScheduleHeight→BlightChunks），材质与寻路不随高度变化，不再拒绝。
 		}
-		if err := m.checkShoreSelection(in.View, x, y, shoreWet, p); err != nil {
-			return err
+		return m.checkShoreSelection(view, x, y, shoreWet, p)
+	}
+	// 只由调用线程去重和收集；三路资格各自保持原遍历顺序和范围门。
+	cellCount := uint64(cellWidth) * uint64(m.height-1)
+	checkedCells := make([]uint64, (cellCount+63)/64)
+	batch := terrainCellBatch{check: checkCell}
+	collectCell := func(id cliff.CellID) error {
+		if uint64(id) >= cellCount {
+			return fail("完整资格cell越界")
+		}
+		word, bit := id/64, uint64(1)<<uint(id%64)
+		if checkedCells[word]&bit != 0 {
+			return nil
 		}
 		checkedCells[word] |= bit
-		return nil
+		return batch.add(id)
 	}
-	if e = p.QualificationCells(checkCell); e != nil {
+	if e = batch.finish(p.QualificationCells(collectCell)); e != nil {
 		return e
 	}
-	if e = p.QualificationPoints(func(id cliff.PointID) error {
+	if e = batch.finish(p.QualificationPoints(func(id cliff.PointID) error {
 		if uint64(id) >= uint64(m.width)*uint64(m.height) {
 			return fail("完整资格point越界")
 		}
 		x, y := int(id)%m.width, int(id)/m.width
 		for cy := max(0, y-1); cy <= min(m.height-2, y); cy++ {
 			for cx := max(0, x-1); cx <= min(m.width-2, x); cx++ {
-				if e := checkCell(cliff.CellID(cy*(m.width-1) + cx)); e != nil {
+				if e := collectCell(cliff.CellID(cy*cellWidth + cx)); e != nil {
 					return e
 				}
 			}
 		}
 		return nil
-	}); e != nil {
+	})); e != nil {
 		return e
 	}
 	cw, ch := (m.width-2)/4+1, (m.height-2)/4+1
-	return p.QualificationChunks(func(id cliff.ChunkID) error {
+	return batch.finish(p.QualificationChunks(func(id cliff.ChunkID) error {
 		if uint64(id) >= uint64(cw)*uint64(ch) {
 			return fail("完整资格chunk越界")
 		}
 		x, y := int(id)%cw, int(id)/cw
 		for cy := y * 4; cy <= min(m.height-2, y*4+3); cy++ {
 			for cx := x * 4; cx <= min(m.width-2, x*4+3); cx++ {
-				if e := checkCell(cliff.CellID(cy*(m.width-1) + cx)); e != nil {
+				if e := collectCell(cliff.CellID(cy*cellWidth + cx)); e != nil {
 					return e
 				}
 			}
 		}
 		return nil
-	})
+	}))
 }
 
 // 私有只读形状同时兼容原调用期View；新组合仅借真实sealed Native前缀。
