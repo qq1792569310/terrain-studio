@@ -51,8 +51,13 @@ func TestPRE2EmitterIndexSharedMutation(t *testing.T) {
 		t.Fatal("候选未共享真实身份索引或不存在的ID返回了头")
 	}
 	for slot, original := range source.emitters {
-		if candidate.emitters[slot] == original || sibling.emitters[slot] == original || candidate.getEmitter(original.id).pre2EmitterState != original.pre2EmitterState {
-			t.Fatal("候选小头不独立或提前复制了状态正文", original.id)
+		if candidate.emitters[slot] != original || sibling.emitters[slot] != original ||
+			candidate.getEmitter(original.id).pre2EmitterState != original.pre2EmitterState {
+			t.Fatal("暖候选应共享未写小头和参数正文", original.id)
+		}
+		if &candidate.emitters[slot] == &source.emitters[slot] || &sibling.emitters[slot] == &source.emitters[slot] ||
+			&candidate.emitters[slot] == &sibling.emitters[slot] {
+			t.Fatal("各分支应独占发射器指针列", slot)
 		}
 	}
 	column := candidate.emitters
