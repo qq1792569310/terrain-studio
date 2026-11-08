@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第四十六批：地形稀疏页分支直接索引。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式4aeb821／perf-doodad-selection-r45，build-r45 ready。 |
-| 阶段 | 根已定位共用页目录瓶颈并审定合同，待A整批实施和集中验证。 |
+| 阶段 | A已合入787a7aa，集中八加二父首次全过；待正式正常实图与阶段后profile。 |
 | 基线提交 | 735bb98（产品6f277d3）；正常4aeb821/combined-r45-r1，profile-r42源431b3c4。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | A只cliff的state/schedule/topology页访问、新精简页父及两处私有测试适配；不改变编辑/渲染公开接口或调度顺序。 |
-| 下一步 | A实施直接分支页，根集中定向CPU和正常实图；结果提交后profile-r43更新四窗，按新热点决定下一阶段。 |
+| 下一步 | build-r46/combined-r46正式正常实图；结果提交后profile-r43更新四窗，按新热点决定下一阶段。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 现页路径占矩形维护0.08/0.17CPU秒、拖动0.07/0.17秒，主因目录map查询及更新；改存储表示预期同时减少编辑与空闲调度成本，收益待实图。 |
-| 最近验证 | 沿第四十五批正常48.420FPS及四窗r42，根仅展开已有page调用采样，没有新跑产品。82个新WT已清。 |
+| 最近验证 | A源7c901b7，cliff八父0.704s、editdoc两父0.741s首次全过；正式收益待实图。83个新WT已清。 |
 
 ## 第四十六批地形页分支直接索引合同（2026-11-08）
 
@@ -33,6 +33,10 @@
 - 正常build-r46/combined-r46沿指定原图、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及计时后RIBB聚焦，根看五图并记录真实Present FPS/分段编辑/内存；提交正常结果后profile-r43同24阶段28替换四窗。GPU代码不变，沿gpu-r4不重复；旧GUI初始化故障不重试。
 
 tmp额度1GiB，版本0.17.52/FW7bcb102/libs14ec及Go1.26/遥测off/modfile约定保持；原图/config/用户文件/旧暂停和已拒绝删除目标不动，不push/tag。根对研究与已验证来源负责，整批功能由A实施。
+
+实施/定向检查点：A源7c901b7f57d2af7dce1fd4cb30d3fb87b6bd7578→主线787a7aa24ab81544e6b4272a841e512e40163ad2，七文件166增/155删。新分支helper51行、新父67行；pageLeaf/各COW入口和私有writer统一用直接数组，hash/fallback沿四个存在位字按升序遍历。根核clone只复制分支数组、setChild以旧child.owned增量替换、writer在子递归之前取旧计量，freeze仍撤销全部epoch写权。旧测试只适配私有寻址/真实分支字节，几何/错误/阶段断言未改。
+
+根cliff八父首次全过（包0.704s），editdoc两父首次全过（包0.741s），exit0/stderr空。新父固定独立六槽key、缺根/分支、MaxUint32、同页双写实际字节及未触子树、64/128/192高字节的存在位和旧根全部通过；旧父覆盖真实PN/调度、WPM/历史/保存与失败旧快照。原件cliff-direct-pages-cpu-r0.{source,status,go-env,command,jsonl,stderr.log}，保A源及Go1.26实际遥测off；A编译原件cliff-direct-pages-compile-r0。未加race/整仓/GPU/GUI。干净新WT已标准Git移除，累计83；正式实图尚待，不把页查找变化等同编辑或帧率收益。
 
 ## 第四十五批可见集查询与过滤合同（2026-11-08）
 
