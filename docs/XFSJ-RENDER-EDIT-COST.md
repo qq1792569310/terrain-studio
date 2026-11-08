@@ -29,7 +29,11 @@
 
 根看五图未见明显新增失真；两聚焦51模型/159发射器/12非空条带/424顶点，WordIndices312/384，目标logical pose与Frame pose及Camera版本匹配。限本图机位和动画时刻，非像素或严格首Present证明。GPU算法未改，不重复独立pass计时；常驻16672项、Capacity=Requested438030、live308907/visible6048/draw19，StorageBytes20904120非物理显存。
 
-阶段后profile-r46待运行，沿第48批26阶段/30替换四窗；共享准备含offer等待，Finish含Tick空工作入口，父子与并行wall不可相加。
+阶段后profile-r46源1644359、产品3ce9262，同26阶段/30替换四窗首次通过。1146次Present和pose/20.0243s，含采样57.230FPS、29.137CPUms每Present，相对上批58.270/28.304反向；正常60.055/26.474仍单列。分配8.387→8.446MiB/Present、16637→16755次，分别增加约0.70%/0.71%，自然GC19/强制0，不用正常内存回落掩盖。
+
+诊断矩形apply229.74→214.06ms，小笔Undo52.55→47.03ms，和正常方向一致；矩形Undo/Redo171.25/183.59→186.63/188.74ms反向。拖动apply162.19→157.30ms，Undo71.90→75.29反向，Redo86.82→80.06改善；不覆盖正常拖动Undo/Redo两者反向。矩形作者144.12→135.59、作者至Apply36.41→41.96、呈现尾49.22→36.51ms，分段并不与正常完全同向，不能宣称全部收益来自抢占。[阶段剖析对照](../tmp/perf-20261107/profile-comparison-r46.json)。
+
+小笔/拖动/矩形维护累计94.013/114.955/144.191ms，较上批均未缩短；拖动16 Stamp68.137ms、整笔103.455ms。新主发布11.66CPU秒、普通节点worker4.53、Host.Render4.67、renderer3.93秒仍是主要成本。共享准备16.288ms包含offer3.818ms；Finish累计/Present12.847ms与后台重叠，父子和并行wall不可相加。取消相关具名调用未命中当前CPU样本，不等于零开销。下一步转节点/主发布整段数据访问及作者维护，不继续取消或投影小修；ValidateReframe虽有1.75CPU秒，但只有五个头部身份条件，不能误当完整正文重验删除。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r49/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r49/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r49/build-result.json)。87个新开发WT已清。第48/49批已完成test.exe/go-work删除被自动审批在CreateProcess前拒绝（blocked by policy），零项删除，保留且不重试；[目标记录](../tmp/perf-20261107/model-frame-cleanup-r0.json)。既有GUI工具限制仍保留。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
