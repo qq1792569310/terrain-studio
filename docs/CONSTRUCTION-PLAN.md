@@ -6,16 +6,33 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十三批：普通屏外RIBB按寿命节拍预览并复用未变视觉摘要。 |
+| 轮次 | 第四十四批：PRE2小头首写分离与普通效果候选值列复用。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式33e5f2c／perf-ribbon-preview-fix-r43，build-r43 ready。 |
-| 阶段 | 第四十三批实现/修复、正常正确性与新profile闭合；追加新旧短对照未复现成倍编辑回退，整体FPS收益仍有限。两项GUI修复已提交，实际鼠标验证受工具环境限制。 |
-| 基线提交 | 本批从69fb331（产品35e2f74）开始；正常对照65d40d2、profile-r39源096937d。 |
+| 阶段 | 根已根据profile-r40核清复制来源与读者，合同落盘，待A/C独立WT实施。 |
+| 基线提交 | 本批从239609d（产品b5306b3）开始；正常对照33e5f2c、profile-r40源7ff907c。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 本批产品施工与合并已结束；根只读分析CPU帧准备大块候选复制，具体下一合同形成后再派实施者。 |
-| 下一步 | 依据profile-r40，优先核WarmClone/effectObjectTable.clone两大复制及当前不可变读者，评估整体减复制/按实际改动发布；结合GPU既有驻留边界决定分工，不继续RIBB摘要细项。GUI自动化工具恢复后只补文件框/鼠标检查。 |
+| 本批白名单 | A只PRE2内部模型/发射器小头COW与直接写者；C只逻辑owner私有对象候选缓冲；精确文件与测试见下列合同。 |
+| 下一步 | A/C实现→根源审/定向CPU→串行合并/清新WT→build-r44/combined-r44→结果提交后profile-r41。GPU算法未改，不重复gpu-r4。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 已减少每Present分配3.11%/malloc6.94%，FPS近似。未变全表候选复制仍可能占主发布大段；需按实际改动比例及旧帧读者确认下一范围，不据分配量直接承诺帧率。 |
+| 待证假设 | 避免未触PRE2头整批复制、消除热帧对象列重复分配可减少owner耗时和GC干扰；实际编辑/FPS收益待实图，不据分配占比预报。 |
 | 最近验证 | 正常43.450FPS/31.089CPUms、完整保存冷开/五图通过；profile-r40四窗通过。新旧各三次短对照拖动服务端196.15→172.09ms、矩形266.92→242.55，原正常反向记录保留；79个新WT已清。 |
+
+## 第四十四批大块候选复制优化合同（2026-11-08）
+
+最新profile-r40主发布13.869ms/9.53CPU秒；alloc_space稳态WarmClone直接2.08GB、effectObjectTable.clone直接2.04GB合33.12%。行采样定位WarmClone的模型头628.82MB、发射器头1.10GB、两指针列368.56MB；membership目录274.10MB和原型map3.51MB不在本轮施工。普通GPU驻留发射器16672条不进CPU全局Step，隐藏延期不写CPU标记，多数头无需每轮复制。本轮缩减CPU所有权数据，不把身份目录搬上GPU又读回，不改GPU计算/排序/读回。
+
+根确认两种寿命：PRE2System公开WarmClone允许源根/兄弟/后继继续使用，须保分支隔离；effectObjectTable是ProcessRuntime私有过程列，只被同步节点/标量/附件/PREM/RIBB准备读取，ModelPublications、ribbonPlaybackReadout、NodePoses/ScalarResults和粒子快照均另冻结果。普通节点并行读在准备完成时汇合，renderer/HTTP/GPU flight不持该过程列。作者proposed副本只同步构造附件，不保帧缓冲。可回收退出owner使用的私有列，不能回收旧冻结结果。
+
+- A新GPT-6.1 Sol/max，`tmp/wt/perf-pre2-head-cow`。生产白名单`internal/war3/mdx/{pre2_runtime.go,pre2_model_index.go,pre2_heads.go,pre2_sample.go,pre2_publication.go,pre2_resident.go,pre2_preview.go}`；新`pre2_head_cow_test.go`，精准适配`pre2_cow_r113_test.go`与`pre2_model_index_test.go`中“WarmClone立刻拥有不同头指针”的旧实现断言；源/兄弟/快照/池隔离和完整身份断言保留。其他旧测试有冲突先报根，不自行删。
+- WarmClone保独立模型/发射器指针列与原共享身份索引，取消全量头正文复制。已有头标共享，真实写前在本系统首写分离；共享位同样约束真实源根及BeginStep预算临时浅拷贝。新头可按128项独占块分配，源根保未用后缀，克隆不继承游标；已外借头不回收复写，不引入global pool、世代计数或公共API。发射器stateShared与原参数/粒子池COW保持；分离头不提前复制参数/池，不把共享位写入摘要。
+- 可写入口覆盖CPU Step active/retired、DeferModelUpdate、参数发布、真实RIBB单node回调、EnableResidentInstance、RetireInstance/retireEmitter。Snapshot/Cost/预报价只读，不为读取拆头。Step退休循环先取当前可写头，再步进并判断live，避免检查旧指针；删除只换指针并同步索引。原源域、预算拒绝次序、标记、随机与membership顺序不变，原型身份/EmitterID目录只读规则保持。
+- A新父`TestPRE2WarmCloneSparseHeads`走真实公开构造/BeginStep/WarmClone/发布/延期/驻留/退休，核未写共享、只拆实际写目标、源/兄弟/再克隆交错写及128槽后继块、旧快照不变。根十父：新父、TestR113PRE2WarmCloneFirstWriteIsolation、TestR113PRE2WarmCloneGrowthBudgetAndRetirement、TestR86anPRE2WarmCloneImmutableDirectories、TestPRE2ModelIndexSharedMutation、TestPRE2EmitterIndexSharedMutation、TestPRE2SparseStateWrites、TestPRE2ResidentPublication、TestPRE2DeferredModelUpdateAndCatchup、TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2。
+- C复用pre2_preview_app（GPT-6.1 Sol/max），`tmp/wt/perf-effect-object-workspace`。白名单`internal/app/{effect_objects.go,shore_runtime.go,effect_frame.go,scalar_runtime.go,effect_object_workspace_test.go}`。effectDocument保存一个owner私有spare列；新帧/重封借spare按当前长度复制已接纳列，候选成功前不写活列。成功时原活列转spare、候选成为活列；失败保活列/旧bundle，候选缓冲归spare供下次完整覆盖。借出时移走document槽，沿原单owner同步生命周期，不加线程/锁/池/额外准入门。容量不足按实际长度分配，缩小清不使用尾引用，不逐代积留尺寸。
+- 作者stableEffectObjects和真实成员/来源变化保原独立clone/freeze及接纳；不能将仍在使用的作者列当spare。私有过程列只在owner本次同步操作内借读；长期承诺是独立冻结publication/粒子/节点/标量结果，不是该过程列地址。C新父`TestEffectObjectFrameWorkspace`用真实混合普通源连续超过三帧触发实际复用，核当前时钟/结果推进、首次冻结结果保留、失败不改活对象、重送不推进、后继仍能复用，作者改值/成员变化不交叉写。私有地址只证明命中复用，主要断言用真实模型与冻结结果。
+- 根C七父：新父、TestEffectMaintenanceStableLifecycle、TestRibbonPreviewCadenceAndCatchup、TestPRE2OffscreenCadenceAndVisibleCatchup、TestR16ControllerRibbonPostorderTickAndMixedPublication、TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle、TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery；组合render只TestR16RibbonFrameBundleIdentityAndAtomicity。A/C只实施/gofmt/静态编译，根源审并集中定向；无新增并发，不加race/整仓/FW全套，错误打回实施者后只复验受影响集合。
+- 正常build-r44/combined-r44沿同图/机位、三类HTTP编辑/历史/暖恢复/保存审计/新PID冷开及计时后RIBB聚焦，不另重跑最短相机或旧正常组。编辑服务端/作者至呈现优先，实际Present FPS、CPU每帧、加载/保存和内存共同衡量；正常结果提交后profile-r41同24阶段28替换四窗，再定下一热点。
+
+本批tmp额度2GiB，固定版本/FW/libs、显式Go1.26/遥测off/临时modfile保持。新WT串行合入后及时标准Git清理；原图/config/用户文件/旧暂停及已拒绝删除目标不触碰，不push/tag。根不代写产品，两实施者不承担调研/归档/核查。
 
 ## 用户追加的选图与左键拖拽修复（2026-11-08）
 
