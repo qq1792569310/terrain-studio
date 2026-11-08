@@ -61,6 +61,7 @@ type effectDocument struct {
 	schedule                  *cliff.State
 	weather                   *weatherDocument
 	objects                   effectObjectTable
+	objectSpare               []effectModel
 	attachments               map[attachmentKey]attachmentInstance
 	prem                      map[premKey]premEmitter
 	events                    *eventState
@@ -685,6 +686,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			trace, truncated = appendShoreMaintenance(trace, truncated, ShoreMaintenanceEvent{Order: order, ActionOrdinal: operation.ordinal, Kind: operation.kind, Chunk: index, Created: d.shore != nil && d.shore.Rules.TypeCreated, Cells: uint32(len(plans[index]))})
 		}
 		proposed := *d
+		proposed.objectSpare = nil
 		proposed.scalarObjects = scalarObjects
 		proposed.chunks = make(map[uint32][]effectModel, len(d.chunks)+len(chunks))
 		for index, models := range d.chunks {

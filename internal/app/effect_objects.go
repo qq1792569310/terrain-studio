@@ -14,7 +14,7 @@ type effectObjectIndex struct {
 	attachmentRoots []int
 }
 
-// 每次候选独占值列，冻结索引可与旧候选共享；旧值列不回收复写。
+// 每次同步候选独占值列，冻结索引可共享。长期读者只持另行冻结的结果。
 type effectObjectTable struct {
 	index  *effectObjectIndex
 	values []effectModel
@@ -50,6 +50,24 @@ func freezeEffectObjects(values map[render.ObjectID]effectModel, index *effectOb
 
 func (t effectObjectTable) clone() effectObjectTable {
 	return effectObjectTable{index: t.index, values: append([]effectModel(nil), t.values...)}
+}
+
+// 帧候选借出备用列，完整覆盖后才开始修改。调用者在本次宿主事件结束时归还退出使用的列。
+func (d *effectDocument) borrowFrameObjects() effectObjectTable {
+	live := d.objects
+	values := d.objectSpare
+	d.objectSpare = nil
+	count := len(live.values)
+	if cap(values) < count {
+		values = make([]effectModel, count)
+	} else {
+		if count < len(values) {
+			clear(values[count:])
+		}
+		values = values[:count]
+	}
+	copy(values, live.values)
+	return effectObjectTable{index: live.index, values: values}
 }
 
 // 作者事务沿原事件顺序修改临时目录，全部成功后才封成新的连续值列。

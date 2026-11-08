@@ -144,7 +144,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		plan.system = candidate
-		objects := d.objects.clone()
+		objects := d.borrowFrameObjects()
+		spare := objects.values
+		defer func() { d.objectSpare = spare }()
 		chunks := make(map[uint32][]effectModel, len(d.chunks))
 		frozenClock := *clock
 		frozenClock.water = nil
@@ -510,6 +512,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects, ribbonStamp(stamp))
 		r.system = candidate
 		r.poseSerial++
+		spare = d.objects.values
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
 		d.attachments = attachments
 		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel

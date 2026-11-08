@@ -478,7 +478,9 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	plan.system = candidate
-	objects := d.objects.clone()
+	objects := d.borrowFrameObjects()
+	spare := objects.values
+	defer func() { d.objectSpare = spare }()
 	chunks := make(map[uint32][]effectModel, len(d.chunks))
 	for at, model := range objects.values {
 		if err = plan.publish(&model, view.NativeCamera, false); err != nil {
@@ -589,6 +591,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	status.SystemDigest, status.StepSerial, status.PosePublishSerial = info.Digest, info.StepSerial, info.PosePublishSerial
 	saved := nextClock
 	bundle := &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
+	spare = d.objects.values
 	r.system, d.objects, d.chunks = candidate, objects, chunks
 	d.attachments, d.events, d.prem = attachments, events, prem
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
