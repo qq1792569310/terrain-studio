@@ -102,16 +102,33 @@ func (c *Controller) HostState(state HostLifecycle, width, height int) error {
 	}
 	return nil
 }
-func (c *Controller) tickViewAndJobs() error {
+
+// 只消费可交给renderer的最新意图；等待当前View真实呈现时保留累计相机及pending。
+func (c *Controller) takeCameraForView(status render.Status) (Camera, int, int, bool) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
+	camera, w, h := c.camera, c.width, c.height
+	if c.lifecycle != HostActive || !c.cameraPending {
+		return camera, w, h, false
+	}
+	// 首个View、生命周期同View重送及尺寸变化沿原入口，不等待旧尺寸呈现。
+	if status.View.Revision != 0 && camera.Revision > status.View.Revision && status.View.Width == uint32(w) && status.View.Height == uint32(h) {
+		receipt := status.LastPresented
+		if receipt == nil || receipt.Identity.DocID != status.DocID || receipt.Identity.Scene != status.Scene ||
+			receipt.Identity.CameraRevision != status.View.Revision || receipt.Width != status.View.Width || receipt.Height != status.View.Height {
+			return camera, w, h, false
+		}
+	}
+	c.cameraPending = false
+	return camera, w, h, true
+}
+
+func (c *Controller) tickViewAndJobs() error {
+	c.mu.RLock()
 	state, r := c.lifecycle, c.renderer
-	camera := c.camera
 	w, h := c.width, c.height
 	pending := c.cameraPending
-	if state == HostActive {
-		c.cameraPending = false
-	}
-	c.mu.Unlock()
+	c.mu.RUnlock()
 	if r == nil {
 		return nil
 	}
@@ -122,15 +139,19 @@ func (c *Controller) tickViewAndJobs() error {
 		return c.pumpGesture()
 	}
 	if pending {
-		view, err := camera.View(w, h)
-		if err != nil {
-			return err
-		}
-		if err = r.SetView(view); err != nil {
-			c.mu.Lock()
-			c.cameraPending = true
-			c.mu.Unlock()
-			return err
+		camera, width, height, accepted := c.takeCameraForView(r.FrameStatus())
+		w, h = width, height
+		if accepted {
+			view, err := camera.View(w, h)
+			if err != nil {
+				return err
+			}
+			if err = r.SetView(view); err != nil {
+				c.mu.Lock()
+				c.cameraPending = true
+				c.mu.Unlock()
+				return err
+			}
 		}
 	}
 	if err := c.freezeOwnerTerrainSchedule(r); err != nil {

@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+连续导航保留最新累计相机意图；同尺寸的新View在当前renderer View实际呈现后接纳，避免不断使地形维护scope过期。首View、同View生命周期重送及尺寸变化立即沿原入口；等待期间继续当前View的维护和模型准备。Camera为最新意图，Render.View及LastPresented如实报告已接纳和实际呈现的相机，不给旧帧重标身份。
+
 PlaybackObject.NonLooping表示实例当前实际预览方式；ModelSequence.Flags保原源标志。仅普通存活且无RIBB、唯一可用非循环Birth默认启用私有循环，显式Sequence/FrameMS（包括同值）退出默认循环。方式位进入既有锚点共享键/节点标量投影，不新增时钟、接口字段或保存成员。
 
 当前节点向量及共享标量Hermite叶使用Value/OutTan/InTan/Value对应h00/h10/h11/h01。此行为纠正旧Game算术合同对V3源TrackKey右端槽的错配，不增加接口或域；历史R34/R37/R38的旧裸槽要求不再约束当前视觉输出。选窗、时间、提示状态与发布来源仍沿原合同。
