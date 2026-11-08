@@ -1,5 +1,7 @@
 # R37 Game KGTR／KGSC有限节点算术完整计划
 
+> 2026-11-08当前行为更正：本计划按形成时范围保留。原图D09Z的KGSC XY恒1/切线0在旧实现中点得到0.375，已确认V3右端Value/InTan权重错配。当前Hermite采用h00/h10/h11/h01对应Value/OutTan/InTan/Value；本文旧“不重排裸槽”不再是现行要求。依据与实际验证见施工计划0.17.56节及D-01，不据此扩大否定其它原机事实。
+
 执行阶段、实际版本和结果只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。本计划依据[正式落盘授予](../tmp/r37-game-node-arithmetic-20261029/root/formal-plan-grant-r0.json)及[根最终设计审定](../tmp/r37-game-node-arithmetic-20261029/root/design-review-r0.json)，结合[A核心设计](../tmp/r37-game-node-arithmetic-20261029/a/game-node-arithmetic-design-r0.md)、[B渲染设计](../tmp/r37-game-node-arithmetic-20261029/b/render-design-r0.md)、[C宿主设计](../tmp/r37-game-node-arithmetic-20261029/c/host-design-r0.md)。根最终审定覆盖三稿中的旧建议，尤其撤回统一NaN归一，精化PRE2半候选绑定及有限normal边界。这里只授五份文档，尚未授产品／测试／工具施工。
 
 ## 1．完整且有限的范围

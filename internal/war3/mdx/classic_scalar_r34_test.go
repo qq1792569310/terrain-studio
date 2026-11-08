@@ -173,16 +173,16 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 			r31AppearanceSample(t, old, r3Input(16777217), 0x04ffffff, 255, 0x3c808040)
 		}
 	})
-	t.Run("hermite_raw_slot_quirk", func(t *testing.T) {
+	t.Run("hermite_right_value_and_tangent", func(t *testing.T) {
 		d, _ := r34ScalarCompile(t, r34ScalarSource("", "", "Alpha 2 { Hermite,0:0,InTan 0,OutTan 0,700:1,InTan 0,OutTan 0,}", "static Alpha 1,"), ClassicBinaryMDX)
 		raw, write := d.gameScalar(d.geos[0].alpha, ClassicTime{Sequence: 0, FrameMS: 350}, false, nil)
-		if !write || math.Float32bits(raw) != 0xbe000000 {
-			t.Fatal("右InTan/Value裸槽被按课本调换", raw, write)
+		if !write || raw != .5 {
+			t.Fatal("零切线 Hermite 中点应为两端值的平均", raw, write)
 		}
 		_, result, sample := r34ScalarPrepare(t, d, nil, ClassicScalarPrepareInput{Time: ClassicTime{Sequence: 0, FrameMS: 350}, Opacity: 255})
-		r34ScalarValues(t, result, 0, 0, 0x3f800000, 255)
-		if sample.Geosets[0].Visible {
-			t.Fatal("负值夹零仍可见")
+		r34ScalarValues(t, result, 0x3f000000, 127, 0x3f800000, 255)
+		if !sample.Geosets[0].Visible {
+			t.Fatal("中点半透明几何应可见")
 		}
 	})
 	t.Run("bezier_horner_order", func(t *testing.T) {

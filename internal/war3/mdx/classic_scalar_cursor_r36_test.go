@@ -135,11 +135,12 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 				t.Fatal("fallback left/right或前差分子不符", left, ratio, count, step)
 			}
 			raw, write := d.gameScalar(d.geos[0].alpha, ClassicTime{Sequence: 0}, false, &left)
-			if !write || math.Float32bits(raw) != []uint32{0x3f400000, 0x3f800000, 0xbdc00000, 0x40200000}[i] {
-				t.Fatalf("mode%d原逐f32叶被改写：%08x", i, math.Float32bits(raw))
+			// t=-1/2 时 Hermite 两端值权重分别为 0、1，此处切线为零。
+			if !write || math.Float32bits(raw) != []uint32{0x3f400000, 0x3f800000, 0x3e800000, 0x40200000}[i] {
+				t.Fatalf("mode%d 标量值不同：%08x", i, math.Float32bits(raw))
 			}
 			_, r, _ := r36CursorPrepare(t, d, nil, 0, 0, false)
-			r34ScalarValues(t, r, []uint32{0x3f400000, 0x3f800000, 0, 0x3f800000}[i], []byte{191, 255, 0, 255}[i], 0x3f800000, 255)
+			r34ScalarValues(t, r, []uint32{0x3f400000, 0x3f800000, 0x3e800000, 0x3f800000}[i], []byte{191, 255, 63, 255}[i], 0x3f800000, 255)
 			zero := fmt.Sprintf("Alpha 2 { %s,0:0.25,%s0:0.75,%s }", mode, tangent, tangent)
 			z, _ := r34ScalarCompile(t, r34ScalarSource("", "", zero, "static Alpha 1,"), ClassicTextMDL)
 			_, r, _ = r36CursorPrepare(t, z, nil, 0, 0, false)

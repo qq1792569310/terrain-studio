@@ -116,7 +116,7 @@ func TestR64PRE2SizeParameters(t *testing.T) {
 				width := "Width 2 { " + name + ", 0:8, " + tan + "2000:8, " + tan + "}"
 				length := strings.Replace(width, "Width", "Length", 1)
 				f := r64SizeFrames(t, r64SizeSource(t, r64SizeSourceInput{width: width, length: length, mixed: mixed, modelSpace: true}), mixed, []int32{1000}, []bool{false})
-				want := []uint32{0x41000000, 0x41000000, 0x40400000, 0x40000000}[mode]
+				want := []uint32{0x41000000, 0x41000000, 0x41000000, 0x40000000}[mode]
 				if math.Float32bits(f.emitter(t).parameters.width) != want || math.Float32bits(f.emitter(t).parameters.length) != want {
 					t.Fatal("两尺寸未接同四mode壳", mixed, mode, f.emitter(t).parameters)
 				}
@@ -226,23 +226,22 @@ func TestR64PRE2SizeParameters(t *testing.T) {
 // 两独立原型各随即clone，公开seed1的CRT顺序保持101后102；不注入局部随机词。
 func r64SizePair(t testing.TB, modelSpace bool, ieee int) [2]*r63GravityFixture {
 	t.Helper()
-	value := "8"
+	// 有限出生夹具在采样中点给出尺寸 3，保留原位置和随机词控例。
+	left, right := "2", "4"
 	a, b := "0", "2000"
-	if ieee != 0 {
-		value = "340282346638528859811704183484516925440"
-	}
-	if ieee == 3 {
-		value = "-" + value
-	}
-	if ieee == 2 {
+	leftTan, rightTan := "0", "0"
+	const max = "340282346638528859811704183484516925440"
+	switch ieee {
+	case 1:
+		left, right, leftTan, rightTan = max, max, max, "-"+max
+	case 2:
 		a, b = "3000", "3500"
-	}
-	tangent := "0"
-	if ieee != 0 {
-		tangent = value
+		left, right, leftTan, rightTan = max, max, max, max
+	case 3:
+		left, right, leftTan, rightTan = "-"+max, "-"+max, "-"+max, max
 	}
 	track := func(name, global string) string {
-		return name + " 2 { Hermite, " + global + a + ":" + value + ", InTan " + tangent + ", OutTan " + tangent + ", " + b + ":" + value + ", InTan " + tangent + ", OutTan " + tangent + ", }"
+		return name + " 2 { Hermite, " + global + a + ":" + left + ", InTan " + leftTan + ", OutTan " + leftTan + ", " + b + ":" + right + ", InTan " + rightTan + ", OutTan " + rightTan + ", }"
 	}
 	global := "GlobalSeqId 1, "
 	if ieee == 2 {
@@ -492,6 +491,10 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 			f.system = warm
 		}
 		r64SizeAdvance(t, pair, 1500)
+		// t=3/4 时零切线两端值的权重为 5/32、27/32。
+		const nextSize = (2.0*5 + 4.0*27) / 32
+		// 用 R13 独立表的第九词和第八词分别换算第二次出生的 X、Y 位型。
+		wantPosition := [2]uint32{0x3f60f899, 0x3bea0e30}
 		for i, f := range pair {
 			e := f.emitter(t)
 			if len(e.live) != 2 || e.live[0] != 8 || e.live[1] != 7 {
@@ -501,11 +504,12 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 			if e.particles[8].Position != before {
 				t.Fatal("新尺寸回改旧粒子", i)
 			}
-			if i == 0 && e.parameters.width != .125 || i == 1 && e.parameters.length != .125 {
-				t.Fatal("真实后继尺寸不是.125")
+			if size := [2]float32{e.parameters.width, e.parameters.length}[i]; size != nextSize {
+				t.Fatalf("实例 %d 后继尺寸为 %g，预期 %g", i, size, nextSize)
 			}
-			if math.Abs(float64(e.particles[7].Position[i])) > .06250001 || e.particles[7].Position[i] == 0 {
-				t.Fatal("新尺寸未影响后继出生", i)
+			position := e.particles[7].Position
+			if math.Float32bits(position[i]) != wantPosition[i] || position[1-i] != 0 || position[2] != 0 {
+				t.Fatalf("实例 %d 后继出生位置为 %v，预期轴 %d 位型 %08x", i, position, i, wantPosition[i])
 			}
 			if err = f.system.RetireInstance(f.key); err != nil {
 				t.Fatal(err)

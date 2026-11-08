@@ -97,6 +97,12 @@ func r65VelocityTrack(name, mode, global, value, tangent, first, last string) st
 	return name + " 2 { " + mode + ", " + global + first + ":" + value + ", " + tan + last + ":" + value + ", " + tan + "}"
 }
 
+func r65HermiteOverflowTrack(name string) string {
+	// 两端为有限上限，区间内左出切线和右入切线都对插值产生正贡献。
+	m := r65VelocityMaximum
+	return name + " 2 { Hermite, 0:" + m + ", InTan 0, OutTan " + m + ", 2000:" + m + ", InTan -" + m + ", OutTan 0, }"
+}
+
 func r65VelocityBits(e *pre2Emitter) [3]uint32 {
 	return [3]uint32{math.Float32bits(e.parameters.speed), math.Float32bits(e.parameters.variation), math.Float32bits(e.parameters.latitude)}
 }
@@ -155,8 +161,8 @@ func TestR65PRE2VelocityParameters(t *testing.T) {
 					mixed:     mixed, modelSpace: true,
 				}
 				f := r65VelocityFrames(t, in, []int32{1000}, []bool{false})
-				value := []uint32{0x41000000, 0x41000000, 0x40400000, 0x40000000}[mode]
-				latitude := []uint32{0x3e0efa35, 0x3e0efa35, 0x3d567750, 0x3d0efa35}[mode]
+				value := []uint32{0x41000000, 0x41000000, 0x41000000, 0x40000000}[mode]
+				latitude := []uint32{0x3e0efa35, 0x3e0efa35, 0x3e0efa35, 0x3d0efa35}[mode]
 				if got := r65VelocityBits(f.emitter(t)); got != ([3]uint32{value, value, latitude}) {
 					t.Fatal("三参数四mode或写时纬度转换不同", mixed, name, got)
 				}
@@ -237,7 +243,13 @@ func TestR65PRE2VelocityParameters(t *testing.T) {
 				}
 			}
 		}
-		in := r65VelocitySourceInput{speed: "Speed 2 { DontInterp, GlobalSeqId 0, 0:2, 1000:4, }", variation: r65VelocityTrack("Variation", "Hermite", "GlobalSeqId 1, ", "8", "0", "0", "2000"), latitude: r65VelocityTrack("Latitude", "Hermite", "", "8", "0", "0", "2000"), rate: "static EmissionRate 0,", mixed: true}
+		in := r65VelocitySourceInput{
+			speed:     "Speed 2 { DontInterp, GlobalSeqId 0, 0:2, 1000:4, }",
+			variation: "Variation 2 { Hermite, GlobalSeqId 1, 0:4, InTan 0, OutTan 0, 2000:12, InTan 0, OutTan 0, }",
+			latitude:  "Latitude 2 { Hermite, 0:6, InTan 0, OutTan 0, 2000:10, InTan 0, OutTan 0, }",
+			rate:      "static EmissionRate 0,",
+			mixed:     true,
+		}
 		f := r63GravityNew(t, r65VelocitySource(t, in), true, true, ClassicNodeGameArithmetic, PRE2VisibilityGame)
 		for i, frame := range []int32{0, 500, 1000} {
 			event := r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: frame}, preF: i > 0, increment: 500}
@@ -247,7 +259,7 @@ func TestR65PRE2VelocityParameters(t *testing.T) {
 			}
 			f.publish(t, event)
 		}
-		if got := r65VelocityBits(f.emitter(t)); got != ([3]uint32{0x40000000, 0x40400000, 0x3d567750}) || f.ribbon.controller.globals[0] != 400 || f.ribbon.controller.globals[1] != 1000 || f.ribbon.controller.previewGlobal != 4000 {
+		if got := r65VelocityBits(f.emitter(t)); got != ([3]uint32{0x40000000, 0x41000000, 0x3e0efa35}) || f.ribbon.controller.globals[0] != 400 || f.ribbon.controller.globals[1] != 1000 || f.ribbon.controller.previewGlobal != 4000 {
 			t.Fatal("三轨未消费各自真实global/local槽", got, f.ribbon.controller.globals, f.ribbon.controller.previewGlobal)
 		}
 	})
@@ -410,9 +422,10 @@ func TestR65PRE2VelocityBirth(t *testing.T) {
 	})
 	t.Run("real_birth_spaces_and_w0", func(t *testing.T) {
 		for _, space := range []bool{true, false} {
+			// 用零切线两端值 2、4 保持出生所需的中点速度或变速量 3。
 			in := [2]r65VelocitySourceInput{
-				{speed: r65VelocityTrack("Speed", "Hermite", "", "8", "0", "0", "2000"), modelSpace: space, line: true},
-				{speed: "static Speed 1,", variation: r65VelocityTrack("Variation", "Hermite", "GlobalSeqId 1, ", "8", "0", "0", "2000"), modelSpace: space, line: true},
+				{speed: "Speed 2 { Hermite, 0:2, InTan 0, OutTan 0, 2000:4, InTan 0, OutTan 0, }", modelSpace: space, line: true},
+				{speed: "static Speed 1,", variation: "Variation 2 { Hermite, GlobalSeqId 1, 0:2, InTan 0, OutTan 0, 2000:4, InTan 0, OutTan 0, }", modelSpace: space, line: true},
 			}
 			pair := r65VelocityPair(t, in)
 			_, rows := r64SizeSnapshot(t, pair[0].system)
@@ -448,7 +461,7 @@ func TestR65PRE2VelocityBirth(t *testing.T) {
 				zSign                                 int
 			}{
 				{"static Speed 2,", "static Variation " + r65VelocityMaximum + ",", "", "", -1},
-				{r65VelocityTrack("Speed", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000"), "", "", "", 1},
+				{r65HermiteOverflowTrack("Speed"), "", "", "", 1},
 				{"static Speed 1,", r65VelocityTrack("Variation", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "3000", "3500"), "", `Sequences 1 { Anim "Stand" { Interval {0,4000}, } }`, 0},
 				{"static Speed 1,", "", "static Latitude " + r65VelocityMaximum + ",", "", 0},
 				{"static Speed 1,", "", "static Latitude -" + r65VelocityMaximum + ",", "", 0},

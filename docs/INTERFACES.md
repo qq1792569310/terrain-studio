@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+当前节点向量及共享标量Hermite叶使用Value/OutTan/InTan/Value对应h00/h10/h11/h01。此行为纠正旧Game算术合同对V3源TrackKey右端槽的错配，不增加接口或域；历史R34/R37/R38的旧裸槽要求不再约束当前视觉输出。选窗、时间、提示状态与发布来源仍沿原合同。
+
 已进入author_committed/state_accepted且有frame goal的作业，可每owner轮消费已存在的真实完成呈现回执；无实际待帧目标仍保原空闲读取节拍。消费频率不改变goal匹配、GPU完成/Present门和Receipt原时间戳，准备完成不能冒作呈现。
 
 地形完整资格cell可按原Cells→Points邻格→Chunks邻格顺序去重收集，并以有界只读批次并行；每批join后仍取最早原序错误。合法政策调用内可借已有不可变Native前后根，完整作者净证、实际水创建态及Doc/Revision保持，所有worker须在View失效前结束，不向外暴露新的长期读面。

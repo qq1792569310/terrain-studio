@@ -19,7 +19,8 @@ func r37NodeSource(bad, effects bool) string {
 	track := "Translation 2 { Linear, 0:{33554432,0,0},33554435:{-33554432,0,0}, }"
 	if bad {
 		end = 1000
-		track = "Translation 2 { Hermite, 0:{3.4028234663852886e38,0,0},InTan {0,0,0},OutTan {3.4028234663852886e38,0,0},1000:{-3.4028234663852886e38,0,0},InTan {3.4028234663852886e38,0,0},OutTan {0,0,0}, }"
+		// 有限上限的两端值加同向的切线贡献，在中点生成内部正无穷。
+		track = "Translation 2 { Hermite, 0:{3.4028234663852886e38,0,0},InTan {0,0,0},OutTan {3.4028234663852886e38,0,0},1000:{3.4028234663852886e38,0,0},InTan {-3.4028234663852886e38,0,0},OutTan {0,0,0}, }"
 	}
 	s := r34ScalarSource(end, "", "static Alpha 1,", "static Alpha 1,")
 	s = strings.Replace(s, "Bone \"Root\" {", "Bone \"Root\" { "+track, 1)

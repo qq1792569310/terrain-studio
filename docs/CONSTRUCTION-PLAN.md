@@ -7,7 +7,7 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第五十二批：用户反馈的镜头输入/端口显示及刷刷刷渲染修复。 |
-| 版本 | 当前源码0.17.55，FW7bcb102／libs14ec固定；正式0.17.54/d930c13/camera-input-v54的PE、CLI和来源门通过。 |
+| 版本 | 当前源码0.17.56，FW7bcb102／libs14ec固定；正式0.17.54/d930c13/camera-input-v54的PE、CLI和来源门通过。 |
 | 阶段 | 镜头/端口九父通过；倾斜三纯核父及真实历史/三域恢复父通过，继续集成Hermite与单Birth修复后实图。独占profile-r48为56.222FPS。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
@@ -77,6 +77,8 @@ C源7f55124完成0.17.54接线，三个包静态编译通过；根五个导航/�
 - 新Sol/max实施mdx_hermite，tmp/wt/mdx-hermite；产品仅mdx/classic_node_arithmetic.go及classic_scalar.go的mode2系数对应，沿原Value/OutTan/InTan/Value乘加次序，把第三/四系数改为h11/h01。mode0/1/3、四元数SQUAD/identity、选窗/时间/PreF/hints/来源和cache生命周期不变，不新增域/ABI/开关/验证层。TXAN和PRE2等沿既有共享叶自然消费，不复制算法。
 - 新精简父使用独立端点/恒值/非零切线数学值，另由真实NodePose global曲线覆盖D09Z型XY恒1/Z变化；历史直接受此错误expected影响的父按新明确数学更正并说明，不重写无关矩阵。根集中运行受影响父与实际基地跨全局时间截图，不用禁动画或改默认Stand。
 - types.go/version.rc递增0.17.56；因两个实施WT从0.17.54分叉，根先集成0.17.55再0.17.56，版本冲突只按预定后者值解，不更改实现内容。原源数据只读，文档由根维护。
+
+实施源d336c26，产品只有两张mode2系数表及注释，新增64行独立数学/真实NodePose全局曲线父。根首次mdx12父中11父通过、render2父通过（0.565s）；唯一R64暖态后继仍留旧.125断言，按正确t=.75独立结果59/16及R13固定随机词坐标位型修夹具，目标父复跑通过（0.320s）。原Inf/NaN消费、出生、冻结根与退休断言保持；不是产品修错后重造通过。最终修复mdx-hermite-fixture-final.patch一并集成，保首次失败和来源diff；实际基地跨时间图及组合性能待跑。
 
 ### 0.17.57单Birth装饰特效的编辑预览
 

@@ -64,7 +64,7 @@ func (t *classicTrack) nodeVectorPair(a, b *TrackKey, x float32, count int, step
 		return out
 	}
 	tables := [2][4][4]float32{
-		{{2, -3, 0, 1}, {1, -2, 1, 0}, {-2, 3, 0, 0}, {1, -1, 0, 0}},
+		{{2, -3, 0, 1}, {1, -2, 1, 0}, {1, -1, 0, 0}, {-2, 3, 0, 0}},
 		{{-1, 3, -3, 1}, {3, -6, 3, 0}, {-3, 3, 0, 0}, {1, 0, 0, 0}},
 	}
 	var basis [4]float32

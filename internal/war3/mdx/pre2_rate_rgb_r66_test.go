@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-const r66RateFourKeys = "EmissionRate 4 { Hermite, 0:0, InTan 0, OutTan 0, 500:0, InTan 0, OutTan 0, 700:16, InTan 0, OutTan 0, 1300:16, InTan 0, OutTan 0, }"
+// 1000 帧的零切线中点为 6，半秒内实际出生三次。
+const r66RateFourKeys = "EmissionRate 4 { Hermite, 0:0, InTan 0, OutTan 0, 500:0, InTan 0, OutTan 0, 700:4, InTan 0, OutTan 0, 1300:8, InTan 0, OutTan 0, }"
 
 type r66RateSourceInput struct {
 	rate              string
@@ -159,7 +160,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 				rate := r65VelocityTrack("EmissionRate", name, "", "16", "0", "0", "2000")
 				f := r66RateNew(t, r66RateSourceInput{rate: rate, mixed: mixed}, 1)
 				r66RateFrames(t, f, []int32{1000}, []bool{false})
-				if math.Float32bits(f.emitter(t).parameters.rate) != []uint32{0x41800000, 0x41800000, 0x40c00000, 0x40800000}[mode] {
+				if math.Float32bits(f.emitter(t).parameters.rate) != []uint32{0x41800000, 0x41800000, 0x41800000, 0x40800000}[mode] {
 					t.Fatal("Rate未接公共四mode", mixed, mode, f.emitter(t).parameters.rate)
 				}
 			}
@@ -299,7 +300,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 			if e := zero.emitter(t); e.flags&0x800 == 0 || len(e.particles) != 0 {
 				t.Fatal("正delta激活后的pool Inf乘0未得低EAX0", mixed, e.flags, len(e.particles))
 			}
-			inf := r66RateNew(t, r66RateSourceInput{rate: r65VelocityTrack("EmissionRate", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000"), squirt: 1, mixed: mixed}, 0)
+			inf := r66RateNew(t, r66RateSourceInput{rate: r65HermiteOverflowTrack("EmissionRate"), squirt: 1, mixed: mixed}, 0)
 			r66RateWarm(t, inf)
 			if e := inf.emitter(t); !math.IsInf(float64(e.parameters.rate), 1) || e.flags&0x20 != 0 || len(e.live) != 0 || e.random.indices != 0x74387cc8 {
 				t.Fatal("Squirt密度0乘Inf未按原fstp/异常低EAX消费", mixed, e.parameters.rate, e.random, e.flags)
@@ -309,7 +310,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 	t.Run("continuous_ieee_and_actual_remainder", func(t *testing.T) {
 		for _, mixed := range []bool{false, true} {
 			for _, density := range []float32{0, 1} {
-				rate := r65VelocityTrack("EmissionRate", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000")
+				rate := r65HermiteOverflowTrack("EmissionRate")
 				f := r66RateNew(t, r66RateSourceInput{rate: rate, mixed: mixed}, density)
 				r66RateWarm(t, f)
 				e := f.emitter(t)
@@ -322,7 +323,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 				}
 			}
 		}
-		f := r66RateNew(t, r66RateSourceInput{rate: r65VelocityTrack("EmissionRate", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000")}, 1)
+		f := r66RateNew(t, r66RateSourceInput{rate: r65HermiteOverflowTrack("EmissionRate")}, 1)
 		r66RateWarm(t, f)
 		// 正常发布恢复末步清掉的连续位；负非零delta通过发布门，内部dt才裁成0。
 		delta := PRE2PublishDelta(999, 1000, false, false)

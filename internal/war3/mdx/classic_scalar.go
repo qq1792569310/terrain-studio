@@ -405,7 +405,7 @@ func classicGameScalarValue(mode uint32, a, b *TrackKey, ratio float32, step boo
 	}
 	var table [4][4]float32
 	if mode == 2 {
-		table = [4][4]float32{{2, -3, 0, 1}, {1, -2, 1, 0}, {-2, 3, 0, 0}, {1, -1, 0, 0}}
+		table = [4][4]float32{{2, -3, 0, 1}, {1, -2, 1, 0}, {1, -1, 0, 0}, {-2, 3, 0, 0}}
 	} else {
 		table = [4][4]float32{{-1, 3, -3, 1}, {3, -6, 3, 0}, {-3, 3, 0, 0}, {1, 0, 0, 0}}
 	}
@@ -418,7 +418,7 @@ func classicGameScalarValue(mode uint32, a, b *TrackKey, ratio float32, step boo
 		v = float32(v * ratio)
 		weights[i] = float32(v + c[3])
 	}
-	// 原叶先乘左OutTan，再乘左Value；Hermite也保右InTan/Value实际裸槽顺序。
+	// 保持原乘加次序，Hermite 的右 InTan 用 h11，右 Value 用 h01。
 	term := float32(a.OutTan[0] * weights[1])
 	v := float32(a.Value[0] * weights[0])
 	v = float32(v + term)

@@ -274,7 +274,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 			track := `Translation 2 { ` + name + `, 0:{1,2,3}, InTan {0,0,0}, OutTan {8,16,32}, 1000:{4,5,6}, InTan {64,128,256}, OutTan {0,0,0}, }`
 			d := r37Compile(t, r37Source(track, 1000, false))
 			s := r37Sample(t, d, ClassicTime{Sequence: 0, FrameMS: 500}, nil)
-			want := [3]float32{33, 66.375, 132.75}
+			want := [3]float32{-4.5, -10.5, -23.5}
 			if mode == 1 {
 				want = [3]float32{27.625, 54.875, 109.125}
 			}

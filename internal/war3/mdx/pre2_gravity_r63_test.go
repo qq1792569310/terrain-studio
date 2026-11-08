@@ -240,7 +240,7 @@ func TestR63PRE2GravitySampling(t *testing.T) {
 	})
 	t.Run("four_modes_ratio_and_zero_den", func(t *testing.T) {
 		d := &PRE2Definition{sequences: []ClassicSequenceInfo{{Start: 0, End: 2000}}}
-		for mode, want := range []uint32{0x41000000, 0x41000000, 0x40400000, 0x40000000} {
+		for mode, want := range []uint32{0x41000000, 0x41000000, 0x41000000, 0x40000000} {
 			track := r63GravityTrack([]int32{0, 2000}, []float32{8, 8}, uint32(mode))
 			hint := 0
 			r63GravityCheck(t, d, track, ClassicTime{Sequence: 0, FrameMS: 1000}, false, &hint, want, true)
@@ -370,7 +370,7 @@ func TestR63PRE2GravitySampling(t *testing.T) {
 						physical = f.definition.Info().Key
 						frame := int32(1000)
 						f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: frame}, playback: &ModelPlaybackInput{FrameMS: &frame}})
-						if f.emitter(t).parameters.gravity != 3 {
+						if f.emitter(t).parameters.gravity != 8 {
 							t.Fatal("Gravity暗借源/节点/PV域选旧算法", mixed, game, node, visibility)
 						}
 					}
@@ -388,13 +388,14 @@ type r63GravityIEEECase struct {
 
 func r63GravityIEEECases() []r63GravityIEEECase {
 	m := "340282346638528859811704183484516925440"
-	track := func(v string, a, b int) string {
-		return fmt.Sprintf("Gravity 2 { Hermite, %d:%s, InTan %s, OutTan %s, %d:%s, InTan %s, OutTan %s, }", a, v, v, v, b, v, v, v)
+	track := func(v, rightInTan string, a, b int) string {
+		return fmt.Sprintf("Gravity 2 { Hermite, %d:%s, InTan %s, OutTan %s, %d:%s, InTan %s, OutTan %s, }", a, v, v, v, b, v, rightInTan, v)
 	}
+	// 中点两端值已达有限上限，符号相反的两切线同向贡献并使其溢出。
 	return []r63GravityIEEECase{
-		{track(m, 0, 2000), "", 0x7f800000, 0xff800000, 0xff800000, false},
-		{track("-"+m, 0, 2000), "", 0xff800000, 0x7f800000, 0x7f800000, false},
-		{track(m, 3000, 3500), `Sequences 1 { Anim "Stand" { Interval {0,4000}, } }`, 0, 0, 0, true},
+		{track(m, "-"+m, 0, 2000), "", 0x7f800000, 0xff800000, 0xff800000, false},
+		{track("-"+m, m, 0, 2000), "", 0xff800000, 0x7f800000, 0x7f800000, false},
+		{track(m, m, 3000, 3500), `Sequences 1 { Anim "Stand" { Interval {0,4000}, } }`, 0, 0, 0, true},
 	}
 }
 
@@ -427,7 +428,7 @@ func r63GravityBirth(t testing.TB, mixed bool, c r63GravityIEEECase) *r63Gravity
 	t.Helper()
 	if c.track == "" {
 		c.track = "Gravity 2 { Hermite, 0:8, InTan 0, OutTan 0, 2000:8, InTan 0, OutTan 0, }"
-		c.gravity, c.z, c.vz = 0x40400000, 0xbec00000, 0xbfc00000
+		c.gravity, c.z, c.vz = 0x41000000, 0xbf800000, 0xc0800000
 	}
 	rate := "EmissionRate 3 { DontInterp, 0:0, 500:0, 1000:2, }"
 	f := r63GravityNew(t, r63GravitySource(t, c.track, rate, c.sequence, "", mixed), mixed, true, ClassicNodeLegacy, PRE2VisibilityLegacy)
@@ -483,7 +484,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 				_, next := r55MotionSnapshot(t, warm)
 				z, vz := c.z, c.vz
 				if c.track == "" {
-					z, vz = 0xbfc00000, 0xc0400000
+					z, vz = 0xc0800000, 0xc1000000
 				}
 				if len(next.Live) != 1 {
 					t.Fatal("原live被Gravity类别删除")
@@ -501,7 +502,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 					t.Fatal("退休tail未沿原目录续态")
 				}
 				if c.track == "" {
-					z, vz = 0xc0580000, 0xc0900000
+					z, vz = 0xc1100000, 0xc1400000
 				}
 				r63GravityIEEE(t, retired.Live[0].Particle.Position[2], z, c.nan)
 				r63GravityIEEE(t, retired.Live[0].Particle.Velocity[2], vz, c.nan)
