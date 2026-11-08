@@ -28,7 +28,13 @@
 
 实图三类HTTP编辑、Undo/Redo、暖恢复、新帧、保存审计、新PID冷开及RIBB聚焦全部通过：3110成员/9927点，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集完整、冷开全点一致。返回/冷开各128 Scalar，sample2242/35。根已看默认/广角/返回及两聚焦PNG，未见明显新增失真；聚焦均12条非空条带/424顶点，目标pose与Frame/Camera匹配，已记录Render.LastError空。限指定机位，不是逐像素或严格首Present证明。
 
-正常结果提交后更新profile-r42同24阶段28替换四窗，核Contains与晚过滤实际缩减及热点迁移。旧profile-r41的Contains1.37CPU秒、filter1.18秒只是选题依据；其中filter的visibility哈希0.45秒保原，两族映射0.42/0.22秒才是分类针对部分。GPU代码未改，不重复gpu-r4；本轮常驻16672项、Capacity=Requested437550、live309029/visible6031/draw19、StorageBytes20886840不等物理显存。
+阶段后profile-r42源431b3c4（产品6f277d3），24阶段/28替换的四窗首次全部完成。稳态968次Present/20.1118s，含采样48.131FPS/26.375CPUms每Present，不能替代正常值。每Present分配10.701→10.289MiB（少3.85%）、18285→17497次（少4.31%）；19自然GC/0强制GC，原17次，绝对GC次数包含本次更多呈现帧。
+
+Contains累计CPU采样1.37→0.06秒，晚过滤1.18→0.63秒；其中保留的visibility哈希0.45→0.49秒，实际PRE2映射0.14秒、RIBB行无样本，不把零样本写成零成本。稳态主发布均值14.107→12.186ms，普通节点1.478→1.182ms、renderer帧准备4.585→3.606ms、Capture1.312→1.063ms。当前主要成本仍是主发布9.94CPU秒、节点worker2.34、RIBB2.05、renderer3.22、GC worker1.59和空闲地形调度1.45秒；inclusive不能相加，帧数不同也不以累计秒数独立推导收益。
+
+编辑诊断：小笔/拖动/矩形PlanMaintenance累计190.358/200.637/219.795→182.074/186.320/203.522ms；矩形作者164.32ms、服务端258.05ms，拖动作者90.47ms、服务端186.35ms。拖动16次Stamp共89.948ms、整笔110.562ms。矩形作者和维护仍占显著编辑成本，下一步先核这些整段调用与主发布，不继续微调已缩小的查询。四窗没有恢复/保存，不解释正常全程内存峰值。[剖析对照](../tmp/perf-20261107/profile-comparison-r42.json)。
+
+GPU代码未改，不重复gpu-r4；本轮常驻16672项、Capacity=Requested437550、live309029/visible6031/draw19、StorageBytes20886840不等物理显存。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r45-r1/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r45-r1/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r45/build-result.json)。82个新开发WT已合入清理；既有GUI/清理限制保持。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
