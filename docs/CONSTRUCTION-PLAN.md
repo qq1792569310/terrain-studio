@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | 第五十一批：前台待帧作业每owner轮消费真实回执。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式5fbdccd／perf-terrain-policy-batch-r50，build-r50 ready。 |
-| 阶段 | 根已核20ms门、真实Receipt回填和失败goal保留路径，审定只对实际待帧作业解除额外节拍，待C实施。 |
+| 阶段 | C单文件接线已合主线，三旧父CPU首次通过，待正常nativehost实图与阶段后profile。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C仅internal/app/lifecycle.go的回执读取资格；不改匹配/时间戳/GPU调用，不新增工具、API或测试台架。 |
 | 下一步 | 复用帧owner C施工，根三旧父CPU与完整正常实图，提交后profile-r48沿现27阶段/32替换四窗。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 55–60FPS下额外20ms门可能错过首个可匹配回执，活跃目标逐轮消费或减少一轮等待；实际收益须看同源回执与编辑尾，不能预填一帧必省。 |
-| 最近验证 | 正式5fbdccd/combined-r50与profile-r47源61f9773均首次完整运行通过；27阶段32替换、稳态资格0次；88个新WT已清。 |
+| 最近验证 | C源311264e→主线9c15f24，app静态编译/三旧父CPU首次通过（包0.910s）；89个新WT已清，实际时机/收益尚待。 |
 
 ## 第五十一批前台作业回执节拍合同（2026-11-08）
 
@@ -26,6 +26,8 @@
 - 无实际待帧者保原20ms节拍；有待帧者最多每owner轮一次，读完更新原lastFramePoll。仍只消费同一FrameStatus.LastPresented，全部Doc/Revision/Scene/Scope/Simulation/新Sample、真实fence与Present门、superseded/错误/恢复/初开规则保持。不得设置time.Now为作业完成/呈现时间，不调用额外GPU poll、WaitIdle、强制提交，不补造帧或改播放。
 - 这是有界owner分支接线，没有新并发写，不为简单条件另造可注入台架或镜像实现的新测试。C只gofmt/app静态编译。根仅三旧父CPU：TestR3ControllerFrameGoalsBindSimulationAndFreshSample、TestR3ControllerPlaybackPreparedEndpointIsNotPresentation、TestR86nScopePendingDefersFrozenFrame。CPU只支撑来源/准备非呈现/初开回执边界，真实时机由正常nativehost实图验证，不宣称这些旧父测了新频率；不加race/全仓/FW/GPU套件。
 - 正常build-r51/combined-r51沿原完整HTTP编辑/历史/恢复/保存冷开/五图；关注实际apply至完成呈现、客户端外部等待及所有反向，不更换100ms客户端轮询以制造收益。结果提交后profile-r48沿r47的27阶段/32替换四窗，不再新造探针。tmp额度1GiB，版本0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停和拒删目标不动，不push/tag。
+
+实施/CPU检查点：C源311264e2e71b179e1bb0e5e735b5aa0abfa3d715→主线9c15f245d3f200f73549ca09d9e6efde0ca02bb1，仅lifecycle.go增加13/删除1行。原20ms到期照常，不足时短读锁遍历goals对应Job，仅两种等待帧状态置pollFrame；renderer调用仍在锁外。finishPresentedJobsLocked、时间戳和GPU调用未改。根active-frame-receipt-cpu-r0三旧父首次通过（包0.910s/exit0/stderr空），保来源/状态/命令/实际遥测off/jsonl；C active-frame-receipt-compile-r0也通过。未新增测试台架/race/全仓，旧父只证匹配边界，不能冒新时机验收。干净WT已标准Git移除，累计89；实图与性能尚待。
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 
