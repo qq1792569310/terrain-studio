@@ -57,6 +57,8 @@
 
 原件profile-overlay-r39、profile/xfsj-profile-r39、profile-comparison-r39.json、profile-{cum,rect-author,drag-author}-r39.txt及profile-r39源/status/命令/Go环境。75个新WT已清；第四十一/四十二批临时.test.exe及对应go-work清理命令被自动审批以“blocked by policy”拦截，进程创建前拒绝，零删除。保留这些临时产物，不绕过或重试；正式/诊断EXE、modfile、日志和旧拒绝目标保持。该清理限制不影响已完成产品/验证，GPU继续复用原gpu-r4。
 
+下一大头只读定位（同次r39原件，未补跑）：主发布9.57CPU秒中RIBB发布2.09、附件1.08、PRE2参数0.91、事件0.70、beginEffects0.69、planRibbonFrame0.69为inclusive且部分相互包含。Freeze现为小头浅拷贝，1.24CPU秒主要来自publication.rehash0.85和state.hash0.37；不能沿“深克隆整个publication”的假设施工。原件profile-publish-cum-r39.txt、profile-freeze-lines-r39.txt已保存。根下一步先核整段帧状态/摘要的实际读者及共享所有权，尚无新产品授权，不因单个hash名称直接改来源门或换算法。
+
 ## 第四十一批屏外普通模型的CPU效果节点合同（2026-11-08）
 
 根完成限定补充计数：r6源3a41c7f、产品1e939a8，352源/17234实例，真实scene1/token4/submission4/device1后退出。非RIBB普通模型17199实例；默认隐藏动态6591实例，原Full槽95415/Needed88166，所有CPU效果根及祖先并集35556。其中未降频的970实例Needed28450→14287；已降频5621实例59716→21269。联合根包括PRE2、ATCH、PREM、LITE及可视EVTS，无根落在原Needed外。r5只看PRE2的子集已按250ms更新，故不单独施工那个窄子集。两个census均非性能测量，不拿冷节点差额当帧率比例；原件node-consumers-r5/r6的source/result/census/summary与构建/启动记录保留。新profile-r37中普通节点worker4.47CPU秒、prepareSampleBatch2.96秒及约2.95GB分配为当前直接依据。
