@@ -30,27 +30,28 @@ type work struct {
 	reuse *sceneimport.Prepared
 }
 type event struct {
-	job             string
-	generation      uint64
-	doc             *editdoc.Document
-	prepared        *sceneimport.Prepared
-	delta           *editdoc.ChangeSet
-	err             error
-	playback        *work
-	terrainView     *work
-	mapWeather      *mapWeatherWork // R85d：terrain.view ShowMapWeather随terrainView同事件
-	weather         *weatherWork
-	profilePrepare  *profilePrepareWork
-	reply           chan error
-	modelClock      *playbackClock
-	modelRecovery   *render.ModelRecoveryState
-	shadowRecovery  *render.FixedShadowState
-	cliffRecovery   *render.CliffRecoveryState
-	surface         *terrainSurface
-	recoveryCapture bool
-	recoveryOrder   uint64
-	maintenance     bool
-	authorPolicy    *sceneimport.PolicyHolder
+	job              string
+	generation       uint64
+	doc              *editdoc.Document
+	prepared         *sceneimport.Prepared
+	delta            *editdoc.ChangeSet
+	err              error
+	playback         *work
+	terrainView      *work
+	mapWeather       *mapWeatherWork // R85d：terrain.view ShowMapWeather随terrainView同事件
+	weather          *weatherWork
+	profilePrepare   *profilePrepareWork
+	resourceProfiles *resourceProfilesWork
+	reply            chan error
+	modelClock       *playbackClock
+	modelRecovery    *render.ModelRecoveryState
+	shadowRecovery   *render.FixedShadowState
+	cliffRecovery    *render.CliffRecoveryState
+	surface          *terrainSurface
+	recoveryCapture  bool
+	recoveryOrder    uint64
+	maintenance      bool
+	authorPolicy     *sceneimport.PolicyHolder
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -122,6 +123,9 @@ type Controller struct {
 	authorPolicy                             *sceneimport.PolicyHolder
 	profilePrepareMemos                      map[string]profilePrepareMemo
 	profilePrepareMemoOrder                  []string
+	modelImportMemos                         map[string]profilePrepareMemo
+	modelImportMemoOrder                     []string
+	resourceRecovery                         *sceneimport.Prepared
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -173,7 +177,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "playback", "terrain.view", "weather", "profile.prepare", "model.import":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -220,6 +224,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneProfilePrepareCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneModelImportCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneTerrainViewCommand(&cmd); err != nil {
@@ -374,6 +381,10 @@ func (c *Controller) worker() {
 			}
 			if item.command.Action == "profile.prepare" {
 				c.queueProfilePrepare(item)
+				continue
+			}
+			if item.command.Action == "model.import" {
+				c.queueModelImport(item)
 				continue
 			}
 			state := doc.State()
@@ -595,6 +606,10 @@ func (c *Controller) worker() {
 					value.mapWeather, value.err = c.prepareRegionWeather(item, doc, delta.Revision)
 					value.reply = make(chan error, 1)
 				}
+				if delta.ResourcesChanged {
+					value.resourceProfiles, value.err = c.prepareResourceHistory(item, doc)
+					value.reply = make(chan error, 1)
+				}
 				c.send(value)
 				if value.reply != nil {
 					select {
@@ -624,8 +639,14 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 		c.finishLoadError(item, err)
 		return
 	}
-	fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
-	if err == nil && !sceneimport.SameResources(prepared, fresh) {
+	c.mu.RLock()
+	resources := c.resourceRecovery
+	c.mu.RUnlock()
+	if resources == nil {
+		resources = prepared
+	}
+	fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, resources)
+	if err == nil && !sceneimport.SameResources(resources, fresh) {
 		err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
 	}
 	if err != nil {
@@ -1014,6 +1035,9 @@ func (c *Controller) install(e event) (result error) {
 		if prepared.TopologyReady() && !validCapture {
 			return errors.New("恢复seed/runtime不在原loading/FIFO/job/generation/Q边界")
 		}
+		if err := c.preparePendingResourceRecovery(e, previous, old, revision); err != nil {
+			return fmt.Errorf("恢复导入资源暖接纳：%w", err)
+		}
 		var recoveryQuote render.TerrainRuntimeIdentity
 		if previous.RampReady() {
 			var err error
@@ -1185,6 +1209,15 @@ func (c *Controller) install(e event) (result error) {
 			c.mu.Unlock()
 			return errors.New("登记期间generation/恢复实际Q改变，旧owner保持")
 		}
+		if sameDoc && c.resourceRecovery != nil {
+			err := e.doc.AppendPathingProfiles(prepared.Scene.DocID, prepared.Scene.Revision, additionalPathingProfiles(previous, prepared), func() error {
+				return c.authorPolicy.ReplaceProfiles(previous.Manifest, prepared.Manifest)
+			})
+			if err != nil {
+				c.mu.Unlock()
+				return err
+			}
+		}
 		commitFX()
 		// 暖恢复只换一次完整checkpoint；旧flight仍持独立冻结正文及资源lease。
 		if oldEffects != nil && oldEffects.weather != nil {
@@ -1212,6 +1245,7 @@ func (c *Controller) install(e event) (result error) {
 		}
 
 		c.prepared = prepared
+		c.resourceRecovery = nil
 
 		c.renderer = r
 		// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
@@ -1229,6 +1263,8 @@ func (c *Controller) install(e event) (result error) {
 			c.weatherMemoOrder = nil
 			c.profilePrepareMemos = nil
 			c.profilePrepareMemoOrder = nil
+			c.modelImportMemos = nil
+			c.modelImportMemoOrder = nil
 		}
 		c.scene = nextScene
 		if sameDoc {
@@ -1476,6 +1512,11 @@ func (c *Controller) Job(id string) (Job, bool) {
 		v := *j.Receipt
 		j.Receipt = &v
 	}
+	if j.ModelImport != nil {
+		v := *j.ModelImport
+		v.Members = append([]string(nil), v.Members...)
+		j.ModelImport = &v
+	}
 	return j, ok
 }
 func (c *Controller) Profiles() []sceneimport.Profile {
@@ -1657,6 +1698,8 @@ func (c *Controller) Close() error {
 			c.dnc = nil
 			c.effects = EffectSnapshot{}
 			c.weather = WeatherSnapshot{}
+			c.resourceRecovery = nil
+			c.modelImportMemos, c.modelImportMemoOrder = nil, nil
 			// worker和安装事件均已退场，才解除完整尾/旧CP/阶段根的最后C持有。
 			if c.prepared != nil && c.prepared.RampReady() {
 				c.renderTail, c.renderReserved = nil, 0

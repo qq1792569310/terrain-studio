@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.17.65"
+const Version = "0.17.66"
 
 type Options struct {
 	ProjectDir string
@@ -48,8 +48,9 @@ type Command struct {
 	BrushStroke      *editdoc.BrushStroke `json:",omitempty"`
 	Playback         *PlaybackControl
 	TerrainView      *TerrainViewControl
-	Weather          *WeatherControl        `json:",omitempty"`
-	ProfilePrepare   *ProfilePrepareControl `json:",omitempty"`
+	Weather          *WeatherControl                 `json:",omitempty"`
+	ProfilePrepare   *ProfilePrepareControl          `json:",omitempty"`
+	ModelImport      *sceneimport.ModelImportRequest `json:",omitempty"`
 	Path             string
 	GameDir          string
 	EditorProfileID  string                     `json:"EditorProfileID,omitempty"`
@@ -84,7 +85,8 @@ type Job struct {
 	Playback                                                    *PlaybackReceipt
 	Weather                                                     *WeatherReceipt
 	TerrainRuntime                                              *TerrainRuntimeSnapshot
-	Resize                                                      *editdoc.ResizeReceipt `json:",omitempty"`
+	Resize                                                      *editdoc.ResizeReceipt         `json:",omitempty"`
+	ModelImport                                                 *sceneimport.ModelImportResult `json:",omitempty"`
 	order, generation                                           uint64
 }
 

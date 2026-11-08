@@ -114,10 +114,10 @@ func eventStillCurrent(e event, generation uint64, docID string) bool {
 }
 func deltaSize(d editdoc.ChangeSet) int {
 	metadata := 0
-	if d.MetadataChanges != 0 {
+	if d.MetadataChanges != 0 || d.ResourcesChanged {
 		metadata = 1
 	}
-	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + len(d.Units) + len(d.Shadow) + metadata
+	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + len(d.Units) + len(d.Shadow) + len(d.ResourceMembers) + metadata
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Terrain = nil
@@ -131,6 +131,7 @@ func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.PlacementEvents = append([]editdoc.PlacementEvent(nil), d.PlacementEvents...)
 	d.Units = append([]editdoc.UnitChange(nil), d.Units...)
 	d.Shadow = append([]editdoc.ShadowCell(nil), d.Shadow...)
+	d.ResourceMembers = append([]string(nil), d.ResourceMembers...)
 	return d
 }
 func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision uint64) (render.ChangeSet, error) {
@@ -383,10 +384,15 @@ func (c *Controller) apply(e event) (err error) {
 		}
 	}()
 	if e.err != nil {
-		return fmt.Errorf("作者版本%d已保留，区域天气资源准备失败：%w", e.delta.Revision, e.err)
+		return fmt.Errorf("作者版本%d已保留，资源准备失败：%w", e.delta.Revision, e.err)
 	}
 	if err = c.renderApplyOrder(e); err != nil {
 		return err
+	}
+	if e.delta.ResourcesChanged {
+		if err = c.acceptResourceProfiles(e); err != nil {
+			return fmt.Errorf("作者版本%d已保留，导入资源接纳失败：%w", e.delta.Revision, err)
+		}
 	}
 	c.mu.RLock()
 	r, p, revision, clock, surface := c.renderer, c.prepared, c.mirrorRevision, c.playback, c.surface
@@ -499,6 +505,9 @@ func (c *Controller) apply(e event) (err error) {
 	}
 	c.mirrorRevision = d.Revision
 	c.renderAppliedLocked(d)
+	if d.ResourcesChanged {
+		c.resourceRecovery = nil
+	}
 	if c.selectedObject != nil {
 		if _, exists := p.Placements[*c.selectedObject]; !exists {
 			c.selectedObject = nil

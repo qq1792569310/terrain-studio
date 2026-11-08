@@ -25,7 +25,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "object-catalog", "profile.prepare", "editor-profile", "placements", "regions", "cameras", "region.edit", "camera.edit", "units", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "noise", "deep", "shallow", "texture", "blight", "cliff", "ramp", "composite", "terrain-choices", "special.edit", "special", "special-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences", "weather"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "object-catalog", "profile.prepare", "model.import", "editor-profile", "placements", "regions", "cameras", "region.edit", "camera.edit", "units", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "noise", "deep", "shallow", "texture", "blight", "cliff", "ramp", "composite", "terrain-choices", "special.edit", "special", "special-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences", "weather"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -289,7 +289,12 @@ func (s *Server) placements(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) validateCommand(cmd app.Command) error {
-	for _, value := range []string{cmd.ID, cmd.DocID, cmd.Path, cmd.GameDir} {
+	values := []string{cmd.ID, cmd.DocID, cmd.Path, cmd.GameDir}
+	if cmd.ModelImport != nil {
+		v := cmd.ModelImport
+		values = append(values, v.SourcePath, v.ModelPath, v.DependencyRoot, v.Name)
+	}
+	for _, value := range values {
 		if strings.Contains(value, s.token) {
 			return fmt.Errorf("命令字段不得携带会话凭据")
 		}
@@ -301,7 +306,7 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("路径过长")
 	}
 	switch cmd.Action {
-	case "open", "edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "playback", "terrain.view", "weather", "profile.prepare", "model.import":
 	default:
 		return fmt.Errorf("首期不支持该命令")
 	}
@@ -380,6 +385,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 	if err := validateProfilePrepareCommand(cmd); err != nil {
 		return err
 	}
+	if err := validateModelImportCommand(cmd); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -397,6 +405,11 @@ func safeID(id string) bool {
 }
 
 func boundedJob(job app.Job) app.Job {
+	if job.ModelImport != nil {
+		v := *job.ModelImport
+		v.Members = append([]string(nil), v.Members...)
+		job.ModelImport = &v
+	}
 	if job.Weather != nil {
 		v := *job.Weather
 		v.Diagnostics = append([]string(nil), job.Weather.Diagnostics...)
@@ -448,6 +461,11 @@ func boundedJob(job app.Job) app.Job {
 		value.DirtyChunks = append([]editdoc.DirtyChunk(nil), value.DirtyChunks...)
 		value.Pathing = append([]editdoc.PathingChange(nil), value.Pathing...)
 		value.PlacementEvents = append([]editdoc.PlacementEvent(nil), value.PlacementEvents...)
+		if len(value.ResourceMembers) > 256 {
+			value.ResourceMembers = value.ResourceMembers[:256]
+			job.DeltaTruncated = true
+		}
+		value.ResourceMembers = append([]string(nil), value.ResourceMembers...)
 		job.Delta = &value
 	}
 	if job.Brush != nil {

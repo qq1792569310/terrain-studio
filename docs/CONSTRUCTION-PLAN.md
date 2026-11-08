@@ -7,7 +7,7 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 用户新授权：外部模型及依赖导入、自动创建非单位物编并接通放置/历史/保存；大范围性能目标不自动恢复。 |
-| 版本 | 0.17.65资源装配检查点；A已合b0017bc，B e03a895及特殊固定来源修复已验，下一步合C的0.17.66。FW7bcb102／libs14ec固定。 |
+| 版本 | 0.17.66三层完整实现检查点；A b0017bc、B 1345d07及C b63a1d3已集成，定向CPU通过，实际产品验证待执行。FW7bcb102／libs14ec固定。 |
 | 阶段 | 根已确认现行缺口和真实样本，按下方合同分派资源作者、资源装配及HTTP/MCP宿主施工。 |
 | 基线提交 | 1997ecf8cc2b99113cd5b4ab55c013652f1ebd62；前轮功能/性能证据仍归0.17.62实际来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
@@ -36,6 +36,8 @@
 A源0681f25完成资源作者/历史/保存与最小连续resize成员保留。根首轮三个CPU父中读面隔离和历史/memo通过；保存父唯一失败是fakeSaveDocument已有w3c/w3r/Units.doo缺席却被新夹具期望遗漏，产品写集正确。A仅修独立Missing预期，根只复跑该父通过（0.309秒），patch见scratch-model-import-author-compile-r2/resource-save-missing.patch，与原实现一起进入0.17.64。原首轮失败jsonl保留；无产品变更来迎合夹具、未重跑已过父。资源作者及历史沿StampOnly TerrainPlan推进GroundStamp/Order，不破坏后续维护。实图/剩余两层仍待验收。
 
 B源e03a895完成26个白名单文件；根sceneimport两个新父及原profile.prepare/共享纹理两个直接父全部通过（1.047秒），MDX路径改写父和imp保序父通过。C b63a1d3联合编译后，协议父、命令形状及旧profile资源接纳父通过；新Worker历史父捕获真实恢复问题：普通新w3d被纳入特殊地形固定U字段来源，导致原固定资源门拒绝。根定位special_fields整表来源Key与special_universe原U比较，B仅在含导入缓存的同Doc特殊准备范围用真实原始Doc读面并隔离两条来源事实，普通Sources退出后恢复当前有效w3d；保全部U/Height/raw门。补丁assets-special-source-static/special-original-source.patch随65集成，C测试未改，失败父独立复跑通过（0.795秒）。原失败记录保留，不把此问题归为夹具或删除断言；真实GPU、原图SaveAs与冷开仍待。
+
+C源b63a1d3保持既有队列/回执/预算槽，候选读取编译完成后才预扣提交槽，避免导入期间关闭原图后台帧准备。根受影响父共计A3、sceneimport4、mdx1、imp1、app3、observe1，按上述初错/修复范围通过，不称同一EXE整仓测试。根实图工具复用原common启动/HTTP/MCP/截图和已验audit.exe，只追加本功能流程；同Doc两外部实际包，再用已导入ModelPath生成普通装饰物与可破坏物各一个，共四个普通DOO实例，单位数据写集必须保持不变。撤销第二包后将本轮私有模型副本改名，证明Redo/重放不读外部；F盘原件不改。完成暖恢复、SaveAs、保存后Undo/Redo Dirty、新PID冷开和原机位正常FPS短窗；未扩大旧功能矩阵。
 
 ## 0.17.60客户端自动发现与资源补缺（2026-11-08）
 

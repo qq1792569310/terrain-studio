@@ -88,7 +88,7 @@ R22已消费用户既有[KKWE实测与静态交付](R22-KKWE-DELIVERED-EVIDENCE.
 | GET `/v1/terrain`、`/v1/pathing` | 同 Doc/revision 的有界矩形完整 7B 点或 pathing 正文 |
 | GET `/v1/terrain-choices` | `ramp_entries`/`ramp_materials` 小页，绑定当前完整作者表和真实可达来源 |
 | GET `/v1/units`、`/v1/regions`、`/v1/cameras`、`/v1/object-catalog` | 同 Doc/revision 分页的单位／物品、区域、地图镜头与对象类型目录 |
-| POST `/v1/commands`；GET `/v1/jobs/{id}` | open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、shadow.bake、map.resize、map.bounds、profile.prepare、brush.begin/stamp/end、brush.stroke、undo、redo、save、recover、playback、terrain.view、weather 及各 Job 终态 |
+| POST `/v1/commands`；GET `/v1/jobs/{id}` | open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、shadow.bake、map.resize、map.bounds、profile.prepare、model.import、brush.begin/stamp/end、brush.stroke、undo、redo、save、recover、playback、terrain.view、weather 及各 Job 终态 |
 | POST `/v1/camera` | 实际相机代；没有原子相机 CAS 承诺 |
 | GET `/v1/playback`、`/v1/model-sequences` | 有界运行体/动作查询 |
 | POST `/v1/captures`；GET/DELETE `/v1/captures/{id}` | 显式截图请求、结果与释放 |

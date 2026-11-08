@@ -16,7 +16,6 @@ type profilePrepareMemo struct {
 }
 
 type profilePrepareWork struct {
-	published          bool
 	item               work
 	fingerprint        [32]byte
 	doc                *editdoc.Document
@@ -150,7 +149,7 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 		})
 		return nil
 	}
-	doc, previous, r, fx, clock, policy := c.doc, c.prepared, c.renderer, c.fx, c.playback, c.authorPolicy
+	doc, previous := c.doc, c.prepared
 	if err := c.renderWriteAllowedLocked(cmd.DocID, e.generation); err != nil {
 		c.mu.Unlock()
 		return err
@@ -165,75 +164,20 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 		return errors.New("对象准备候选为空")
 	}
 	noop := w.candidate == w.snapshot
-	var candidate *sceneimport.Prepared
-	if !noop {
-		if r == nil || fx == nil || clock == nil || policy == nil {
-			c.mu.Unlock()
-			return errors.New("对象准备所需资源owner未安装")
-		}
-		candidate = rebaseProfileCandidate(w.candidate, previous, state.Revision)
-	}
+	candidate := w.candidate
 	c.mu.Unlock()
 	if !noop {
-		commit, abort, err := r.PrepareObjectResources(candidate.Scene)
-		if err != nil {
-			return err
+		var additions []editdoc.PlacementPathingRule
+		for _, rule := range candidate.PathingRules.Placements {
+			if rule.TypeID == cmd.ProfilePrepare.TypeID && rule.Variation == cmd.ProfilePrepare.Variation {
+				additions = append(additions, rule)
+			}
 		}
-		defer func() {
-			if !w.published {
-				abort()
-			}
-		}()
-		err = c.runtime.run(w.item.ctx, func() error {
-			if c.runtime.documents[fx.docID] != fx || fx.docID != cmd.DocID || fx.revision != state.Revision {
-				return editdoc.ErrRevisionConflict
-			}
-			// 只为新增模型取一次播放元数据；现有锚点、时钟、实例和FX正文不动。
-			assets := make(map[playbackAsset]playbackDefinition, len(candidate.Scene.Models))
-			for key, value := range clock.assets {
-				assets[key] = value
-			}
-			for _, model := range candidate.Scene.Models {
-				key := playbackAsset{model.Key, model.SourceKey}
-				if _, ok := assets[key]; !ok {
-					value, _, err := modelPlaybackDefinition(model)
-					if err != nil {
-						return err
-					}
-					assets[key] = value
-				}
-			}
-			nextFX := *fx
-			nextFX.assets, nextFX.textures = preparedEffectCatalog(candidate)
-			var additions []editdoc.PlacementPathingRule
-			for _, rule := range candidate.PathingRules.Placements {
-				if rule.TypeID == cmd.ProfilePrepare.TypeID && rule.Variation == cmd.ProfilePrepare.Variation {
-					additions = append(additions, rule)
-				}
-			}
-			// 单位类型准备不追加寻路profile（D-02：单位不贡献编辑器pathing）。
-			unitType := w.candidate.UnitItems != nil && w.candidate.UnitItems.File == nil
-			if len(additions) != 1 && !(unitType && len(additions) == 0) {
-				return errors.New("对象准备缺少唯一寻路profile")
-			}
-			c.mu.Lock()
-			defer c.mu.Unlock()
-			if c.closed || c.generation != e.generation || c.doc != doc || c.prepared != previous || c.renderer != r || c.fx != fx || c.playback != clock || c.mirrorRevision != state.Revision || c.renderBlocked {
-				return editdoc.ErrRevisionConflict
-			}
-			return doc.AppendPathingProfiles(state.DocID, state.Revision, additions, func() error {
-				if err := policy.ReplaceProfiles(previous.Manifest, candidate.Manifest); err != nil {
-					return err
-				}
-				commit()
-				w.published = true
-				fx.assets, fx.textures, clock.assets = nextFX.assets, nextFX.textures, assets
-				c.prepared = candidate
-				c.recovery, c.modelRecovery, c.cliffRecovery = nil, nil, nil
-				return nil
-			})
-		})
-		if err != nil {
+		unitType := w.candidate.UnitItems != nil && w.candidate.UnitItems.File == nil
+		if len(additions) != 1 && !(unitType && len(additions) == 0) {
+			return errors.New("对象准备缺少唯一寻路profile")
+		}
+		if err := c.acceptProfileResources(w.item.ctx, doc, previous, candidate, e.generation, state.Revision, state.Revision, additions); err != nil {
 			return err
 		}
 	}

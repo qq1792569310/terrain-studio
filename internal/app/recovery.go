@@ -103,7 +103,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "terrain.palette" || action == "terrain.global" || action == "shadow.bake" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "model.import" || action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "terrain.palette" || action == "terrain.global" || action == "shadow.bake" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {
@@ -482,6 +482,14 @@ func prepareModelRecovery(clock *playbackClock, checkpoint *render.ModelRecovery
 		return nil, errors.New("模型checkpoint与作者/控制代不一致")
 	}
 	next := clock.clone()
+	// 目录只追加；普通恢复沿原冻结播放定义，只有未接纳导入才补缺失项。
+	if len(fresh.Scene.Models) > len(next.assets) {
+		assets, err := preparePlaybackAssets(next.assets, fresh)
+		if err != nil {
+			return nil, fmt.Errorf("恢复追加播放资源：%w", err)
+		}
+		next.assets = assets
+	}
 	for _, delta := range fresh.Scene.PendingShadowChanges {
 		if err := acceptWaterTransition(next, fresh, delta.TerrainPlan); err != nil {
 			return nil, fmt.Errorf("恢复真实ensure版本%d：%w", delta.Revision, err)
