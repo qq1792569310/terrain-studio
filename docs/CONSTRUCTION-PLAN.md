@@ -6,16 +6,32 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十九批：作者/相机到达时提前停止未ready预览候选。 |
+| 轮次 | 第五十批：地形完整资格cell的有界批并行。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式2a807de／perf-model-frame-preempt-r49，build-r49 ready。 |
-| 阶段 | 第四十九批实现、正常实图及阶段后profile闭合；矩形apply与小笔Undo在两类运行均回落，剩余反向如实保留，综合优化继续。 |
-| 基线提交 | 28843e9（产品eb5f002、夹具b016205）；正常92abf3b/combined-r48，profile-r45源d6bdc07。 |
+| 阶段 | 根已完成r46作者/节点主链筛选及只读寿命审定，确认先并行整个资格cell段，待新C实施。 |
+| 基线提交 | df62bd9（产品3ce9262）；正常2a807de/combined-r49，profile-r46源1644359。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C限app候选私有取消、Submit/SetCamera/HostState接线及准备核粗阶段退出，新/旧相关父测试；不扩renderer/FW/公开协议。 |
-| 下一步 | 根沿r46审定普通节点准备/主发布冻结的整段数据访问，并兼看作者维护；不继续取消/投影小修，不把五项身份检查当完整性重验删除。 |
+| 本批白名单 | C限sceneimport/topology_policy.go及就近私有terrain_cell_batch.go、新terrain_cell_batch_test.go；不改editdoc/mdx/render/FW/公开协议或旧expected。 |
+| 下一步 | C实施只读资格批次与现Native前后根借读；根五父CPU/新父race及完整实图，再更新profile-r47。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 节点worker4.53CPU秒/主发布11.66秒仍为大头；GPU迁移须先区分实际数学与CPU实例/身份/冻结访问，未批准下一产品改动。 |
+| 待证假设 | 矩形作者0.31CPU秒中资格0.09、cell0.07；有界并行和免逐点共享锁可能缩短作者延迟，实际竞争/小笔开销待实图。 |
 | 最近验证 | 正式2a807de/combined-r49与profile-r46源1644359四窗均首次通过；26阶段30替换；87个新WT已清，新测试产物拒删/零删除边界见下。 |
+
+## 第五十批完整资格cell批并行合同（2026-11-08）
+
+根沿已完成r46展开作者与节点行级pprof，没有另跑旧实图。矩形三作者共0.31CPU秒，完整资格0.09（约29%）、其中QualificationCells回调0.07（约23%）；计划构造0.10、Native差分0.04秒，均有包含关系。先处理整段资格cell，符合编辑≥渲染；不追单个ProjectAuthor算术。普通节点worker4.53秒中ValidateReframe1.75只读五个头部身份条件，不能删除，当前不按函数名把它当正文重验。原件profile-author-{wide,lines}-r46.txt、profile-node-lines-r46.txt；行级源码为overlay后插入探针的行位，归因按实际调用对齐。
+
+work82的局部重建、空间索引和按实际消费者组织工作继续采用；其中“全量CPU粒子/不停屏外”已过时，当前GPU普通PRE2驻留及屏外降频已落地，不重做。资格结果须在CPU作者提交前得到，当前支出是投影/资源资格/遍历，搬GPU仍需上传并读回；本批先用现代Go对同笔不可变只读输入并行，不仿旧D3D流式策略。主发布/节点保持后续大方向，但本批优先可直接缩短作者段的完整工作。
+
+- 新C GPT-6.1 Sol/max，tmp/wt/perf-terrain-policy-batch、codex/perf-terrain-policy-batch。只改internal/sceneimport/topology_policy.go，可新增terrain_cell_batch.go；新terrain_cell_batch_test.go，不改旧expected。C只具体实施/gofmt/sceneimport静态编译；根研究、测试、合并、清理。无二级代理，非上一异步帧owner改造的延伸，不复用其施工范围。
+- 保checkTerrainPlan前半原身份/预算/special/水来源/作者净证检查及次序。仅把后半Cells→Points四邻格→Chunks十六格的唯一cell只读工作交有界批次；保原三个遍历顺序、范围错误、去重、静态资格、四角标志和前后岸浪选择，不能少读资格、换成仅脏点或按完成先后选错误。
+- 沿已有checkedCells位集由调用线程顺序收集唯一cell，固定至多512项一批；单批按连续原序分段，至多min(GOMAXPROCS,4)个worker，小于128项沿原串行。每批全部join，按最早原序错误返回；不建常驻池、任务队列、全图新索引、每点缓存或新配额。去重位在入批时由单线程置位，不让worker并发写位集。
+- 保首错的具体要求：如果后面的cell/point/chunk范围错误先在收集端发现，必须先完成此前已收集项，前项的真实政策错误优先，再返回范围错误。三个资格流各自末尾flush；自动满批失败立即停止原yield。不改最早失败身份/文字，不回填或取消仍需join的worker。可用一个私有批次finish(err)合并此前检查与收集错误，不能扩通用调度框架。
+- 根已核editdoc.checkPoliciesTerrain持作者写锁，在同步政策返回后才expire View；PolicyHolder原子取得不可变Manifest，withProfile只COW对象目录。Native前后根不可变，ShoreCellRead无共享scratch。允许在原Info身份门之后捕获in.View.NativeBefore/After，并仅在二者都有值时在此次函数内借用现terrainPrefixRead进行cell投影/岸浪；worker全部join后返回，不逃逸该调用、不改公开View/expire合同。无Native时沿原View接口，不制造源或降格坏读。
+- 复用terrainPrefixRead时必须携带现p.WaterInfo的hasWater/BeforeCreated/AfterCreated，不能因waterCreated接口存在而跳过原plan水创建态。作者净证点仍走原in.View.Point保持完整Before/After证明；现composite路径与terrainPrefixRead本身算法不变。这里只消除有Native的cell阶段逐点共享RWMutex竞争，不删除公开调用期检查或实际Doc/Revision门。
+- 新父TestTerrainPolicyCellBatchAcceptance用实际Document/原生Plan/Manifest触发超过一批的合法作者/历史资格；证明所有原资格都检查，明确多个失败时原序首错、失败不接纳、无Native仍原读面及Native快读的水创建态。可在同父用通道控制独立cell回调确认确实并行和稳定错误顺序，不用sleep时限比较或只测调度helper。输入/预期来自合法构造和事前声明，不读归档。
+- 根sceneimport五父：新父、TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan、TestR11SceneImportRampPolicyKeepsNativeMixedContext、TestShorePolicyUsesObservedWetCorners、TestTerrainGlobalGateMatchesPerPointClosure；race仅新父一次。现editdoc/帧/全仓/FW旧套件不重跑，错误回C修因并只复验受改范围。
+- 正常build-r50/combined-r50沿原图、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及五图，Present/pose并列；重看矩形作者和拖动，小笔调度反向也保留。正常结果先提交，再profile-r47复用26阶段/30替换四窗；独立GPU算法未动不重复pass测试。tmp额度2GiB，0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停及所有拒删目标不动，不push/tag。
 
 ## 第四十九批未ready候选抢占合同（2026-11-08）
 
