@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第四十九批：作者/相机到达时提前停止未ready预览候选。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式92abf3b／perf-model-frame-overlap-r48，build-r48 ready。 |
-| 阶段 | C完整实现已合主线，根三父CPU/两父race首次通过，待正常实图与阶段后profile；第四十八批证据保留。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式2a807de／perf-model-frame-preempt-r49，build-r49 ready。 |
+| 阶段 | 三父CPU/两父race及正常实图首次通过，矩形/小笔Undo改善，拖动Undo/Redo反向，待阶段后profile。 |
 | 基线提交 | 28843e9（产品eb5f002、夹具b016205）；正常92abf3b/combined-r48，profile-r45源d6bdc07。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C限app候选私有取消、Submit/SetCamera/HostState接线及准备核粗阶段退出，新/旧相关父测试；不扩renderer/FW/公开协议。 |
-| 下一步 | 同脉络C实施准备中抢占，根三父CPU/两父race及完整实图，阶段后profile-r46；优先看矩形/小笔Undo分段和正常FPS保留程度。 |
+| 下一步 | 提交本批正常结果后更新profile-r46，按新热点决定下一施工；继续优先编辑/主要CPU路径。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 新工作到达后在大计算阶段之间停止候选，可能减少旧预览与作者并行争用及owner等待；不承诺矩形全部回退都来自该路径。 |
-| 最近验证 | C源d0b981b→主线3ce9262，三父CPU1.212s/两父race2.851s首次通过，87个新WT已清；本批尚待实图。 |
+| 待证假设 | 正常矩形作者至Apply缩短约10ms，不能全归因候选；拖动Undo/Redo及稳态Private反向待新profile区分，不重复旧组取更好数值。 |
+| 最近验证 | 正式2a807de/combined-r49完整实图首次通过，60.055Present FPS/60.155pose每秒，三父CPU/两父race及五图通过；87个新WT已清。 |
 
 ## 第四十九批未ready候选抢占合同（2026-11-08）
 
@@ -33,6 +33,14 @@ r45正常/诊断均见矩形apply反向，仍沿编辑≥渲染优先。根已�
 实施/定向检查点：C源d0b981b42e3ed1a4196e66cd25d81b8be9f3236f→主线3ce92620dff923e23967e45bace2609da92153b2，五文件246增/4删。四个生产文件只增加候选私有ctx/cancel、捕获不变DocID/Simulation、实际变化通知及九个粗阶段检查；同步decide=nil路径不读新ctx，offer之后没有取消检查，原无失败交换/确认保持。186行新父通过真实节点剔除查询卡住准备，覆盖合法入队、相机、尺寸、挂起、Finish拒绝和已到事件；相同状态/相机及失败请求不取消。GPU期间新作者仍接纳驻留正文，原序号重送且新job未被旧帧完成。
 
 根model-frame-preempt-cpu-r0三父首次通过（包1.212s）；model-frame-preempt-race-r0新优先取消与Controller生命周期两父首次通过（包2.851s），均exit0/stderr空。保留C源、空工作区、实际遥测off及source/status/go-env/command/jsonl/exit原件；C静态编译model-frame-preempt-compile-r0也exit0。未复跑前批九父/全仓/FW/GPU/GUI。干净新WT已标准Git移除，累计87；性能仍待正常实图，CPU取消可达不等同延迟改善。
+
+正常实图检查点：正式2a807de9caa2f3ad091821584779c18424b850fb（产品3ce9262），build-r49 ready/exit0/source preserved。combined-r49首次完整流程通过：三类HTTP/历史/暖恢复/保存审计/新PID冷开，3110成员/9927点，仅doo/w3e/wpm改变，无增删/内部修改，前缀/写集和冷开全点一致。返回/冷开各128 Scalar，revision35/1、sample2779/40；五处Render.LastError空。两聚焦51模型/159发射器/12非空条带/424顶点、WordIndices312/384，目标pose/Frame/Camera匹配；根看五图未见明显新增失真，限本图机位/动画时刻，不冒像素或严格首Present。
+
+正常r48→r49：58.605→60.055Present FPS（1204/20.0483s，增2.47%），两窗pose601/605、Present600/604，总pose60.155/s保持分列，不从采样边缘差值声明严格逐帧对应。CPU26.784→26.474ms/Present（少1.16%），开图8.476→8.305s、保存1.776→1.794s。稳态Private1517.385→1526.045MiB（多8.660），恢复后1800.07→1690.22（少109.85）、峰1800.74→1780.47（少20.27），全程内存回落不单归因本批取消。GPU16672项，Capacity=Requested438030，live308907/visible6048/draw19、Storage20904120非物理显存。
+
+正常服务端小笔apply/undo/redo52.50/55.56/45.39→49.57/43.51/47.78ms，客户端142.93/156.81/155.86→168.10/152.80/154.83ms，apply客户端和Redo服务端反向。拖动服务端158.13/76.57/73.90→150.21/87.92/92.28ms，Undo/Redo反向；apply作者84.25→74.20、作者至Apply20.61→31.27、尾53.27→44.74，分段互反；客户端248.25/154.38/170.67→267.31/139.60/183.85ms。矩形服务端232.52/175.88/165.69→218.43/171.32/168.87ms，作者138.56→141.06略反向、作者至Apply42.74→32.71、尾51.21→44.67改善，仍比r47的210ms慢约8ms；客户端356.43/282.02/259.66→271.77/260.07/308.89ms，Redo反向。含100ms轮询等外部时间不全归网络，分段中位不相加；同图/机位、新PID、暖10秒/两10秒窗，无并行编译/测试，单次无统计显著承诺。原件normal-comparison-r49.json、profile/xfsj-combined-r49、build-r49，正常汇总仅追加一次，提交后profile-r46。
+
+清理补记：87个新WT已移除。根尝试删除第48/49批四个已完成test.exe及八个go-work路径，自动审批在CreateProcess之前拒绝，仅报blocked by policy，命令未执行、零项删除。精确目标见model-frame-cleanup-r0.json；正式/诊断程序、module、所有验证原件及旧拒删目标保持，不换命令/工具重试，已向用户说明。
 
 ## 第四十八批单候选帧重叠合同（2026-11-08）
 
