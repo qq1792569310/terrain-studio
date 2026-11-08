@@ -28,7 +28,9 @@
 
 实图三类HTTP编辑、Undo/Redo、同Doc恢复、新帧、SaveAs独立审计及同EXE新PID冷开首次通过。9927点变化、3110成员，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集保全、冷开全点一致。返回/冷开各128项Scalar，sample2036/31、revision35/1。根已看默认/广角/返回PNG，未见明显新增失真，限该图三机位，宿主/渲染LastError均空。稳态GPU16672项、438030容量与RequestedCapacity相同、308412存活，默认/广角/返回可见6035/6071/5954、draw19/21/19；StorageBytes20904120不等于驱动物理显存。
 
-本批依据profile-r38和实际策略读者取消重复作者计算，未改已有Query算法或缩资格范围。正常结果提交后更新profile-r39四窗，核作者实际成本及热点迁移；四窗不含恢复，不能靠它解释正常恢复峰值。上批GPU统计0.109ms/packet0.725ms保持gpu-r4原来源，不重测。
+阶段后profile-r39已完成（源096937d、24阶段/28替换）：16个拖动Stamp115.876→86.110ms（少25.69%），整笔145.141→106.374ms（少26.71%）；矩形planTerrain采样0.24→0.11CPU秒、PrepareAuthor0.14→0.06，直接作者计算减少。拖动/矩形apply服务端212.40/284.70→179.58/251.73ms，但拖动呈现尾和矩形作者至Apply反向；小笔画Stamp更快，完整服务端几乎持平。三窗维护总量基本未变。
+
+稳态主发布仍13.653ms、节点1.416、renderer4.546；每Present分配15.344MiB/malloc19497，26自然GC/0强制，与上批接近。诊断42.787FPS/32.126CPUms每帧单列，正常仍43.382/30.749。[新profile对照](../tmp/perf-20261107/profile-comparison-r39.json)。下一方向为主发布整段，不继续已缩小作者路径的细项。四窗不含恢复，不能解释正常恢复峰值反向。上批GPU统计0.109ms/packet0.725ms保持gpu-r4原来源，不重测。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r41/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r41/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r41/build-result.json)。75个新开发WT已合并清理；下一阶段路线只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
