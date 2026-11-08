@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+已进入author_committed/state_accepted且有frame goal的作业，可每owner轮消费已存在的真实完成呈现回执；无实际待帧目标仍保原空闲读取节拍。消费频率不改变goal匹配、GPU完成/Present门和Receipt原时间戳，准备完成不能冒作呈现。
+
 地形完整资格cell可按原Cells→Points邻格→Chunks邻格顺序去重收集，并以有界只读批次并行；每批join后仍取最早原序错误。合法政策调用内可借已有不可变Native前后根，完整作者净证、实际水创建态及Doc/Revision保持，所有worker须在View失效前结束，不向外暴露新的长期读面。
 
 宿主可在完整当前帧之后启动至多一个CPU预览候选，与当前渲染提交重叠；候选在逻辑FIFO内准备，宿主确认后才接纳pose/模型/随机和参数序号。新的owner完成入口须先解决候选，再进入UI阻塞、目标更换或退出；renderer/DNC与全部GPU操作仍在宿主线程。过期候选在GPU准备前放弃，已交GPU准备的输入按原失败重送语义接纳，不能漏驻留增量。具体施工和验证见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。
