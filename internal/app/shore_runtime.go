@@ -67,6 +67,7 @@ type effectDocument struct {
 	events                    *eventState
 	eventGround               *eventGround // R89：SPL/FPT出生时的水位与地表footprints查询；暖恢复随新Prepared替换
 	scalarObjects             scalarObjectTable
+	scalarSpare               []scalarObjectState
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
 	residentPRE2              bool
@@ -687,6 +688,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		}
 		proposed := *d
 		proposed.objectSpare = nil
+		proposed.scalarSpare = nil
 		proposed.scalarObjects = scalarObjects
 		proposed.chunks = make(map[uint32][]effectModel, len(d.chunks)+len(chunks))
 		for index, models := range d.chunks {

@@ -47,10 +47,26 @@ type scalarObjectState struct {
 	deferred       bool
 }
 
-// 身份布局冻结，值列只由本次作者事务或帧候选写入；旧表不会被候选复写。
+// 身份布局冻结，值列只供同步作者事务或帧候选。长期读者持另行冻结的结果。
 type scalarObjectTable struct {
 	index  *ordinaryResultIndex
 	states []scalarObjectState
+}
+
+// 借出帧备用列。节点准备成功时逐槽写入，因此无需预复制活列。
+func (d *effectDocument) borrowFrameScalars() scalarObjectTable {
+	states := d.scalarSpare
+	d.scalarSpare = nil
+	count := len(d.scalarObjects.states)
+	if cap(states) < count {
+		states = make([]scalarObjectState, count)
+	} else {
+		if count < len(states) {
+			clear(states[count:])
+		}
+		states = states[:count]
+	}
+	return scalarObjectTable{index: d.scalarObjects.index, states: states}
 }
 
 func (t scalarObjectTable) slot(id render.ObjectID) (int, bool) {

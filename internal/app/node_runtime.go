@@ -137,12 +137,11 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 }
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
-func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, bindings *ordinaryFrameBindings, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absoluteMS uint32, frozen bool, culled doodadCullSelection) (scalarObjectTable, error) {
+func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, bindings *ordinaryFrameBindings, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absoluteMS uint32, frozen bool, culled doodadCullSelection, out scalarObjectTable) error {
 	// 候选拥有独立值列，旧列与hint只读；成功整帧接纳前不会替换活表。
-	index := d.scalarObjects.index
-	out := scalarObjectTable{index: index, states: make([]scalarObjectState, len(d.scalarObjects.states))}
+	index := out.index
 	var batch mdx.NodePoseSampleBatch
-	err := parallelFrameRange(len(out.states), func(i int) error {
+	return parallelFrameRange(len(out.states), func(i int) error {
 		slot := index.slots[i]
 		id := slot.id
 		before := d.scalarObjects.states[i]
@@ -202,10 +201,6 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 		out.states[i] = before
 		return nil
 	})
-	if err != nil {
-		return scalarObjectTable{}, err
-	}
-	return out, nil
 }
 
 func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.ClassicTime, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, globalRevision uint64) error {

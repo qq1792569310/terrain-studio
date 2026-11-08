@@ -145,8 +145,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		plan.system = candidate
 		objects := d.borrowFrameObjects()
-		spare := objects.values
-		defer func() { d.objectSpare = spare }()
+		objectSpare := objects.values
+		defer func() { d.objectSpare = objectSpare }()
 		chunks := make(map[uint32][]effectModel, len(d.chunks))
 		frozenClock := *clock
 		frozenClock.water = nil
@@ -164,8 +164,10 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		absolute := uint32(now.Sub(anchor) / time.Millisecond)
 		frozen := clock.paused || clock.suspended || d.poseSuspended
 		ordinaryBindings := clock.bindOrdinaryFrame(d.scalarObjects, objects.index)
-		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ordinaryBindings, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled)
-		if e != nil {
+		ordinaryStates := d.borrowFrameScalars()
+		scalarSpare := ordinaryStates.states
+		defer func() { d.scalarSpare = scalarSpare }()
+		if e = d.prepareOrdinaryNodes(clock, times, ordinaryBindings, ribbonStamp(stamp), view.NativeCamera, absolute, frozen, culled, ordinaryStates); e != nil {
 			return e
 		}
 		waterIncrement := int32(0)
@@ -512,12 +514,13 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects, ribbonStamp(stamp))
 		r.system = candidate
 		r.poseSerial++
-		spare = d.objects.values
+		objectSpare = d.objects.values
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
 		d.attachments = attachments
 		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel
 		eventFrame.commit()
 		premFrame.commit()
+		scalarSpare = d.scalarObjects.states
 		d.scalarObjects, d.reframe = scalarObjects, false
 		d.poseSuspended = false
 		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
