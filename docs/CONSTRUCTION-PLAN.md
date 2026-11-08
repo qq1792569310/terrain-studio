@@ -52,6 +52,12 @@ small/drag/rect诊断服务端apply62.20/186.35/258.05ms，作者2.09/90.47/164.
 
 原件profile-overlay-r42、profile/xfsj-profile-r42、profile-comparison-r42.json、profile-{cum,cull-lines,rect-cum,drag-cum}-r42.txt。四窗不含恢复/保存，不能解释全流程峰值。GPU未改沿gpu-r4，无新GPU/全仓/race/GUI重复。阶段范围完成，综合优化目标继续。
 
+后续只读拆解仍使用r42原件，没有重跑产品：矩形runAuthor累计0.35CPU秒，planTerrain0.12、checkPoliciesTerrain0.10、nativeDelta/NativePointView.Changes0.06、planTerrainGlobal0.05；这些有包含关系。资格格内Project0.03、checkShoreSelection0.06；第三十批湿角早退保留，ShoreCellRead的Native路径直接消费GroundView.Native，单纯缓存外部7B回调不能省这一段，暂不派这种无实际作用的改动。Native Changes按实际COW页读两遍（计数/输出），属于后续可组合项，不能仅凭0.06秒独占作者链就称大瓶颈。
+
+维护拓扑累计0.09CPU秒（矩形维护内），仍逐块按前一Native根构造、freezeStage向blight/marker消费者发布；不能直接并行整个build循环而丢中间可见顺序。pageApply与字段投影成本分散，下一步优先评估能保实际阶段结果的整批维护方式，不先改单个map/算术。其WPM前置批并行和第四十二批无变化根复用已在位，不重复实现。此路径最终由CPU作者/历史/保存立即消费，GPU方案须包括上传/读回与原阶段消费者，不能只按核内公式并行估收益。
+
+主发布备选累计9.94CPU秒；其中RIBB发布2.05、附件1.34、PRE2参数0.96、延期0.83、scalarFrameWork0.87（内含附件预算0.33）、事件0.80。普通预算已经按冻结source短计数，不重新包装成未实现的冷关联优化；逐项小优化暂缓。原件补充profile-{rect-author,rect-schedule,edit-lines,drag-stroke,publish-cum,publish-lines,topology-lines}-r42.txt，源码读面为terrain_policy/topology_policy、water/native_points_cow、cliff/schedule/topology及app/effect_frame/scalar_runtime/ribbon_runtime。下一产品合同仍未选定，这些只读结论不算实现或性能承诺。
+
 ## 第四十四批大块候选复制优化合同（2026-11-08）
 
 最新profile-r40主发布13.869ms/9.53CPU秒；alloc_space稳态WarmClone直接2.08GB、effectObjectTable.clone直接2.04GB合33.12%。行采样定位WarmClone的模型头628.82MB、发射器头1.10GB、两指针列368.56MB；membership目录274.10MB和原型map3.51MB不在本轮施工。普通GPU驻留发射器16672条不进CPU全局Step，隐藏延期不写CPU标记，多数头无需每轮复制。本轮缩减CPU所有权数据，不把身份目录搬上GPU又读回，不改GPU计算/排序/读回。
