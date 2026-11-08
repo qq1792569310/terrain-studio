@@ -136,7 +136,19 @@ func (c *Controller) tickViewAndJobs() error {
 	if err := c.freezeOwnerTerrainSchedule(r); err != nil {
 		return err
 	}
-	if time.Since(c.lastFramePoll) >= 20*time.Millisecond {
+	pollFrame := time.Since(c.lastFramePoll) >= 20*time.Millisecond
+	if !pollFrame {
+		// 仅实际待帧目标逐owner轮消费回执；失败等旧goal仍保原空闲节拍。
+		c.mu.RLock()
+		for id := range c.goals {
+			if job, ok := c.jobs[id]; ok && (job.Status == "author_committed" || job.Status == "state_accepted") {
+				pollFrame = true
+				break
+			}
+		}
+		c.mu.RUnlock()
+	}
+	if pollFrame {
 		c.lastFramePoll = time.Now()
 		status := r.FrameStatus()
 		receipt := status.LastPresented
