@@ -7,15 +7,15 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第五十一批：前台待帧作业每owner轮消费真实回执。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式5fbdccd／perf-terrain-policy-batch-r50，build-r50 ready。 |
-| 阶段 | C单文件接线已合主线，三旧父CPU首次通过，待正常nativehost实图与阶段后profile。 |
+| 版本 | 当前源码0.17.53，FW7bcb102／libs14ec固定；上一正式0.17.52／4902b31／perf-active-frame-receipt-r51，build-r51 ready。 |
+| 阶段 | C接线/三旧父CPU及完整功能通过；异常稳态有用户同时测试这一干扰，旧版窄对照55.806FPS。保留原数，独占profile待运行。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C仅internal/app/lifecycle.go的回执读取资格；不改匹配/时间戳/GPU调用，不新增工具、API或测试台架。 |
-| 下一步 | 复用帧owner C施工，根三旧父CPU与完整正常实图，提交后profile-r48沿现27阶段/32替换四窗。 |
+| 本批白名单 | 已完成lifecycle.go接线；新增版本身份internal/app/types.go、build/windows/version.rc、scripts/build.ps1，根维护现行文档。镜头与渲染问题先定位后单列施工范围。 |
+| 下一步 | 递增版本并提交当前结果；独占profile-r48沿现27阶段/32替换四窗。随后先修端口显示/相机响应与俯仰，再定位一起刷刷刷地图三处渲染差异。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 55–60FPS下额外20ms门可能错过首个可匹配回执，活跃目标逐轮消费或减少一轮等待；实际收益须看同源回执与编辑尾，不能预填一帧必省。 |
-| 最近验证 | C源311264e→主线9c15f24，app静态编译/三旧父CPU首次通过（包0.910s）；89个新WT已清，实际时机/收益尚待。 |
+| 最近验证 | C源311264e→主线9c15f24，三旧父CPU首次通过；正常三类编辑/历史/恢复/保存冷开及五图通过，755Present/37.721FPS，CPU43.481ms。旧正式窄对照1123Present/55.806FPS，CPU29.845ms。89个新WT已清。 |
 
 ## 第五十一批前台作业回执节拍合同（2026-11-08）
 
@@ -28,6 +28,20 @@
 - 正常build-r51/combined-r51沿原完整HTTP编辑/历史/恢复/保存冷开/五图；关注实际apply至完成呈现、客户端外部等待及所有反向，不更换100ms客户端轮询以制造收益。结果提交后profile-r48沿r47的27阶段/32替换四窗，不再新造探针。tmp额度1GiB，版本0.17.52/FW7bcb102/libs14ec/Go1.26及遥测off保持；原图/config/用户文件/旧暂停和拒删目标不动，不push/tag。
 
 实施/CPU检查点：C源311264e2e71b179e1bb0e5e735b5aa0abfa3d715→主线9c15f245d3f200f73549ca09d9e6efde0ca02bb1，仅lifecycle.go增加13/删除1行。原20ms到期照常，不足时短读锁遍历goals对应Job，仅两种等待帧状态置pollFrame；renderer调用仍在锁外。finishPresentedJobsLocked、时间戳和GPU调用未改。根active-frame-receipt-cpu-r0三旧父首次通过（包0.910s/exit0/stderr空），保来源/状态/命令/实际遥测off/jsonl；C active-frame-receipt-compile-r0也通过。未新增测试台架/race/全仓，旧父只证匹配边界，不能冒新时机验收。干净WT已标准Git移除，累计89；实图与性能尚待。
+
+异常定位追加：正式4902b312124c5e541275153b6f4266b606e56830的combined-r51完整功能首次通过，但两稳态窗36.369/39.072FPS（前批59.665/57.069）、开图11.522s/保存2.391s大幅反向。模型6710/发射器21349/GPU常驻16672与前批一致，五处已记Render.LastError空；本批13行分支在轮间隔已超过20ms时不进入新增goal扫描，不能未经证据就把这种全局成本上升归给该扫描或环境。保留原r51，不重跑整组。
+
+根取运行结束后的只读系统快照active-frame-receipt-system-r0.json：高性能电源方案、i7-12700H，快照不证明测试窗口内状态；未改系统设置或关闭其它程序。一次旧正式r50/5fbdccd同图窄稳态对照已完成：复用xfsj-steady-profile.py的normal入口，暖10秒、原两10秒窗，无编辑/保存/截图或重编译；仅在已有State读取中补poses/poseFPS。1123次Present及pose/20.1233s，55.806FPS/29.845CPUms每Present，开图8.780s。没有出现同幅下降，但顺序对照不能单独证明代码原因；不重复完整组取更好数值。
+
+用户随后确认异常轮期间也在运行自己的测试，资源竞争成为有实际背景的待证原因；不能把combined-r51当独占性能回归结论，也不删除其原值。用户已结束测试并明确可以安排独占计时。下一步仍沿计划内profile-r48检查异步路径和热点，不先猜测性改产品。完整正常组保存审计3110成员/9927点，仅doo/w3e/wpm变化，冷开全点一致；根已看五图无明显新增失真，边界限本图机位与动画时刻。完整分段、内存和图像证据见XFSJ-RENDER-EDIT-COST.md当前节与normal-comparison-r51.json。
+
+## 本次用户反馈与版本接线（2026-11-08）
+
+从下一提交起每个更新递增版本；首个0.17.53只同步版本身份并使原build.ps1从现app.Version读取版本，保留原CLI/PE一致核验，不新增发布框架。实施仅internal/app/types.go、build/windows/version.rc、scripts/build.ps1；根检查PowerShell语法和diff，沿计划内profile构建，不为版本字符串重复完整实图。版本来源是现常量，历史产物与证据仍记实际旧版本。
+
+B源5f4673e完成三文件接线，21增/15删；PowerShell Parser零错误，根已审diff。与本次正常结果文档一起保存为0.17.53检查点，不把静态检查冒正式PE构建通过；下一产品构建沿现脚本实际验证PE/CLI。
+
+新反馈：GUI显示MCP实际HTTP端口；右键平移/滚轮延迟；左键左右已正常但上下方向仍异常。根已见nativehost在Tick之后才Navigate，且拖动时停止后台候选，先核这条输入至新视图链。一起刷刷刷!_地形2.w3x三处差异分别为装饰物姿态、柱上特效、矩形特效缩放，用户截图为原软件观测；缺旋转数据/默认动画只是候选原因，须读取实际对象与模型后确认。只读参考V2既有实现，不恢复原软件取证，不修改原地图。施工白名单与精简验证在定位后补充。
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 
