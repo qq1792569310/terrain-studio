@@ -41,6 +41,7 @@ func TestPRE2DeferredModelUpdateAndCatchup(t *testing.T) {
 		for i, id := range model.emitters {
 			want := heads[i]
 			want.flags |= flag
+			want.headShared = false
 			e := candidate.getEmitter(id)
 			if e == nil || e == source.getEmitter(id) || *e != want || r113PRE2Pool(e) != pools[i] {
 				t.Fatal("延期应只改变候选小头的本轮标记", id, flag)

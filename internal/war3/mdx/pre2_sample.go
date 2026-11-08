@@ -353,6 +353,7 @@ func (s *PRE2System) publishParams(key PRE2ModelKey, input PRE2PublishInput, sec
 		}
 	}
 	// 半候选也保绑定，禁止前部写入后凭published=false切换策略。
+	m = s.writableModel(key, m)
 	m.nodeDomain, m.nodeDomainBound = input.NodeDomain, true
 	m.visibilityDomain, m.visibilityDomainBound = input.VisibilityDomain, true
 	if err := s.reserveDirectory(&s.active, newActive); err != nil {
@@ -367,7 +368,7 @@ func (s *PRE2System) publishParams(key PRE2ModelKey, input PRE2PublishInput, sec
 		return err
 	}
 	for _, ordinal := range m.definition.publicationOrder {
-		e := s.getEmitter(m.emitters[ordinal])
+		e := s.writableEmitter(m.emitters[ordinal])
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}

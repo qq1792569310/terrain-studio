@@ -115,10 +115,15 @@ func TestPRE2SparseStateWrites(t *testing.T) {
 		}
 	}
 
+	oldHead := *written
 	if err := first.Step(.125); err != nil {
 		t.Fatal(err)
 	}
-	r113PRE2Detached(t, written, pool)
+	current := emitter(first, 0)
+	if current == written || *written != oldHead {
+		t.Fatal("再克隆后的全局步进未分离小头或改写了旧小头")
+	}
+	r113PRE2Detached(t, current, pool)
 	r113PRE2Unchanged(t, reclone, recloneBefore)
 	again, err := before.BorrowEmitter(0)
 	if err != nil || !reflect.DeepEqual(again, frozen) {

@@ -57,9 +57,9 @@ func TestPRE2ModelIndexSharedMutation(t *testing.T) {
 				t.Fatal("暖候选未共享模型身份索引或缺项返回了其它完整身份")
 			}
 			for slot, model := range source.models {
-				if candidate.models[slot] == model || sibling.models[slot] == model || candidate.models[slot] == sibling.models[slot] ||
+				if candidate.models[slot] != model || sibling.models[slot] != model ||
 					&candidate.models[slot] == &source.models[slot] || &sibling.models[slot] == &source.models[slot] {
-					t.Fatal("暖候选未独占模型可写头和指针列", slot)
+					t.Fatal("暖候选未独占指针列或提前分离模型小头", slot)
 				}
 			}
 			branches := []*PRE2System{candidate, source, sibling}

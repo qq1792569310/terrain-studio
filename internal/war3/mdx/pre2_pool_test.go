@@ -54,6 +54,7 @@ func TestPRE2SlotDirectoryLegacySequence(t *testing.T) {
 	}
 	check("初始")
 	// 私有粒子来自公开池；分离后仅改Age，触发原swap-last/revisit死亡路径。
+	e = candidate.writableEmitter(id)
 	candidate.detachPool(e)
 	e.flags = 0x800
 	e.particles[17].Age, e.particles[15].Age = 2, 2

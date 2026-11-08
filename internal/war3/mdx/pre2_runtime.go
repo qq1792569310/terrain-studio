@@ -16,11 +16,12 @@ type pre2Emitter struct {
 	nodeDomain       ClassicNodeDomain
 	visibilityDomain PRE2VisibilityDomain
 	flags            uint32
+	headShared       bool
 	stateShared      bool
 	resident         bool
 }
 
-// 固定身份由newEmitter完整构造后只读，暖候选仅复制上面的可变小头。
+// 固定身份由newEmitter完整构造后只读，小头分离后仍借用该身份。
 type pre2EmitterIdentity struct {
 	id         uint64
 	definition *PRE2Definition
@@ -51,8 +52,9 @@ type pre2Prototype struct {
 }
 type pre2Model struct {
 	definition *PRE2Definition
-	// ID目录在模型构造后只读，时钟、绑定和退休等可写头仍由候选独占。
+	// ID目录在模型构造后只读，小头分离后仍借用该目录。
 	emitters              []uint64
+	headShared            bool
 	retired               bool
 	resident              bool
 	time                  ClassicTime
@@ -79,8 +81,10 @@ type PRE2System struct {
 	prototypes            map[PRE2PrototypeID]*pre2Prototype
 	models                []*pre2Model
 	modelIndex            *pre2ModelIndex
+	freeModelHeads        []pre2Model
 	emitters              []*pre2Emitter
 	emitterIndex          *pre2EmitterIndex
+	freeEmitterHeads      []pre2Emitter
 	freeEmitterStates     []pre2EmitterState
 	held, active, retired []uint64
 	sums                  pre2BudgetSums
@@ -217,6 +221,8 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	}
 	out := *s
 	// 已占用槽仍按首写分离；未用后缀只供源根分配。
+	out.freeModelHeads = nil
+	out.freeEmitterHeads = nil
 	out.freeEmitterStates = nil
 	if s.residentDocs != nil {
 		s.residentDocs.shared = true
@@ -232,37 +238,31 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	}
 	s.modelIndex.shared = true
 	out.models = make([]*pre2Model, len(s.models))
-	modelHeads := make([]pre2Model, len(s.models))
-	for i, m := range s.models {
-		modelHeads[i] = *m
-		out.models[i] = &modelHeads[i]
+	copy(out.models, s.models)
+	// 共享位落在指针列共同引用的小头上，临时预算浅拷贝也标记真实源根。
+	for _, m := range out.models {
+		if !m.headShared {
+			m.headShared = true
+		}
 	}
 	s.emitterIndex.shared = true
 	out.emitters = make([]*pre2Emitter, len(s.emitters))
-	emitterHeads := make([]pre2Emitter, len(s.emitters))
-	for i, e := range s.emitters {
-		// 只改真实小头的共享位，flags清理不写共享正文。
-		e.stateShared = true
-		emitterHeads[i] = *e
-		out.emitters[i] = &emitterHeads[i]
+	copy(out.emitters, s.emitters)
+	for _, e := range out.emitters {
+		if !e.headShared {
+			e.headShared = true
+			e.stateShared = true
+		}
 	}
 	return &out, nil
 }
 
-// 首次参数写只分离当前发射器的状态；粒子和槽目录延迟到实际写入。
+// 已独占小头的发射器首次参数写只分离状态；粒子和槽目录延迟到实际写入。
 func (s *PRE2System) detachEmitterState(e *pre2Emitter) {
 	if !e.stateShared {
 		return
 	}
-	if len(s.freeEmitterStates) == 0 {
-		s.freeEmitterStates = make([]pre2EmitterState, min(128, len(s.emitters)))
-	}
-	state := &s.freeEmitterStates[0]
-	if len(s.freeEmitterStates) == 1 {
-		s.freeEmitterStates = nil
-	} else {
-		s.freeEmitterStates = s.freeEmitterStates[1:]
-	}
+	state := takePRE2WriteSlot(&s.freeEmitterStates, len(s.emitters))
 	*state = *e.pre2EmitterState
 	if state.particles != nil || state.slots != nil {
 		state.poolShared = true
@@ -453,6 +453,7 @@ func (s *PRE2System) retireEmitter(id uint64) {
 	if e.flags&0x100 != 0 {
 		return
 	}
+	e = s.writableEmitter(id)
 	e.flags |= 0x100
 	if e.flags&0x800 != 0 {
 		s.retired = append(s.retired, id)
@@ -486,6 +487,7 @@ func (s *PRE2System) RetireInstance(key PRE2ModelKey) error {
 	for _, id := range m.emitters {
 		s.retireEmitter(id)
 	}
+	m = s.writableModel(key, m)
 	m.retired = true
 	s.dropReleasedModels()
 	return nil
@@ -537,14 +539,14 @@ func (s *PRE2System) Step(seconds float32) error {
 		return p2err("全局时间不是有限f32")
 	}
 	for i := len(s.active) - 1; i >= 0; i-- {
-		e := s.getEmitter(s.active[i])
+		e := s.writableEmitter(s.active[i])
 		if err := s.globalStepEmitter(e, seconds); err != nil {
 			return err
 		}
 	}
 	for i := len(s.retired) - 1; i >= 0; i-- {
 		id := s.retired[i]
-		e := s.getEmitter(id)
+		e := s.writableEmitter(id)
 		if err := s.globalStepEmitter(e, seconds); err != nil {
 			return err
 		}
@@ -557,6 +559,8 @@ func (s *PRE2System) Step(seconds float32) error {
 	s.dropReleasedModels()
 	return s.checkBudget(0, 0)
 }
+
+// 调用方持当前分支的独占小头，才能清理本轮标记或推进粒子。
 func (s *PRE2System) globalStepEmitter(e *pre2Emitter, seconds float32) error {
 	if e.flags&0x40 == 0 {
 		if err := s.stepEmitter(e, seconds); err != nil {

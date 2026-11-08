@@ -189,8 +189,9 @@ func (s *PRE2System) EnableResidentInstance(key PRE2ModelKey) error {
 		}
 	}
 	for _, id := range m.emitters {
-		s.getEmitter(id).resident = true
+		s.writableEmitter(id).resident = true
 	}
+	m = s.writableModel(key, m)
 	m.resident = true
 	s.changeResidentMembership(key.DocID, len(m.emitters))
 	return nil

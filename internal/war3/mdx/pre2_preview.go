@@ -14,7 +14,7 @@ func (s *PRE2System) DeferModelUpdate(key PRE2ModelKey) error {
 		return nil
 	}
 	for _, id := range m.emitters {
-		e := s.getEmitter(id)
+		e := s.writableEmitter(id)
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}

@@ -262,8 +262,8 @@ func TestPRE2SnapshotRenderDigestScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 私有池来自上述公开构造和发布；先分离真实池，再单独改动未被Live消费的续态。
-	e := candidate.getEmitter(candidate.getModel(f.keys[1]).emitters[0])
+	// 私有池来自上述公开构造和发布；先取得独占小头并分离真实池，再改动未被Live消费的续态。
+	e := candidate.writableEmitter(candidate.getModel(f.keys[1]).emitters[0])
 	candidate.detachPool(e)
 	e.random.value++
 	candidate.aux.indices++

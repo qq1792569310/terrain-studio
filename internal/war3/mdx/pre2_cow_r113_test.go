@@ -96,12 +96,12 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// 私有固定头来源于pre2_runtime.go；WarmClone只共享构造后只读的五项身份。
-		if first.getEmitter(id) == e || second.getEmitter(id) == e || first.getModel(key) == source.getModel(key) ||
+		// 私有小头与固定身份来自pre2_runtime.go，未写小头仍共享。
+		if first.getEmitter(id) != e || second.getEmitter(id) != e || first.getModel(key) != source.getModel(key) ||
 			first.getEmitter(id).pre2EmitterIdentity != e.pre2EmitterIdentity || second.getEmitter(id).pre2EmitterIdentity != e.pre2EmitterIdentity ||
 			r113PRE2Pool(first.getEmitter(id)) != oldPool || r113PRE2Pool(second.getEmitter(id)) != oldPool ||
 			first.getEmitter(id).pre2EmitterState != oldState || second.getEmitter(id).pre2EmitterState != oldState {
-			t.Fatal("克隆未保独立小头、共享固定身份及参数正文和两个backing")
+			t.Fatal("克隆未共享未写小头、固定身份及参数正文和两个backing")
 		}
 		if err = first.Step(.125); err != nil || r113PRE2Pool(first.getEmitter(id)) != oldPool || first.getEmitter(id).pre2EmitterState != oldState {
 			t.Fatal("全局40跳过仍复制了参数正文或改写了粒子池", err)
@@ -174,7 +174,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		e := candidate.getEmitter(id)
+		e := candidate.writableEmitter(id)
 		e.flags |= 0xc0
 		if err = candidate.globalStepEmitter(e, 0); err != nil || e.flags&0xc0 != 0 || e.pre2EmitterState != oldState {
 			t.Fatal("仅清flags分离了参数正文", err)
@@ -291,6 +291,7 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			in := r13Publish(1, .125)
 			in.Time.FrameMS = 100
 			err = candidate.PublishParams(key, in)
+			e = candidate.getEmitter(id)
 			if limit == 229 {
 				if !errors.Is(err, ErrPRE2Budget) || r113PRE2Pool(e) != pool || candidate.sums != sums || candidate.Cost().AllocatedParticles != 18 ||
 					!reflect.DeepEqual(e.particles, particles) || !reflect.DeepEqual(e.slots, slots) || len(e.live) != 4 {

@@ -31,6 +31,8 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if !validPRE2VisibilityDomain(node.info.VisibilityDomain) || !node.candidate.next.visibilityDomainBound || node.candidate.next.visibilityDomain != node.info.VisibilityDomain || m.visibilityDomainBound && m.visibilityDomain != node.info.VisibilityDomain {
 		return p2err("单node显隐执行域不符")
 	}
+	m = s.writableModel(key, m)
+	e = s.writableEmitter(e.id)
 	m.nodeDomain, m.nodeDomainBound = node.info.NodeDomain, true
 	m.visibilityDomain, m.visibilityDomainBound = node.info.VisibilityDomain, true
 	e.nodeDomain = node.info.NodeDomain
