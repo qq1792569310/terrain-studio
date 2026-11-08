@@ -78,23 +78,6 @@ func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
 	return
 }
 
-// DoodadCullSelection只读拥有一次scene/View的剔除结果，不持有场景或GPU资源。
-type DoodadCullSelection struct {
-	objects      map[ObjectID]bool
-	viewRevision uint64
-}
-
-func (s *DoodadCullSelection) Contains(id ObjectID) bool {
-	return s != nil && s.objects[id]
-}
-
-func (s *DoodadCullSelection) Count() int {
-	if s == nil {
-		return 0
-	}
-	return len(s.objects)
-}
-
 // CulledDoodadObjects复用当前scene/View的冻结选择，供同owner提前选择普通PRE2渲染投影。
 // 对象或View变化只发布新集合；renderer收集时仍取自己的当前选择，不接纳外部剔除标记。
 func (r *Renderer) CulledDoodadObjects() *DoodadCullSelection {
@@ -106,39 +89,39 @@ func (r *Renderer) CulledDoodadObjects() *DoodadCullSelection {
 
 // 实际提交的取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
 // 完整PRE2输入仍可能持有屏外实例的正文，按本帧映射和实际代次过滤。
-func (work *modelSceneWorkset) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) map[ObjectID]bool {
+func (work *modelSceneWorkset) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) *DoodadCullSelection {
 	digest.hash.Write(work.visibility)
-	objects := work.selection.objects
-	if len(objects) == 0 {
+	selection := work.selection
+	if selection.Count() == 0 {
 		return nil
 	}
 	particles := make(map[*pre2Draw]bool)
-	ribbons := make(map[*ribbonDraw]bool)
-	if f.pre2 != nil || f.ribbon != nil {
-		for _, id := range work.hidden {
-			if f.pre2 != nil {
-				if model := input.PRE2ObjectInstances[id]; model != 0 {
-					for _, d := range f.pre2.byModel[model] {
-						if d.emitter.Generation == uint64(id.Generation) {
-							d.visible = false
-							particles[d] = true
-						}
+	if f.pre2 != nil {
+		for _, id := range work.hiddenPRE2 {
+			if model := input.PRE2ObjectInstances[id]; model != 0 {
+				for _, d := range f.pre2.byModel[model] {
+					if d.emitter.Generation == uint64(id.Generation) {
+						d.visible = false
+						particles[d] = true
 					}
 				}
 			}
-			if f.ribbon != nil {
-				if model := input.RibbonObjectInstances[id]; model != 0 {
-					if m := f.ribbon.models[derivedModelKey{model, uint64(id.Generation)}]; m != nil {
-						for _, d := range m.draws {
-							ribbons[d] = true
-						}
+		}
+	}
+	ribbons := make(map[*ribbonDraw]bool)
+	if f.ribbon != nil {
+		for _, id := range work.hiddenRibbon {
+			if model := input.RibbonObjectInstances[id]; model != 0 {
+				if m := f.ribbon.models[derivedModelKey{model, uint64(id.Generation)}]; m != nil {
+					for _, d := range m.draws {
+						ribbons[d] = true
 					}
 				}
 			}
 		}
 	}
 	deniedGEOS := func(g *sampledGeoset) bool {
-		return g != nil && g.object.object.DoodadVisibility && objects[g.object.object.ID]
+		return g != nil && g.object.object.DoodadVisibility && selection.Contains(g.object.object.ID)
 	}
 	old20, old24 := f.q20, f.q24
 	out20, out24 := old20[:0], old24[:0]
@@ -161,5 +144,5 @@ func (work *modelSceneWorkset) filterDoodadDraws(input ModelFrameInput, f *class
 	clear(old20[len(out20):])
 	clear(old24[len(out24):])
 	f.q20, f.q24 = out20, out24
-	return objects
+	return selection
 }

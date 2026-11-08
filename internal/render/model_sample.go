@@ -294,7 +294,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	}
 	if f.lights != nil {
 		for _, g := range f.geos {
-			if !g.object.object.DoodadVisibility || !denied[g.object.object.ID] {
+			if !g.object.object.DoodadVisibility || !denied.Contains(g.object.object.ID) {
 				f.lights.object(g.object)
 			}
 		}

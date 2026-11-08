@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
-	"slices"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -33,8 +32,8 @@ func TestModelSceneWorksetReuseAndInvalidation(t *testing.T) {
 			t.Helper()
 			// 场景指针来自R4真实MDL夹具，只核工作集借用当前目录与视图的所有权。
 			work := r.modelSceneWorkset()
-			if len(work.collect) != len(visible) || len(work.visible) != len(visible) || !slices.Equal(work.hidden, hidden) || work.hasPRE2 || len(work.ribbons) != 0 {
-				t.Fatal("普通工作行资格不符", work.collect, work.hidden)
+			if len(work.collect) != len(visible) || len(work.visible) != len(visible) || len(work.hiddenPRE2) != 0 || len(work.hiddenRibbon) != 0 || work.hasPRE2 || len(work.ribbons) != 0 {
+				t.Fatal("普通工作行资格不符", work.collect, work.hiddenPRE2, work.hiddenRibbon)
 			}
 			for i, id := range visible {
 				row, object := work.collect[i], r.scene.objects[id]

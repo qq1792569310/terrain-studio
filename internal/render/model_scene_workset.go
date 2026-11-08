@@ -12,13 +12,14 @@ type modelSceneRow struct {
 // 同一场景对象目录和视图的有序资格，只由renderer owner建立并发布。
 // 行借实际对象与来源，不持每帧输入，也不进入帧正文或GPU flight。
 type modelSceneWorkset struct {
-	selection  *DoodadCullSelection
-	collect    []modelSceneRow
-	ribbons    []modelSceneRow
-	visible    []*objectGPU
-	hidden     []ObjectID
-	hasPRE2    bool
-	visibility []byte
+	selection    *DoodadCullSelection
+	collect      []modelSceneRow
+	ribbons      []modelSceneRow
+	visible      []*objectGPU
+	hiddenPRE2   []ObjectID
+	hiddenRibbon []ObjectID
+	hasPRE2      bool
+	visibility   []byte
 }
 
 func (r *Renderer) modelSceneWorkset() *modelSceneWorkset {
@@ -47,21 +48,22 @@ func (r *Renderer) modelSceneWorkset() *modelSceneWorkset {
 			work.visibility = appendDoodadVisibility(work.visibility, id, !row.culled)
 		}
 		if row.culled {
-			if work.selection.objects == nil {
-				work.selection.objects = make(map[ObjectID]bool, len(scene.order))
-				work.hidden = make([]ObjectID, 0, len(scene.order))
-			}
-			work.selection.objects[id] = true
-			work.hidden = append(work.hidden, id)
+			work.selection.add(id)
 		} else {
 			work.visible = append(work.visible, object)
 		}
 		hasRibbon := source != nil && source.asset.Ribbon != nil
 		if hasRibbon {
 			work.ribbons = append(work.ribbons, row)
+			if row.culled {
+				work.hiddenRibbon = append(work.hiddenRibbon, id)
+			}
 		}
 		if source != nil && source.asset.PRE2 != nil {
 			work.hasPRE2 = true
+			if row.culled {
+				work.hiddenPRE2 = append(work.hiddenPRE2, id)
+			}
 		}
 		// 屏外RIBB仍完整收集。缺源行保留给原串行收集报错。
 		if !row.culled || hasRibbon {
