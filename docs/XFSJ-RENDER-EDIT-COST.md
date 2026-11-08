@@ -26,7 +26,11 @@
 
 十三项定向CPU首次通过；组合实图三类HTTP编辑、Undo/Redo、暖恢复、新帧、保存审计、新PID冷开全部通过。3110成员/9927点，仅doo/w3e/wpm变化，无增删/内部修改，前缀/写集和冷开全点一致。返回/冷开各128 Scalar，sample2265/46。根已看五图，未见明显新增失真；两聚焦均12非空条带/424顶点，目标pose与Frame/Camera匹配，已记录Render.LastError空。限本图机位和动画时刻，非像素/严格首Present证明。
 
-阶段后profile-r44待同24阶段/28替换四窗；仅适配prepareOrdinaryNodes新的私有签名，不改埋点或口径。重点核r43普通节点状态列1.35GB分配的减少、作者投影及拖动等待。GPU未改，沿gpu-r4不重复；当前常驻16672项、Capacity=Requested438030、live309064/visible6032/draw19、StorageBytes20904120非物理显存。
+阶段后profile-r44源d1dadb9（产品ac89ffe），同24阶段/28替换四窗首次全过，仅适配一个私有签名。每Present分配10.342→8.813MiB（少14.79%）、17581→17449次（少0.75%），自然GC19→17/强制0；原普通状态列1.35GB已退出主要分配。作者投影CPU采样0.06→0.02秒，矩形作者0.32→0.29、资格0.11→0.09秒，岸浪选择仍0.06秒，不把整链收益归于投影。
+
+拖动16 Stamp79.364→67.386ms，整笔103.735→82.466ms；三窗维护90.902/116.359/138.805→86.740/111.624/133.251ms。新诊断拖动服务端146.69ms，作者至Apply19.08ms，未再次出现正常r47的51.62ms等待；呈现尾却51.72→60.22ms反向。小笔诊断服务端45.00→46.77ms亦反向，不以诊断替换正常结果或把单次差异证明为波动。[阶段剖析对照](../tmp/perf-20261107/profile-comparison-r44.json)。
+
+诊断976次Present/20.0053s、48.787FPS/26.159CPUms每Present；正常仍48.603/26.079。稳态主发布均值11.876ms、累计9.36CPU秒仍最大，下一步核它的整段准备及作者后等待，不继续投影小修。四窗没有恢复/保存，分配减少不能解释正常恢复后Private增加。GPU未改，沿gpu-r4不重复；当前常驻16672项、Capacity=Requested438030、live309064/visible6032/draw19、StorageBytes20904120非物理显存。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r47/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r47/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r47/build-result.json)。85个新开发WT已合入清理，旧测试产物删除拒绝及GUI工具限制保留、不重试。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
