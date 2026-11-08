@@ -6,16 +6,33 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十五批：冻结可见集直接查询及按效果来源过滤。 |
+| 轮次 | 第四十六批：地形稀疏页分支直接索引。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式4aeb821／perf-doodad-selection-r45，build-r45 ready。 |
-| 阶段 | B实现、六父、完整正常实图与阶段后profile-r42均完成；实际FPS48.420/CPU27.674ms。 |
-| 基线提交 | 本批从ce13011（产品0e48859）开始；正常对照c064c98、profile-r41源f47552c。 |
+| 阶段 | 根已定位共用页目录瓶颈并审定合同，待A整批实施和集中验证。 |
+| 基线提交 | 735bb98（产品6f277d3）；正常4aeb821/combined-r45-r1，profile-r42源431b3c4。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 第四十五批产品写入已收口；根分析现有profile与实际调用链，确认下一项大头后另落合同。 |
-| 下一步 | 优先定位编辑PlanMaintenance与作者链的剩余整段成本，同时核每帧主发布12.186ms；不继续已缩小的Contains细项。GPU算法未改，不重复gpu-r4。 |
+| 本批白名单 | A只cliff的state/schedule/topology页访问、新精简页父及两处私有测试适配；不改变编辑/渲染公开接口或调度顺序。 |
+| 下一步 | A实施直接分支页，根集中定向CPU和正常实图；结果提交后profile-r43更新四窗，按新热点决定下一阶段。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | Contains已降至0.06CPU秒，晚过滤0.63秒中0.49仍为原字流哈希；下一项须根据当前编辑关键路径和所有权决定，暂不授权新产品修改。 |
-| 最近验证 | 正常combined-r45-r1全流程/五图通过；profile-r42四窗首次全部完成，10.289MiB/Present、17497次分配/Present。正常与诊断来源分列，82个新WT已清。 |
+| 待证假设 | 现页路径占矩形维护0.08/0.17CPU秒、拖动0.07/0.17秒，主因目录map查询及更新；改存储表示预期同时减少编辑与空闲调度成本，收益待实图。 |
+| 最近验证 | 沿第四十五批正常48.420FPS及四窗r42，根仅展开已有page调用采样，没有新跑产品。82个新WT已清。 |
+
+## 第四十六批地形页分支直接索引合同（2026-11-08）
+
+根继续使用r42原CPU窗，页路径矩形累计0.14CPU秒，其中维护0.08/0.17（约47%）、作者0.05/0.35；拖动维护0.07/0.17（约41%），稳态pageGet0.72、ScheduleIdle内0.69/1.45秒。这里是地形点/块/作者页/依赖/调度共用的读写段，不只改单次hash算术；inclusive不相加，短窗样本不作精确收益预报。原件profile-{steady,rect,drag}-page-r42.txt。逐块真实Native和blight/marker阶段顺序保持，暂不做whole-build并行；本次通过共用目录表示减少全部消费者成本。GPU上传/读回不能消除这些同步CPU作者/历史消费者，故当前先采用直接寻址。
+
+根核cliff.pageNode使用完整uint32四层8位索引、叶256项，内部map[byte]每次读查三层，写后又扫描256键计算摘要。分支消费者仅state.go、schedule.go私有writer、topology.go fallback；dependencies经同一helper，外部不持可写节点。叶正文/公开State/依赖/维护阶段仍不可变，原私有writer只在自己的epoch写，freeze撤销写权。
+
+- 新A用GPT-6.1 Sol/max，在tmp/wt/perf-cliff-direct-pages及codex/perf-cliff-direct-pages实施。产品白名单internal/war3/cliff/{state.go,schedule.go,topology.go}，可新增就近page_branch.go；新page_branch_test.go，精准适配state_test.go私有branches寻址及topology_reuse_test.go的目录实际字节公式。不得改旧几何/路径/顺序/错误预期，不扩依赖或并发线程。A只实施/gofmt/cliff静态编译，根源审/测试/串行合并/清理；不派调研或二级代理。
+- 内部分支改为仅分支节点分配的固定256指针数组加4个uint64存在位（可用私有pageBranch类型），叶不附带大数组。读沿字节直接取子指针，完整uint32域、缺根/缺分支零值保持；不新增合法性/完整性校验或全图预热。已有pageSet/pageSetMany/pageApply/pageInstall及fallback遍历使用同一表示，不同时保map副本。
+- 构造/克隆只复制已触及路径的分支数组/叶，未触子树继续共享，分支存在位只在真实子节点加入时设置；本接口没有删除子节点。按存在位升序枚举实际子节点，保原摘要字流“子序号单字节+子键”，叶编码逐项保持；新的节点摘要须与原算法一致。只用现有局部helper，不能扩成全局容器/缓存/对象池框架。
+- schedule私有writer首写复制branch，后继同epoch可原地更新自己的branch/leaf；flush仍自底向上，freeze后全部写权失效。原current Stage、前后克隆及错误回滚不写穿；不改原维护Actions/Order/Tick/Scope、真实Native来源、WPM或GPU退休。
+- owned/CopiedBytes/allocated按实际新节点、分支数组和叶大小计，删旧map逻辑entry计量，不伪造原小数值；所有节点构造和writer增量计量统一。原纯字段摘要不混成本大小。pageApply仍保同页一次复制及空更新原根语义，不顺带另改更新排序或语义。
+- 新精简父TestPageBranchesSparseIdentity用完整槽0/255/256/65536/0x01000000/0xffffffff，值1..6，uint8编码，核固定页键e6944564f2661429b5b62e4e81b865f7801640dc06dfd7e91d4ba1c01e3599ae；该独立预期由根事前按256B叶与升序子字节/键计算，不从got回填、不读归档。核缺中间分支/最高槽、同路径旧根与未触子树、实际目录字节；各写入口/私有epoch的复杂行为沿旧父，不复制台架。
+- 根集中cliff八父：新父、TestPageSetManyMatchesSequential、TestR6CliffHeightCOWFailureAndCheckpoint、TestR86ajSchedulePageEpochKeys、TestBindSchedulePathingPageBatchIdentity、TestScheduleWithoutCandidateBudgetPreservesSnapshots、TestR87ScheduleIdleMatchesMaintenance、TestTopologyUnchangedRootsReuse；editdoc两父TestR11TerrainScheduleColdScopeOrderAndPNStages、TestR21MaintenancePathingSaveRecoveryHistoryAndBudget。不新增线程/共享写，不加race或全仓/FW套件。错误回A修因，只复验受改范围。
+- 正常build-r46/combined-r46沿指定原图、三类HTTP编辑/历史/恢复/保存审计/新PID冷开及计时后RIBB聚焦，根看五图并记录真实Present FPS/分段编辑/内存；提交正常结果后profile-r43同24阶段28替换四窗。GPU代码不变，沿gpu-r4不重复；旧GUI初始化故障不重试。
+
+tmp额度1GiB，版本0.17.52/FW7bcb102/libs14ec及Go1.26/遥测off/modfile约定保持；原图/config/用户文件/旧暂停和已拒绝删除目标不动，不push/tag。根对研究与已验证来源负责，整批功能由A实施。
 
 ## 第四十五批可见集查询与过滤合同（2026-11-08）
 
