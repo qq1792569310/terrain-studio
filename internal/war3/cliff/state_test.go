@@ -132,12 +132,12 @@ func r86yPageApplyReference(t *testing.T) {
 				}
 				return
 			}
-			if tc.root != nil && got.branches[1] != tc.root.branches[1] {
+			if tc.root != nil && got.branches.children[1] != tc.root.branches.children[1] {
 				t.Fatal("未命中的旧分支没有共享")
 			}
 			if tc.name == "既有目录跨页及同页多写" {
-				oldBranch, newBranch := before.branches[0].branches[0], got.branches[0].branches[0]
-				if newBranch.branches[0].page == oldBranch.branches[0].page || newBranch.branches[1].page == oldBranch.branches[1].page || newBranch.branches[2] != oldBranch.branches[2] {
+				oldBranch, newBranch := before.branches.children[0].branches.children[0], got.branches.children[0].branches.children[0]
+				if newBranch.branches.children[0].page == oldBranch.branches.children[0].page || newBranch.branches.children[1].page == oldBranch.branches.children[1].page || newBranch.branches.children[2] != oldBranch.branches.children[2] {
 					t.Fatal("触达叶未复制或未触达叶失去共享")
 				}
 			}

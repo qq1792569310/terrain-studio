@@ -11,27 +11,23 @@ import (
 
 // 私有三级页目录只复制命中路径；正文页从不原地写入旧状态。
 type pageNode[T any] struct {
-	branches map[byte]*pageNode[T]
+	branches *pageBranch[T]
 	page     *[256]T
 	key      Key
 	owned    uint64
 }
 
+func pageLeaf[T any](r *pageNode[T], id uint32) *pageNode[T] {
+	for shift := uint(24); r != nil && shift != 0; shift -= 8 {
+		r = r.branches.children[byte(id>>shift)]
+	}
+	return r
+}
+
 func pageGet[T any](r *pageNode[T], id uint32) T {
-	var zero T
-	if r == nil {
-		return zero
-	}
-	for shift := uint(24); shift >= 8; shift -= 8 {
-		r = r.branches[byte(id>>shift)]
-		if r == nil {
-			return zero
-		}
-		if shift == 8 {
-			break
-		}
-	}
-	if r.page == nil {
+	r = pageLeaf(r, id)
+	if r == nil || r.page == nil {
+		var zero T
 		return zero
 	}
 	return r.page[byte(id)]
@@ -40,12 +36,8 @@ func pageSet[T any](r *pageNode[T], id uint32, value T, encode func(T) []byte) *
 	return pageSetAt(r, id, value, 24, encode)
 }
 func pageSetAt[T any](r *pageNode[T], id uint32, value T, shift uint, encode func(T) []byte) *pageNode[T] {
-	n := &pageNode[T]{}
-	if r != nil {
-		*n = *r
-	}
 	if shift == 0 {
-		n.page = new([256]T)
+		n := &pageNode[T]{page: new([256]T)}
 		if r != nil && r.page != nil {
 			*n.page = *r.page
 		}
@@ -58,38 +50,19 @@ func pageSetAt[T any](r *pageNode[T], id uint32, value T, shift uint, encode fun
 		n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
 		return n
 	}
-	n.branches = make(map[byte]*pageNode[T])
-	if r != nil {
-		for k, v := range r.branches {
-			n.branches[k] = v
-		}
-	}
+	n := clonePageBranch(r)
 	k := byte(id >> shift)
-	n.branches[k] = pageSetAt(n.branches[k], id, value, shift-8, encode)
-	h := sha256.New()
-	for i := 0; i < 256; i++ {
-		if p := n.branches[byte(i)]; p != nil {
-			h.Write([]byte{byte(i)})
-			h.Write(p.key[:])
-		}
-	}
-	copy(n.key[:], h.Sum(nil))
-	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
-	for _, c := range n.branches {
-		n.owned += c.owned
-	}
+	prev := n.branches.children[k]
+	n.setChild(k, pageSetAt(prev, id, value, shift-8, encode), pageOwned(prev))
+	n.hashBranch()
 	return n
 }
 
 // pageSetMany 与按序逐个pageSet结果相同（同值覆盖、键与owned一致，未触及子树共享），
 // 但每个触及的页与分支只复制并重算一次哈希。
 func pageSetMany[T any](r *pageNode[T], values map[uint32]T, shift uint, encode func(T) []byte) *pageNode[T] {
-	n := &pageNode[T]{}
-	if r != nil {
-		*n = *r
-	}
 	if shift == 0 {
-		n.page = new([256]T)
+		n := &pageNode[T]{page: new([256]T)}
 		if r != nil && r.page != nil {
 			*n.page = *r.page
 		}
@@ -112,27 +85,12 @@ func pageSetMany[T any](r *pageNode[T], values map[uint32]T, shift uint, encode 
 		}
 		groups[k][id] = value
 	}
-	n.branches = make(map[byte]*pageNode[T])
-	if r != nil {
-		for k, v := range r.branches {
-			n.branches[k] = v
-		}
-	}
+	n := clonePageBranch(r)
 	for k, group := range groups {
-		n.branches[k] = pageSetMany(n.branches[k], group, shift-8, encode)
+		prev := n.branches.children[k]
+		n.setChild(k, pageSetMany(prev, group, shift-8, encode), pageOwned(prev))
 	}
-	h := sha256.New()
-	for i := 0; i < 256; i++ {
-		if p := n.branches[byte(i)]; p != nil {
-			h.Write([]byte{byte(i)})
-			h.Write(p.key[:])
-		}
-	}
-	copy(n.key[:], h.Sum(nil))
-	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
-	for _, c := range n.branches {
-		n.owned += c.owned
-	}
+	n.hashBranch()
 	return n
 }
 
@@ -337,10 +295,7 @@ func pageApply[T any](root *pageNode[T], values map[uint32]T, encode func(T) []b
 		if arr == nil {
 			arr = new([256]T)
 			// 同页只查一次旧叶；数组复制保留原浅复制及旧根只读语义。
-			leaf := root
-			for shift := uint(24); leaf != nil && shift >= 8; shift -= 8 {
-				leaf = leaf.branches[byte(id>>shift)]
-			}
+			leaf := pageLeaf(root, id)
 			if leaf != nil && leaf.page != nil {
 				*arr = *leaf.page
 			}
@@ -356,36 +311,13 @@ func pageApply[T any](root *pageNode[T], values map[uint32]T, encode func(T) []b
 	return root, copied
 }
 
-// 计自有目录节点和复制的逻辑entry载荷；不冒map桶、分配器或总heap实测。
-func pageDirectoryCopied[T any](root *pageNode[T], id uint32) uint64 {
-	type entry struct {
-		key   byte
-		value *pageNode[T]
-	}
-	n := 4 * uint64(unsafe.Sizeof(pageNode[T]{}))
-	for shift := uint(24); shift >= 8; shift -= 8 {
-		count := 0
-		var child *pageNode[T]
-		key := byte(id >> shift)
-		if root != nil {
-			count = len(root.branches)
-			child = root.branches[key]
-		}
-		if child == nil {
-			count++
-		}
-		n += uint64(count) * uint64(unsafe.Sizeof(entry{}))
-		root = child
-		if shift == 8 {
-			break
-		}
-	}
-	return n
+// 每条叶路径都新建三个分支节点和一个叶节点，叶正文由调用方另计。
+func pageDirectoryCopied[T any](_ *pageNode[T], _ uint32) uint64 {
+	return 3*pageBranchNodeBytes[T]() + uint64(unsafe.Sizeof(pageNode[T]{}))
 }
 func pageInstall[T any](r *pageNode[T], id uint32, arr *[256]T, shift uint, encode func(T) []byte) *pageNode[T] {
-	n := &pageNode[T]{}
 	if shift == 0 {
-		n.page = arr
+		n := &pageNode[T]{page: arr}
 		h := sha256.New()
 		for _, v := range arr {
 			h.Write(encode(v))
@@ -394,26 +326,11 @@ func pageInstall[T any](r *pageNode[T], id uint32, arr *[256]T, shift uint, enco
 		n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
 		return n
 	}
-	n.branches = make(map[byte]*pageNode[T])
-	if r != nil {
-		for k, v := range r.branches {
-			n.branches[k] = v
-		}
-	}
+	n := clonePageBranch(r)
 	k := byte(id >> shift)
-	n.branches[k] = pageInstall(n.branches[k], id, arr, shift-8, encode)
-	h := sha256.New()
-	for i := 0; i < 256; i++ {
-		if p := n.branches[byte(i)]; p != nil {
-			h.Write([]byte{byte(i)})
-			h.Write(p.key[:])
-		}
-	}
-	copy(n.key[:], h.Sum(nil))
-	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
-	for _, c := range n.branches {
-		n.owned += c.owned
-	}
+	prev := n.branches.children[k]
+	n.setChild(k, pageInstall(prev, id, arr, shift-8, encode), pageOwned(prev))
+	n.hashBranch()
 	return n
 }
 

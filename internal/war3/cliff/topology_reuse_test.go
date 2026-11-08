@@ -36,7 +36,7 @@ func TestTopologyUnchangedRootsReuse(t *testing.T) {
 		// CompileCold 的 buildDependencies 封存每项48字节和实际ID正文。
 		// 本网格各非空索引只有一张256项正文页及三级目录。
 		payload := oldBytes - 48*uint64(len(old.raw)+len(old.normal)+len(old.reads))
-		treeBytes := uint64(4*unsafe.Sizeof(pageNode[[]ChunkID]{}) + 3*16 + unsafe.Sizeof([256][]ChunkID{}))
+		treeBytes := uint64(4*unsafe.Sizeof(pageNode[[]ChunkID]{}) + 3*unsafe.Sizeof(pageBranch[[]ChunkID]{}) + unsafe.Sizeof([256][]ChunkID{}))
 		wantBytes := 128 + payload + 2*treeBytes
 		if len(old.normal) != 0 {
 			wantBytes += treeBytes

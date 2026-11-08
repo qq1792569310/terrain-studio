@@ -167,28 +167,17 @@ func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint) (
 	}
 	if !own {
 		old := n
-		n = &pageNode[T]{}
-		if old != nil {
-			*n = *old
-		}
-		allocated += uint64(unsafe.Sizeof(*n))
 		if shift == 0 {
-			n.page = new([256]T)
+			n = &pageNode[T]{page: new([256]T)}
 			if old != nil && old.page != nil {
 				*n.page = *old.page
+				n.key = old.key
 			}
-			allocated += uint64(unsafe.Sizeof(*n.page))
 			n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
+			allocated = n.owned
 		} else {
-			n.branches = make(map[byte]*pageNode[T])
-			if old != nil {
-				for k, c := range old.branches {
-					n.branches[k] = c
-				}
-			} else {
-				n.owned = uint64(unsafe.Sizeof(*n))
-			}
-			allocated += uint64(len(n.branches)+1) * 16
+			n = clonePageBranch(old)
+			allocated = pageBranchNodeBytes[T]()
 		}
 	}
 	if !stale {
@@ -200,17 +189,11 @@ func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint) (
 		return n, allocated
 	}
 	key := byte(id >> shift)
-	prev, had := n.branches[key]
+	prev := n.branches.children[key]
 	// 子节点可能原地改写，先取旧owned再下行。
-	var prevOwned uint64
-	if had {
-		prevOwned = prev.owned
-	} else {
-		n.owned += 16
-	}
+	prevOwned := pageOwned(prev)
 	child, a := w.set(prev, id, v, shift-8)
-	n.branches[key] = child
-	n.owned += child.owned - prevOwned
+	n.setChild(key, child, prevOwned)
 	return n, allocated + a
 }
 
@@ -219,20 +202,15 @@ func (w *privatePageWriter[T]) flush(encode func(T) []byte) {
 	for level := range w.dirty {
 		for _, n := range w.dirty[level] {
 			w.owned[uintptr(unsafe.Pointer(n))] = false
-			h := sha256.New()
 			if level == 0 {
+				h := sha256.New()
 				for _, x := range n.page {
 					h.Write(encode(x))
 				}
+				h.Sum(n.key[:0])
 			} else {
-				for i := 0; i < 256; i++ {
-					if p := n.branches[byte(i)]; p != nil {
-						h.Write([]byte{byte(i)})
-						h.Write(p.key[:])
-					}
-				}
+				n.hashBranch()
 			}
-			h.Sum(n.key[:0])
 		}
 		w.dirty[level] = w.dirty[level][:0]
 	}

@@ -163,11 +163,9 @@ func visitFallback(n *pageNode[bool], prefix uint32, shift uint, fn func(PointID
 		}
 		return
 	}
-	for i := 0; i < 256; i++ {
-		if c := n.branches[byte(i)]; c != nil {
-			visitFallback(c, prefix|uint32(i)<<shift, shift-8, fn)
-		}
-	}
+	n.branches.visit(func(slot byte, child *pageNode[bool]) {
+		visitFallback(child, prefix|uint32(slot)<<shift, shift-8, fn)
+	})
 }
 func (s *State) resolveDisplay(d DisplayTile) DisplayTile {
 	index := uint32(d.Code)
