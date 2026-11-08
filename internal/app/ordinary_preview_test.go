@@ -95,10 +95,17 @@ func TestOrdinaryPreviewCadenceAndVisibleCatchup(t *testing.T) {
 			short := publish(40, allHidden)
 			if kind == "mixed" {
 				// RIBB共同Time只填局部帧，预览全局时钟保留在publication。
-				node, _ := check(short, short, first, 40, 0, 40)
+				node, scalar := check(short, initial, first, 0, 0, 0)
+				check(short, initial, staggered, 0, 0, 0)
 				publication := doc.objects.get(first.ID).publication
-				if node != publication.NodePose() || publication.Info().PreviewGlobalElapsedMS != 40 {
-					t.Fatal("RIBB未继续消费本帧共同节点")
+				if scalar != oldScalar || doc.scalarObjects.get(first.ID).nodeResult != oldState.nodeResult || node.Info().LastPoseStamp != oldInfo.LastPoseStamp || publication.Info().PreviewGlobalElapsedMS != 0 {
+					t.Fatal("RIBB延期重算了节点、标量或动画时钟")
+				}
+				view.Revision++
+				visible := publish(41, effectDoodadCullMap{staggered.ID: true})
+				check(visible, visible, first, 41, 0, 41)
+				if node := r46HostNode(t, doc, visible, first, 41, 41); node != doc.objects.get(first.ID).publication.NodePose() || doc.objects.get(first.ID).publication.Info().PreviewGlobalElapsedMS != 41 {
+					t.Fatal("RIBB入镜未按当前时钟发布共同节点")
 				}
 				return
 			}

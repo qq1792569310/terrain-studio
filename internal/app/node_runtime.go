@@ -29,21 +29,27 @@ type ordinaryResultSlot struct {
 
 // 每源只借不可变定义，不持ModelAsset、实例状态或结果根。
 type ordinaryResultSource struct {
-	asset      playbackAsset
-	node       *mdx.NodePoseDefinition
-	scalar     *mdx.ClassicDefinition
-	scalarKey  mdx.ClassicDefinitionKey
-	nodeDomain mdx.ClassicNodeDomain
-	ribbon     bool
-	lights     *mdx.LocalLightDefinition
-	events     bool
-	preview    bool
-	pre2       bool
+	asset                 playbackAsset
+	node                  *mdx.NodePoseDefinition
+	scalar                *mdx.ClassicDefinition
+	scalarKey             mdx.ClassicDefinitionKey
+	nodeDomain            mdx.ClassicNodeDomain
+	ribbon                bool
+	lights                *mdx.LocalLightDefinition
+	events                bool
+	preview               bool
+	pre2                  bool
+	ribbonPreviewInterval uint32
 }
 
 func ordinarySourceFor(asset render.ModelAsset, key playbackAsset) ordinaryResultSource {
 	entry := ordinaryResultSource{asset: key, node: gameNodeDefinition(asset), scalar: gameScalarDefinition(asset), nodeDomain: asset.NodeDomain, ribbon: asset.Ribbon != nil, lights: asset.Lights, events: asset.Events != nil && len(asset.EventResources) != 0, pre2: asset.PRE2 != nil}
-	entry.preview = entry.node != nil && !entry.ribbon && entry.lights == nil && !entry.events && len(asset.AttachmentModels) == 0 && len(asset.PREMModels) == 0
+	if entry.node != nil && entry.lights == nil && len(asset.AttachmentModels) == 0 && len(asset.PREMModels) == 0 {
+		entry.preview = !entry.ribbon && !entry.events
+		if entry.ribbon && len(asset.EventResources) == 0 {
+			entry.ribbonPreviewInterval = ribbonPreviewInterval(asset.Ribbon)
+		}
+	}
 	if entry.scalar != nil {
 		entry.scalarKey = entry.scalar.Info().Key
 	}
@@ -153,13 +159,13 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 			sameClock := before.anchor == historyAnchor && before.globalRevision == clock.ribbonGlobalRevision
 			preF := before.nodeF && sameClock
 			hidden := culled != nil && culled.Contains(id)
-			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && hidden && !ordinaryPreviewBucketChanged(id, absoluteMS, before.previewMS) {
+			if source.preview && preF && before.nodeResult != nil && !before.previewDirty && !frozen && hidden && !previewBucketChanged(id, absoluteMS, before.previewMS, ordinaryPreviewIntervalMS) {
 				deferPose := true
 				if source.pre2 {
 					deferPose = false
 					if row.effectSlot >= 0 {
 						model := &d.objects.values[row.effectSlot]
-						deferPose = model.asset == before.asset && !model.first && model.pre2VisibilityF && pre2PlaybackMatches(model, anchor, clock.ribbonGlobalRevision) && !ordinaryPreviewBucketChanged(id, absoluteMS, uint32(model.previousMS))
+						deferPose = model.asset == before.asset && !model.first && model.pre2VisibilityF && effectPlaybackMatches(model, anchor, clock.ribbonGlobalRevision) && !previewBucketChanged(id, absoluteMS, uint32(model.previousMS), ordinaryPreviewIntervalMS)
 					}
 				}
 				if deferPose {

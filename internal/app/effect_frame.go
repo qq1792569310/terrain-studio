@@ -252,11 +252,41 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		ids := make(map[render.ObjectID]uint64, len(objects.values))
 		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects.values)+len(derived))
+		forceRibbonPose := frozen
+		if b := d.lastBundle; b != nil {
+			forceRibbonPose = forceRibbonPose || clock.speed != b.clock.speed || clock.paused != b.clock.paused
+		}
 		for at, model := range objects.values {
 			id := objects.index.ids[at]
 			if model.ribbon != nil {
-				if e = plan.publish(&model, view.NativeCamera, true); e != nil {
+				var preview *scalarObjectState
+				if ordinary := ordinaryBindings.effectToOrdinary[at]; ordinary >= 0 {
+					state := &ordinaryStates.states[ordinary]
+					source := &ordinaryStates.index.sources[ordinaryStates.index.slots[ordinary].source]
+					if interval := source.ribbonPreviewInterval; interval != 0 && state.asset == model.asset {
+						preview = state
+						// 节点候选已清作者dirty，延期须检查上一实际准备留下的作者状态。
+						before := &d.scalarObjects.states[ordinary]
+						row := &ordinaryBindings.byOrdinary[ordinary]
+						state.deferred = !forceRibbonPose && culled != nil && culled.Contains(id) &&
+							!before.previewDirty && before.nodeResult != nil && row.anchorMatches && row.sourceMatches &&
+							effectPlaybackMatches(&model, row.anchor, clock.ribbonGlobalRevision) &&
+							!previewBucketChanged(id, absolute, uint32(model.previousMS), interval) &&
+							model.publication != nil && model.publication.Info().PosePublished
+					}
+				}
+				pose := preview == nil || !preview.deferred
+				if e = plan.publish(&model, view.NativeCamera, pose); e != nil {
 					return e
+				}
+				if preview != nil {
+					if pose {
+						model.previousMS = int32(absolute)
+					} else if model.definition != nil {
+						if e = candidate.DeferModelUpdate(model.key); e != nil {
+							return e
+						}
+					}
 				}
 			} else {
 				model.nodeResult = nil
@@ -292,7 +322,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					if !anchored {
 						return errors.New("PRE2普通对象没有同代播放锚")
 					}
-					if !pre2PlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) {
+					if !effectPlaybackMatches(&model, anchor, clock.ribbonGlobalRevision) {
 						model.pre2VisibilityF = false
 					}
 					if !sharedPreview {
@@ -553,16 +583,10 @@ func ordinaryPRE2UpdateDue(id render.ObjectID, model *effectModel, frozen bool, 
 	if model.first || frozen || !model.pre2VisibilityF || culled == nil || !culled.Contains(id) {
 		return true
 	}
-	return ordinaryPreviewBucketChanged(id, uint32(model.currentMS), uint32(model.previousMS))
+	return previewBucketChanged(id, uint32(model.currentMS), uint32(model.previousMS), ordinaryPreviewIntervalMS)
 }
 
-func ordinaryPreviewBucketChanged(id render.ObjectID, currentMS, previousMS uint32) bool {
-	const intervalMS = 250
-	phase := uint64(id.Slot%16) * intervalMS / 16
-	return (uint64(currentMS)+phase)/intervalMS != (uint64(previousMS)+phase)/intervalMS
-}
-
-func pre2PlaybackMatches(model *effectModel, anchor playbackAnchor, globalRevision uint64) bool {
+func effectPlaybackMatches(model *effectModel, anchor playbackAnchor, globalRevision uint64) bool {
 	return model.ribbonAnchored && model.ribbonAnchor == anchor && model.ribbonGlobalRevision == globalRevision
 }
 
