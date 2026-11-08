@@ -29,7 +29,13 @@
 
 根看五图未见明显新增失真；两聚焦51模型/159发射器/12非空条带/424顶点，WordIndices360/384，目标logical pose与Frame pose及Camera版本匹配。限本图机位和动画时刻，非像素或严格首Present证明。GPU算法未改，不重复独立pass计时；常驻16672项、Capacity=Requested438030、live308763/visible6036/draw19，StorageBytes20904120非物理显存。
 
-阶段后profile-r47待运行：沿原四窗，追加完整checkTerrainPlan的wall阶段，预计27阶段/32替换，以实际生成清单为准。并行worker CPU须与作者父栈分开归因，不能将父栈下降直接算作工作量减少。
+阶段后profile-r47源61f9773、产品fae0e38，27阶段/32替换四窗首次通过。1100次Present和pose/20.0177s，含采样54.951FPS/27.713CPUms每Present，与正常58.367/28.173分列。分配8.446→8.547MiB/Present、16755→16946次，分别增加1.20%/1.14%，自然GC19→18/强制0。新资格在稳态调用0次，不直接拿资格并行解释FPS下降，也不抹去反向观察。
+
+新资格wall在small/drag/rect累计1.555/20.342/35.784ms，次数24/23/6；矩形均5.964ms、最大12.511ms，含作者和维护。旧版无同wall探针，不能给直接前后倍数。作者主栈CPU0.31→0.27秒、资格主栈0.09→0.04秒，新worker另命中0.01秒，短窗粗采样不能把父栈减少当总工作量等量减少。
+
+诊断拖动apply/undo/redo157.30/75.29/80.06→169.05/84.64/93.22ms均反向，apply作者76.79、作者至Apply28.30、尾63.97ms；不覆盖正常190.37ms。矩形214.06/186.63/188.74→219.24/167.52/173.65ms，apply作者134.89近似、作者至Apply26.80缩短、尾57.55延长。小笔Redo也反向，全部保留。[阶段剖析对照](../tmp/perf-20261107/profile-comparison-r47.json)。
+
+主发布11.87CPU秒、节点worker4.86、Host.Render4.77、renderer3.54秒仍是大头。下一步先核前台待帧作业统一20ms的回执读取：当前55–60FPS可能隔帧消费最新真实回执，与第二十一批GPU早轮询不同，不重标Completed/Presented时间或放松来源门。资格批次暂不做小参数反复试验。
 
 [正常汇总](../tmp/perf-20261107/normal-summary.json)、[全过程](../tmp/perf-20261107/profile/xfsj-combined-r50/result.json)、[保存审计](../tmp/perf-20261107/profile/xfsj-combined-r50/save-audit.json)、[构建来源](../tmp/perf-20261107/build-r50/build-result.json)。88个新开发WT已清；既有测试产物删除拒绝及GUI工具限制保留，不重试。下一路线见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
 
