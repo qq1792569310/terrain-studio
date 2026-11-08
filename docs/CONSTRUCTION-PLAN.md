@@ -6,16 +6,29 @@
 
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
-| 轮次 | 第四十八批：预览CPU候选与当前渲染提交重叠。 |
+| 轮次 | 第四十九批：作者/相机到达时提前停止未ready预览候选。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式92abf3b／perf-model-frame-overlap-r48，build-r48 ready。 |
-| 阶段 | 第四十八批正常实图及阶段后profile闭合；FPS显著提高，矩形apply反向在新profile再次出现，转入编辑抢占路径审定。 |
-| 基线提交 | 79fa66b（产品ac89ffe）；正常88fbe87/combined-r47，profile-r44源d1dadb9。 |
+| 阶段 | 根已按r45与真实Submit/Finish/候选调用链审定准备中退出，复用C实施；第四十八批证据保留。 |
+| 基线提交 | 28843e9（产品eb5f002、夹具b016205）；正常92abf3b/combined-r48，profile-r45源d6bdc07。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C限app预览候选接纳、单个异步工作、Tick/Close及nativehost owner接线；详细边界和测试预算见下。 |
-| 下一步 | 根核编辑到达时在途候选是否无谓跑完整帧，再给同脉络C具体施工合同；主发布仍最大，不先做小分配修补。 |
+| 本批白名单 | C限app候选私有取消、Submit/SetCamera/HostState接线及准备核粗阶段退出，新/旧相关父测试；不扩renderer/FW/公开协议。 |
+| 下一步 | 同脉络C实施准备中抢占，根三父CPU/两父race及完整实图，阶段后profile-r46；优先看矩形/小笔Undo分段和正常FPS保留程度。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | r45矩形再次229.74ms；源码Finish先等ready才判新工作，完整准备中无取消点，可能多付被放弃的旧候选。需改真实接纳前退出，不以统计或CPU结果冒归因。 |
+| 待证假设 | 新工作到达后在大计算阶段之间停止候选，可能减少旧预览与作者并行争用及owner等待；不承诺矩形全部回退都来自该路径。 |
 | 最近验证 | 正式92abf3b/combined-r48、profile-r45源d6bdc07均首次实图通过；26阶段30替换，Present/pose1167次，86个新WT已清。 |
+
+## 第四十九批未ready候选抢占合同（2026-11-08）
+
+r45正常/诊断均见矩形apply反向，仍沿编辑≥渲染优先。根已核当前FinishModelFrameWork:158先等ready才判作者/相机新意图，Submit:286新job只增加nextJob不通知在途准备，SetCamera/HostState也只改变期望状态；共享prepareEffectsForScope从实际FIFO入口到最终offer之间没有取消点。因此已经确定会过期的候选仍要付完整约12ms准备，之后同步新帧又重做。r45矩形39次globalStep/36次GPU Prepare与额外退回路径相符，计时边缘不作精确逐作业归因。本批直接改这段关键等待，不展开map/字段小优化，也不为诊断另跑同一旧组。GPU无法替代这个CPU作者/候选接纳优先序，现有GPU执行保持。
+
+- 复用GPT-6 Astra/max的C model_frame_overlap，在tmp/wt/perf-model-frame-preempt、codex/perf-model-frame-preempt实施。产品白名单internal/app/{model_frame_work.go,effect_frame.go,effect_frame_candidate.go,controller.go,lifecycle.go}，测试新增model_frame_priority_test.go及必要的前两候选测试适配；不扩mdx/render/nativehost/FW/HTTP DTO。C只实施/格式/静态编译，根研究/测试/集成；无二级代理。
+- 每个真实启动的modelFrameWork只带一个从c.ctx派生的私有取消句柄；后台全部准备使用该ctx，完成必释放。不是新工作队列、线程池、等待超时或重试。Controller已接纳的Submit在入队时通知当前候选取消；失败请求不抢占。SetCamera仅实际相机改变、HostState仅实际生命周期/尺寸改变才取消，不能在每轮相同HostState上破坏正常重叠。Close保原上下文取消和先join后退休。
+- Finish在等待ready之前先按已有allow/当前身份/空闲资格判定；已知无效即取消准备，再无锁等待退出。ready之后仍重新核当前来源，不能借早检查省掉GPU前边界。早检查只读捕获的不变身份与c.mu保护状态，不能读后台尚在写的私有时钟/候选内容；需要时用已捕获simulation值。所有路径都join后才清工作/退休。
+- 共享准备核只对异步候选增加少量粗阶段取消点，沿节点、岸浪、普通模型、附件、PREM/标量/事件、冻结/最终offer这些真实大段边界退出；不在每字段/每顶点重复检查，也不复制两套核。同步路径行为/错误次序保持。准备中取消必须回到原defer，归还两spare并Abort已有随机事务，live模型/pose/参数Serial/旧bundle不接纳；此前独立globalStep/天气真实时间保持，后续有效pose从原活前态补算。
+- offer已发布ready后，仍只有owner决定accept/abort，不能由ctx抢先返回。尤其GPU/DNC已尝试后到达Submit/取消，必须按现合同accept/join/modelFrameResult确认对应输入；最终交换和真实GPU确认不加ctx检查。新的job不能用旧帧完成，过期候选的context取消不阻断或污染新作者作业。
+- 新父TestModelFrameWorkPriorityCancellation使用现最小GPU边界与实际CPU/FIFO核；可用真实cull接口回调/通道卡在准备中，提交合法命令/实际SetCamera/HostState后释放，证明未offer即可退出、没有GPU调用、live与spare/序号保持、FIFO后继可继续。不得靠sleep阈值或只测cancel函数。补GPU Prepare期间新job到达仍接纳真实驻留输入的情况。既有TestEffectsCandidateOwnerCommit保随机/参数补算/旧冻结根，TestControllerModelFrameOverlapLifecycle保完整生命周期，不改旧expected。
+- 根仅三父CPU：新父和上述两父；race仅新父和Controller生命周期父。前三批旧CPU已在各自源通过，不重跑九父或全仓。错误回C修因，只复验受改范围；新私有取消不做单独GUI/GPU算法套件。
+- 正常build-r49/combined-r49沿现原图完整HTTP/历史/恢复/保存冷开与五图，Present/pose并列；与r48真实分段比较，不省效果制造性能。结果提交后profile-r46沿26阶段/30替换、同四窗；保r45等待口径说明，不把少offer调用直接当成功率。tmp额度3GiB；版本0.17.52/FW7bcb102/libs14ec/遥测off及原图/config/用户文件/旧暂停/拒删边界保持，不push/tag。
 
 ## 第四十八批单候选帧重叠合同（2026-11-08）
 
