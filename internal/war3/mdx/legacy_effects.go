@@ -87,9 +87,31 @@ func (e RibbonEmitter) tracks() []*Track {
 	return []*Track{e.HeightAboveTrack, e.HeightBelowTrack, e.AlphaTrack, e.ColorTrack, e.VisibilityTrack, e.TextureSlotTrack}
 }
 
+const (
+	particlePathOffset   = 16
+	particleTimingOffset = particlePathOffset + fixedVisualPathSize
+	particleStaticSize   = particleTimingOffset + 8
+	attachmentStaticSize = fixedVisualPathSize + 4
+)
+
+func legacyEffectBounds(body []byte, off, index, staticSize int, tag string) (base, end int, err error) {
+	if len(body)-off < 8 {
+		return 0, 0, fmt.Errorf("%s %d 尺寸头截断", tag, index)
+	}
+	size, nodeSize := uint64(binary.LittleEndian.Uint32(body[off:])), uint64(binary.LittleEndian.Uint32(body[off+4:]))
+	if size > uint64(len(body)-off) || size < 100 || nodeSize < 96 || nodeSize > size-4 {
+		return 0, 0, fmt.Errorf("%s %d 节点或记录边界无效", tag, index)
+	}
+	end, base = off+int(size), off+4+int(nodeSize)
+	if end-base < staticSize {
+		return 0, 0, fmt.Errorf("%s %d 固定属性截断：%d 字节，需 %d", tag, index, end-base, staticSize)
+	}
+	return base, end, nil
+}
+
 // 通用节点已先验证；功能解析仍独立检查边界，整块成功后才发布新记录。
 func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int, nativeKRTX8 bool) error {
-	staticSize := map[string]int{"PREM": 284, "RIBB": 52, "ATCH": 264}[tag]
+	staticSize := map[string]int{"PREM": particleStaticSize, "RIBB": 52, "ATCH": attachmentStaticSize}[tag]
 	allowed := map[string]map[string]int{
 		"PREM": {"KPEE": 1, "KPEG": 1, "KPLN": 1, "KPLT": 1, "KPEL": 1, "KPES": 1, "KPEV": 1},
 		"RIBB": {"KRHA": 1, "KRHB": 1, "KRAL": 1, "KRCO": 3, "KRVS": 1, "KRTX": 1},
@@ -103,16 +125,9 @@ func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int, 
 		if index+len(m.ParticleEmitters)+len(m.RibbonEmitters)+len(m.Attachments) >= MaxLegacyEffectRecords {
 			return fmt.Errorf("%s 功能记录超出int32节点索引表示", tag)
 		}
-		if len(body)-off < 8 {
-			return fmt.Errorf("%s %d 尺寸头截断", tag, index)
-		}
-		size, nodeSize := uint64(binary.LittleEndian.Uint32(body[off:])), uint64(binary.LittleEndian.Uint32(body[off+4:]))
-		if size > uint64(len(body)-off) || size < 100 || nodeSize < 96 || nodeSize > size-4 {
-			return fmt.Errorf("%s %d 节点或记录边界无效", tag, index)
-		}
-		end, base := off+int(size), off+4+int(nodeSize)
-		if end-base < staticSize {
-			return fmt.Errorf("%s %d 固定属性截断：%d 字节，需 %d", tag, index, end-base, staticSize)
+		base, end, err := legacyEffectBounds(body, off, index, staticSize, tag)
+		if err != nil {
+			return err
 		}
 		tracks, err := parseTracksWithWire(body[base+staticSize:end], allowed, MaxAnimationKeys-m.legacyEffectKeys-keys, nativeKRTX8 && tag == "RIBB")
 		if err != nil {
@@ -125,15 +140,15 @@ func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int, 
 		nodeIndex := firstNode + index
 		switch tag {
 		case "PREM":
-			values, err := floats(p[:16], 1)
+			values, err := floats(p[:particlePathOffset], 1)
 			if err != nil {
 				return fmt.Errorf("PREM %d 发射参数：%w", index, err)
 			}
-			timing, err := floats(p[276:284], 1)
+			timing, err := floats(p[particleTimingOffset:particleStaticSize], 1)
 			if err != nil {
 				return fmt.Errorf("PREM %d 生命/速度：%w", index, err)
 			}
-			particles = append(particles, ParticleEmitter{NodeIndex: nodeIndex, EmissionRate: values[0], Gravity: values[1], Longitude: values[2], Latitude: values[3], Path: cString(p[16:276]), LifeSpan: timing[0], Speed: timing[1], EmissionRateTrack: tracks["KPEE"], GravityTrack: tracks["KPEG"], LongitudeTrack: tracks["KPLN"], LatitudeTrack: tracks["KPLT"], LifeSpanTrack: tracks["KPEL"], SpeedTrack: tracks["KPES"], VisibilityTrack: tracks["KPEV"]})
+			particles = append(particles, ParticleEmitter{NodeIndex: nodeIndex, EmissionRate: values[0], Gravity: values[1], Longitude: values[2], Latitude: values[3], Path: cString(p[particlePathOffset:particleTimingOffset]), LifeSpan: timing[0], Speed: timing[1], EmissionRateTrack: tracks["KPEE"], GravityTrack: tracks["KPEG"], LongitudeTrack: tracks["KPLN"], LatitudeTrack: tracks["KPLT"], LifeSpanTrack: tracks["KPEL"], SpeedTrack: tracks["KPES"], VisibilityTrack: tracks["KPEV"]})
 		case "RIBB":
 			values, err := floats(p[:28], 1)
 			if err != nil {
@@ -145,7 +160,7 @@ func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int, 
 			}
 			ribbons = append(ribbons, RibbonEmitter{NodeIndex: nodeIndex, HeightAbove: values[0], HeightBelow: values[1], Alpha: values[2], Color: [3]float32{values[3], values[4], values[5]}, LifeSpan: values[6], TextureSlot: binary.LittleEndian.Uint32(p[28:]), EmissionRate: binary.LittleEndian.Uint32(p[32:]), Rows: binary.LittleEndian.Uint32(p[36:]), Columns: binary.LittleEndian.Uint32(p[40:]), MaterialID: int32(binary.LittleEndian.Uint32(p[44:])), Gravity: gravity[0], HeightAboveTrack: tracks["KRHA"], HeightBelowTrack: tracks["KRHB"], AlphaTrack: tracks["KRAL"], ColorTrack: tracks["KRCO"], VisibilityTrack: tracks["KRVS"], TextureSlotTrack: tracks["KRTX"]})
 		case "ATCH":
-			attachments = append(attachments, Attachment{NodeIndex: nodeIndex, Path: cString(p[:260]), AttachmentID: binary.LittleEndian.Uint32(p[260:]), VisibilityTrack: tracks["KATV"]})
+			attachments = append(attachments, Attachment{NodeIndex: nodeIndex, Path: cString(p[:fixedVisualPathSize]), AttachmentID: binary.LittleEndian.Uint32(p[fixedVisualPathSize:]), VisibilityTrack: tracks["KATV"]})
 		}
 		off = end
 	}

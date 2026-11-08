@@ -1,6 +1,6 @@
 # V3 当前接口与所有权
 
-model.import通过同一作者队列创建普通doodad/destructible类型；ModelImport.SourcePath或ModelPath二选一，DependencyRoot、Kind、BaseTypeID、Name为选项，Kind默认doodad且拒绝unit/item。返回TypeID供现edit.Add放置，模型外形不决定物编域。外部依赖及w3d/w3b/imp作为一笔资源作者事务，准备无效时不提交作者；GPU失败仍沿现作者保留/显式恢复。实现与验收状态见施工计划当前表，未验实现不冒通过。
+model.import通过同一作者队列创建普通doodad/destructible类型；ModelImport.SourcePath或ModelPath二选一，DependencyRoot仅配SourcePath，Kind、BaseTypeID、Name为选项，Kind默认doodad且拒绝unit/item。返回TypeID供现edit.Add放置，模型外形不决定物编域。外部依赖及w3d/w3b/imp作为一笔资源作者事务，准备无效时不提交作者；GPU失败仍沿现作者保留/显式恢复。同Doc特殊地形固定资源仍消费真实原始定义，普通导入不扩成Special作者类型。实现与验收状态见施工计划当前表，未验实现不冒通过。
 
 连续导航保留最新累计相机意图；同尺寸的新View在当前renderer View实际呈现后接纳，避免不断使地形维护scope过期。首View、同View生命周期重送及尺寸变化立即沿原入口；等待期间继续当前View的维护和模型准备。Camera为最新意图，Render.View及LastPresented如实报告已接纳和实际呈现的相机，不给旧帧重标身份。
 

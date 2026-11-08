@@ -42,7 +42,9 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 		profile := Profile{Path: e.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}}
 		child, evidence, loadErr := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 		if loadErr != nil {
-
+			if i.strictVisualPaths {
+				return nil, fmt.Errorf("粒子子模型%s：%w", e.Path, loadErr)
+			}
 			if errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
 				return nil, loadErr
 			}
@@ -57,6 +59,9 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 		}
 		// PREM实例不注册可视／声音callback；纯EVTS不能代替一个实际可绘的模型族。
 		if child.Definition == nil && child.PRE2 == nil && child.Ribbon == nil && child.Attachments == nil && child.PREM == nil && child.Lights == nil {
+			if i.strictVisualPaths {
+				return nil, fmt.Errorf("粒子子模型%s没有可绘消费者", e.Path)
+			}
 			mark(e, "粒子子模型没有GEOS/PRE2/RIBB/ATCH/PREM/LITE可绘消费者")
 			continue
 		}

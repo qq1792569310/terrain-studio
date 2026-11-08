@@ -12,6 +12,7 @@ type mdlToken struct {
 	kind         byte
 	text         string
 	line, column int
+	stringOffset int
 }
 type mdlScanner struct {
 	data              []byte
@@ -27,10 +28,11 @@ func newMDLScanner(data []byte) (*mdlScanner, error) {
 	if len(data) > mdlMaxSourceBytes {
 		return nil, fmt.Errorf("mdl: 文本超过64 MiB输入预算")
 	}
+	s := &mdlScanner{data: data, line: 1, column: 1}
 	if len(data) >= 3 && string(data[:3]) == "\xef\xbb\xbf" {
-		data = data[3:]
+		s.pos = 3
 	}
-	return &mdlScanner{data: data, line: 1, column: 1}, nil
+	return s, nil
 }
 func (s *mdlScanner) err(t mdlToken, message string) error {
 	return fmt.Errorf("mdl: 第%d行第%d列：%s（%q）", t.line, t.column, message, t.text)
@@ -108,6 +110,7 @@ func (s *mdlScanner) next() (mdlToken, error) {
 		t.kind = 's'
 		s.advance()
 		start := s.pos
+		t.stringOffset = start
 		for s.pos < len(s.data) && s.data[s.pos] != '"' {
 			if s.data[s.pos] == 0 {
 				return t, s.err(t, "字符串含NUL")

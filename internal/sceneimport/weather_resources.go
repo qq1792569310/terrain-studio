@@ -155,7 +155,7 @@ func PrepareWeatherResources(ctx context.Context, doc *editdoc.Document, p *Prep
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, sources: map[string]ResourceSource{}}
+	i := &importer{ctx: ctx, doc: doc.ResourceView(), game: game, sources: map[string]ResourceSource{}}
 	seen := map[weather.EffectID]bool{}
 	for _, need := range needs {
 		if seen[need.Effect] {
@@ -271,7 +271,7 @@ func RetainWeatherResources(ctx context.Context, doc *editdoc.Document, previous
 		return err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, sources: map[string]ResourceSource{}}
+	i := &importer{ctx: ctx, doc: doc.ResourceView(), game: game, sources: map[string]ResourceSource{}}
 	for _, source := range previous.Weather.Sources() {
 		if _, err = i.read(source.Path); err != nil {
 			return err

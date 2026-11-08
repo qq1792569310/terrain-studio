@@ -231,6 +231,46 @@ func (i *importer) specialModelRule(table *slk.Table, mods *obj.Table, id [4]byt
 	return rule, nil
 }
 
+func (i *importer) prepareDocumentSpecial(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *Prepared) error {
+	if previous != nil && len(previous.imported) != 0 {
+		// 普通导入只改变当前物编；同Doc特殊地形继续核对建立固定资源池时的原始定义。
+		effective := i.doc
+		i.doc = i.author
+		defer func() { i.doc = effective }()
+		const doodads = `Doodads\Doodads.slk`
+		const w3d = "war3map.w3d"
+		for _, name := range []string{doodads, w3d} {
+			key := normalizedResource(name)
+			source, present := i.sources[key]
+			delete(i.sources, key)
+			defer func() {
+				if present {
+					i.sources[key] = source
+				} else {
+					delete(i.sources, key)
+				}
+			}()
+		}
+		var err error
+		table, err = i.table(doodads)
+		if err != nil && !errors.Is(err, ErrMissing) {
+			return err
+		}
+		mods, err = i.objects(w3d, true)
+		if err != nil {
+			return err
+		}
+	}
+	var old *PreparedSpecial
+	if previous != nil {
+		if p.Scene.NativePoints != nil {
+			return i.prepareSpecialNative(p, seed, table, mods, b, previous)
+		}
+		old = previous.Special
+	}
+	return i.prepareSpecial(p, seed, table, mods, b, old)
+}
+
 // 原有legacy纯夹具继续使用旧入口；真实产品Native必须经Probe和唯一CompileCold。
 func (i *importer) prepareSpecial(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *PreparedSpecial) error {
 	if p.Scene.NativePoints == nil {

@@ -44,7 +44,7 @@ func (i *importer) logicalSource(kind, request, actual, declaration string) rend
 	source := i.sources[normalizedResource(actual)]
 	origin := source.Source
 	if origin == "map" {
-		if d, ok := i.doc.(interface{ State() editdoc.State }); ok {
+		if d, ok := i.authorReader().(interface{ State() editdoc.State }); ok {
 			state := d.State()
 			origin += "\x00" + normalizedResource(state.SourcePath) + "\x00" + state.BaseSHA256
 		}
@@ -186,15 +186,20 @@ func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.C
 	return model, evidence, nil
 }
 
+func ordinaryModelCandidates(request string, variation int32, exact bool) []string {
+	base := modelBasename(request)
+	if exact {
+		return []string{base + ".mdx", base + ".mdl"}
+	}
+	variant := base + strconv.Itoa(int(variation))
+	return []string{variant + ".mdx", base + ".mdx", variant + ".mdl", base + ".mdl"}
+}
+
 func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool, dispatch modelDispatch) (render.ModelAsset, modelRequestEvidence, error) {
 	var evidence modelRequestEvidence
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
 	evidence.Requested = request
-	base := modelBasename(request)
-	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
-	if exact {
-		candidates = []string{base + ".mdx", base + ".mdl"}
-	}
+	candidates := ordinaryModelCandidates(request, profile.Variation, exact)
 	var data []byte
 	var err error
 	actual := ""
@@ -678,6 +683,13 @@ type classicTextureCached struct {
 	source    ResourceSource
 }
 
+func classicTextureBasename(request string) string {
+	if ext := path.Ext(request); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
+		return request[:len(request)-len(ext)]
+	}
+	return request
+}
+
 // 第三返回值非空表示已换替代纹理（未绑定、明确缺失或正文不可解），调用者按其Feature记诊断。
 func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
 	if i.ctx != nil {
@@ -692,10 +704,8 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 			return i.unboundReplaceableTexture(rawFlags, flags, replaceable)
 		}
 	}
-	base := request
-	if ext := path.Ext(base); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
-		base = base[:len(base)-len(ext)]
-	}
+	base := classicTextureBasename(request)
+	required := i.strictVisualPaths && strings.TrimSpace(name) != "" && replaceable == 0
 	cacheKey := classicTextureRequest{base: normalizedResource(base), flags: flags}
 	if cached, ok := i.classicTextureCache[cacheKey]; ok {
 		actual := base + cached.extension
@@ -720,12 +730,15 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		}
 	}
 	if actual == "" {
+		if required {
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("%w：模型贴图%s", ErrMissing, request)
+		}
 		return i.missingTexture(request, base, rawFlags, flags, replaceable)
 	}
 	validateJPEG := economicModelJPEG(actual, data)
 	levels, err := textureLevelsWithJPEGValidation(actual, data, validateJPEG, i.memo)
 	var content textureContentError
-	if errors.As(err, &content) {
+	if !required && errors.As(err, &content) {
 		key, substituteErr := i.substituteTexture(flags)
 		if substituteErr != nil {
 			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, substituteErr

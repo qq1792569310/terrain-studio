@@ -91,7 +91,7 @@ func (i *importer) mapWeather(p *Prepared, env *w3i.Environment) {
 	if err == nil {
 		i.record("war3map.w3r", "map", data)
 	}
-	if reader, ok := i.doc.(interface {
+	if reader, ok := i.authorReader().(interface {
 		ReadRegionTable(string, uint64) ([]editdoc.Region, error)
 	}); ok {
 		var regions []editdoc.Region

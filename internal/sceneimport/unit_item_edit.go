@@ -402,18 +402,7 @@ func PrepareUnitType(ctx context.Context, doc *editdoc.Document, previous *Prepa
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: previous.EditorProfile, memo: previous.memo.clone(),
-		textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{},
-		modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, sources: map[string]ResourceSource{}}
-	for _, texture := range previous.Scene.Textures {
-		i.textures[texture.Key] = texture
-	}
-	for _, model := range previous.Scene.Models {
-		i.registerModel(model)
-	}
-	for _, source := range previous.Sources {
-		i.sources[normalizedResource(source.Path)] = source
-	}
+	i := newProfileImporter(ctx, doc, game, previous)
 	tables, err := i.loadUnitItemTables(previous.Scene.Shade.LUT)
 	if err != nil {
 		return nil, err

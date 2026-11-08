@@ -48,7 +48,7 @@ func (i *importer) modelReadUsing(name string, read func(string) ([]byte, error)
 	n, e := sized.OriginalMemberSize(name)
 	origin := "map"
 	if errors.Is(e, editdoc.ErrMemberNotFound) {
-		if !i.game.Has(name) {
+		if !i.strictVisualPaths && !i.game.Has(name) {
 			return nil, fmt.Errorf("%w：%s", ErrMissing, name)
 		}
 		game, yes := i.game.(interface {
@@ -81,13 +81,23 @@ func (i *importer) modelReadUsing(name string, read func(string) ([]byte, error)
 
 func (i *importer) modelReadClassicTexture(name string) ([]byte, error) {
 	read := i.read
-	// 仅接纳文档自身的独占原成员合同；方法提升或同名泛地图能力仍走普通读取。
-	if document, ok := i.doc.(*editdoc.Document); ok {
+	if readTexture := i.originalTextureReader(); readTexture != nil {
 		read = func(name string) ([]byte, error) {
-			return i.readWithOriginal(name, document.ReadOriginalTextureView)
+			return i.readWithOriginal(name, readTexture)
 		}
 	}
 	return i.modelReadUsing(name, read)
+}
+
+// 仅接纳Doc及其冻结资源视图的只读借阅合同；同名包装方法仍走独占普通读。
+func (i *importer) originalTextureReader() func(string) ([]byte, error) {
+	switch document := i.doc.(type) {
+	case *editdoc.Document:
+		return document.ReadOriginalTextureView
+	case *editdoc.ResourceView:
+		return document.ReadOriginalTextureView
+	}
+	return nil
 }
 
 // 岸浪模型候选需明确区分真实缺席和失败查询，不借布尔Has或纹理回退语义。

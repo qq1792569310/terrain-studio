@@ -7,7 +7,7 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 用户新授权：外部模型及依赖导入、自动创建非单位物编并接通放置/历史/保存；大范围性能目标不自动恢复。 |
-| 版本 | 0.17.64资源作者检查点；0681f25及保存夹具预期修复已验三个定向父，B/C继续按65/66串行集成。FW7bcb102／libs14ec固定。 |
+| 版本 | 0.17.65资源装配检查点；A已合b0017bc，B e03a895及特殊固定来源修复已验，下一步合C的0.17.66。FW7bcb102／libs14ec固定。 |
 | 阶段 | 根已确认现行缺口和真实样本，按下方合同分派资源作者、资源装配及HTTP/MCP宿主施工。 |
 | 基线提交 | 1997ecf8cc2b99113cd5b4ab55c013652f1ebd62；前轮功能/性能证据仍归0.17.62实际来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
@@ -21,7 +21,7 @@
 
 用户明确要求补齐此能力，并指定F:/未整理/_war3/model/次元为测试源，放置对象不能是单位物编。根只读盘点14份MDX均为800版；栗子球引用同目录两张BLP，FranPF引用war3mapImported子目录两张BLP，ChimaeraLightningMissile引用客户端贴图。现V3有obj经典1/2保全编解码、对象目录、profile.prepare和局部普通DOO编辑，但缺资源作者层和物编创建。V2只参考model_import.go的父链合并/经典字段和imp格式；不搬入其mapdoc/service/loader或私有资源manifest。
 
-- 公共命令为model.import，正文ModelImport：SourcePath（外部MDX/MDL）或ModelPath（当前地图/客户端已有模型）二选一；DependencyRoot可选，默认外部模型所在目录；Kind默认doodad，仅接受doodad/destructible；BaseTypeID可选的四字节模板，Name可选。返回生成TypeID、Kind、模型成员路径和本次写入成员名。资源准备完成后通过现edit.Add放置普通DOO，不写war3mapUnits.doo，不自动转单位。
+- 公共命令为model.import，正文ModelImport：SourcePath（外部MDX/MDL）或ModelPath（当前地图/客户端已有模型）二选一；DependencyRoot仅外部SourcePath可用，默认外部模型所在目录；Kind默认doodad，仅接受doodad/destructible；BaseTypeID可选的四字节模板，Name可选。返回生成TypeID、Kind、模型成员路径和本次写入成员名。资源准备完成后通过现edit.Add放置普通DOO，不写war3mapUnits.doo，不自动转单位。
 - 外部依赖按模型实际贴图/可视子模型引用读取，不整目录打包。先按包内相对路径及模型同目录查找，支持war3mapImported子目录；外部包明确没有的引用才用当前地图/客户端资源。新导入文件放入独立ASCII命名空间，重写模型中的外部依赖路径，避免污染原图同名资产；原客户端引用和replaceable槽保持。坏文件不降格缺失、缺外部依赖报具体引用。MDX只改已解析路径槽，MDL按语法字符串路径改写；原文件只读。
 - 新类型基于当前有效doodad/destructible模板，自动分配不冲突四字节ID，保原物编未修改条目与尾。设置名称、模型、单变体、正常比例与零地形倾斜；默认装饰物不带单位行为。显式模板可继承其有效静态属性，不能错用unit/item模板。沿V3现解析验证实际可编辑profile，不先提交无效模型。
 - 导入文件、war3map.imp和w3d/w3b纳入一个作者事务及一条历史，已有DOO放置仍用独立现有事务；按正常LIFO先Undo放置再Undo导入，Redo不再读取外部磁盘。资源正文冻结只读，current/saved状态进Dirty，SaveAs沿原包复制仅写净变化成员；原成员及原图保护不变。恢复/保存冷开读取当前有效资源，不能继续只读原包导致新模型丢失。
@@ -34,6 +34,8 @@
 根只读source-inputs确认西方世界原包w3d/w3b缺席，实际定义来自地图SLK；目标表真正缺席时创建经典v2空表，imp缺席则建v1，只有模板/依赖缺失或正文坏读/未知尾才拒绝。B额外获准mdx/visual_paths.go、mdl_lexer.go源字节位置及mdx.go/legacy_effects.go纯路径边界复用，编译/渲染语义保持。C资源登记GPU失败时保本次冻结候选，恢复沿现owner在旧renderer追加成功后重新导出真实CP，保CatalogHash与原Doc/generation/recoveryCapture门，不扩一般兜底。
 
 A源0681f25完成资源作者/历史/保存与最小连续resize成员保留。根首轮三个CPU父中读面隔离和历史/memo通过；保存父唯一失败是fakeSaveDocument已有w3c/w3r/Units.doo缺席却被新夹具期望遗漏，产品写集正确。A仅修独立Missing预期，根只复跑该父通过（0.309秒），patch见scratch-model-import-author-compile-r2/resource-save-missing.patch，与原实现一起进入0.17.64。原首轮失败jsonl保留；无产品变更来迎合夹具、未重跑已过父。资源作者及历史沿StampOnly TerrainPlan推进GroundStamp/Order，不破坏后续维护。实图/剩余两层仍待验收。
+
+B源e03a895完成26个白名单文件；根sceneimport两个新父及原profile.prepare/共享纹理两个直接父全部通过（1.047秒），MDX路径改写父和imp保序父通过。C b63a1d3联合编译后，协议父、命令形状及旧profile资源接纳父通过；新Worker历史父捕获真实恢复问题：普通新w3d被纳入特殊地形固定U字段来源，导致原固定资源门拒绝。根定位special_fields整表来源Key与special_universe原U比较，B仅在含导入缓存的同Doc特殊准备范围用真实原始Doc读面并隔离两条来源事实，普通Sources退出后恢复当前有效w3d；保全部U/Height/raw门。补丁assets-special-source-static/special-original-source.patch随65集成，C测试未改，失败父独立复跑通过（0.795秒）。原失败记录保留，不把此问题归为夹具或删除断言；真实GPU、原图SaveAs与冷开仍待。
 
 ## 0.17.60客户端自动发现与资源补缺（2026-11-08）
 

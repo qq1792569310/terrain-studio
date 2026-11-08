@@ -386,7 +386,12 @@ func (m *Model) gameSourceVersionError(format ClassicFormat) error {
 	return nil
 }
 
-const textureRecordSize = 268 // 可替换 ID(4) + 260 字节路径 + 标志(4)
+const (
+	fixedVisualPathSize = 260
+	texturePathOffset   = 4
+	textureFlagsOffset  = texturePathOffset + fixedVisualPathSize
+	textureRecordSize   = textureFlagsOffset + 4
+)
 
 // parseTextures 解析 TEXS：chunk 长度即数据，逐条 268 字节（无计数前缀）。
 //
@@ -399,8 +404,8 @@ func parseTextures(model *Model, body []byte) error {
 		record := body[off : off+textureRecordSize]
 		model.Textures = append(model.Textures, Texture{
 			ReplaceableID: binary.LittleEndian.Uint32(record[:4]),
-			Path:          strings.TrimSpace(cString(record[4:264])),
-			Flags:         binary.LittleEndian.Uint32(record[264:]),
+			Path:          strings.TrimSpace(cString(record[texturePathOffset:textureFlagsOffset])),
+			Flags:         binary.LittleEndian.Uint32(record[textureFlagsOffset:]),
 		})
 	}
 	return nil

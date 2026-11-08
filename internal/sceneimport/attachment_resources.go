@@ -33,7 +33,9 @@ func (i *importer) attachmentModels(actual string, parent *Profile, definition *
 		profile := Profile{Path: slot.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}, teamColorKnown: parent.teamColorKnown, teamColor: parent.teamColor}
 		child, evidence, loadErr := i.modelRequestDomain(&profile, false, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 		if loadErr != nil {
-
+			if i.strictVisualPaths {
+				return nil, fmt.Errorf("附件%s：%w", slot.Path, loadErr)
+			}
 			if errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
 				return nil, loadErr
 			}

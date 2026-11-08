@@ -97,6 +97,10 @@ func buildObjectCatalog(d, b *slk.Table, dm, bm *obj.Table) []ObjectCatalogEntry
 		entry.Name = strings.Clone(entry.Name)
 		out = append(out, entry)
 	}
-	sort.Slice(out, func(a, b int) bool { return string(out[a].TypeID[:]) < string(out[b].TypeID[:]) })
+	sortObjectCatalog(out)
 	return out
+}
+
+func sortObjectCatalog(catalog []ObjectCatalogEntry) {
+	sort.Slice(catalog, func(a, b int) bool { return string(catalog[a].TypeID[:]) < string(catalog[b].TypeID[:]) })
 }

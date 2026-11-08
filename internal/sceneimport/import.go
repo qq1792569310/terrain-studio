@@ -80,6 +80,7 @@ type Unsupported struct {
 type Prepared struct {
 	// 只读继承给下一次同会话准备；本Prepared发布后不再写入。
 	memo                *rebuildMemo
+	imported            map[[4]byte]importedProfile
 	EditorProfile       EditorProfile
 	Ramp                *PreparedRamp
 	Special             *PreparedSpecial
@@ -124,6 +125,7 @@ type importer struct {
 	dncPrevious   *PreparedDNC
 	editorProfile EditorProfile
 	ctx           context.Context
+	author        *editdoc.Document
 	doc           interface{ ReadOriginalMember(string) ([]byte, error) }
 	game          interface {
 		Has(string) bool
@@ -146,6 +148,14 @@ type importer struct {
 	logicalCold         bool
 	rampTerrainSource   ResourceSource
 	specialCliffTable   *cliffCatalog
+	strictVisualPaths   bool
+}
+
+func (i *importer) authorReader() any {
+	if i.author != nil {
+		return i.author
+	}
+	return i.doc
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -206,10 +216,14 @@ func (i *importer) objects(name string, leveled bool) (*obj.Table, error) {
 		return nil, nil
 	}
 	if e != nil {
-		return nil, e
+		return nil, &ResourceReadError{Path: name, Source: "map", Cause: e}
 	}
 	i.record(name, "map", b)
-	return obj.ParsePreservingTail(b, leveled)
+	table, err := obj.ParsePreservingTail(b, leveled)
+	if err != nil {
+		return nil, fmt.Errorf("%s：%w", name, err)
+	}
+	return table, nil
 }
 
 // Prepare的所有输出在成功前均为私有；取消/出错由调用方关闭候选Document。
@@ -254,6 +268,9 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	}
 	if !sameSpecialResources(previous, fresh) {
 		return nil, errors.New("同文档恢复特殊地形原序/准入/实际资源改变")
+	}
+	if err = retainInactiveImports(previous, fresh); err != nil {
+		return nil, err
 	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
@@ -357,7 +374,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		memo = seed.clone()
 	}
-	i := &importer{memo: memo, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, readFacts: map[string]readFact{}}
+	i := &importer{memo: memo, ctx: ctx, author: doc, doc: doc.ResourceView(), game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, readFacts: map[string]readFact{}}
 	if previous != nil {
 		i.dncPrevious = previous.DNC
 	}
@@ -467,22 +484,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, err
 	}
 	progress("解析普通模型定义")
-	doodads, e1 := i.table(`Doodads\Doodads.slk`)
-	destructs, e2 := i.table(`Units\DestructableData.slk`)
-	dmods, e3 := i.objects("war3map.w3d", true)
-	bmods, e4 := i.objects("war3map.w3b", false)
-	if e3 != nil || e4 != nil {
-		return nil, fmt.Errorf("物编表无效：%v / %v", e3, e4)
+	definitions, err := i.ordinaryDefinitions()
+	if err != nil {
+		return nil, err
 	}
-	if e1 != nil && e2 != nil {
-		return nil, fmt.Errorf("对象定义不可读：%v / %v", e1, e2)
-	}
-	if e1 != nil && !errors.Is(e1, ErrMissing) {
-		return nil, e1
-	}
-	if e2 != nil && !errors.Is(e2, ErrMissing) {
-		return nil, e2
-	}
+	doodads, destructs, dmods, bmods := definitions.doodads, definitions.destructs, definitions.dmods, definitions.bmods
 	p.ObjectCatalog = buildObjectCatalog(doodads, destructs, dmods, bmods)
 	type itemKey struct {
 		ID        [4]byte
@@ -565,9 +571,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	// 单位／物品定义并入同一对象目录，按需准备由PrepareProfile按Kind分流。
 	p.ObjectCatalog = append(p.ObjectCatalog, p.UnitItems.TypeCatalog...)
-	sort.Slice(p.ObjectCatalog, func(a, b int) bool {
-		return string(p.ObjectCatalog[a].TypeID[:]) < string(p.ObjectCatalog[b].TypeID[:])
-	})
+	sortObjectCatalog(p.ObjectCatalog)
 	progress("准备完整寻路与固定阴影资源")
 	if previous != nil && previous.TopologyReady() {
 		p.Special = previous.Special
@@ -579,16 +583,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			}
 		}
 	} else {
-		var old *PreparedSpecial
-		if previous != nil {
-			old = previous.Special
-		}
-		if previous != nil && p.Scene.NativePoints != nil {
-			err = i.prepareSpecialNative(p, seed, doodads, dmods, cliffCold, previous)
-		} else {
-			err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, old)
-		}
-		if err != nil {
+		if err = i.prepareDocumentSpecial(p, seed, doodads, dmods, cliffCold, previous); err != nil {
 			return nil, fmt.Errorf("特殊地形冷准备：%w", err)
 		}
 	}
@@ -639,13 +634,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Scene.Textures = append(p.Scene.Textures, v)
 	}
 	sort.Slice(p.Scene.Textures, func(a, b int) bool { return string(p.Scene.Textures[a].Key[:]) < string(p.Scene.Textures[b].Key[:]) })
-	sort.Slice(p.Profiles, func(a, b int) bool {
-		aa, bb := p.Profiles[a], p.Profiles[b]
-		if aa.TypeID != bb.TypeID {
-			return string(aa.TypeID[:]) < string(bb.TypeID[:])
-		}
-		return aa.Variation < bb.Variation
-	})
+	sortProfiles(p.Profiles)
 	p.Unsupported = aggregateUnsupported(p.Unsupported)
 	for _, u := range p.Unsupported {
 		feature := "未显示作者对象"

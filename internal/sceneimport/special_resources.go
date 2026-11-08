@@ -11,7 +11,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/texture"
@@ -46,10 +45,7 @@ func (i *importer) terrainRead(name string, b *terrainPreparation) ([]byte, erro
 
 // 崖/地表纹理解码链只读输入；地图成员借Doc缓存正文，不另存独立副本，保留的JPEG源与缓存共用backing。
 func (i *importer) cliffTextureRead(name string, b *terrainPreparation) ([]byte, error) {
-	var readMember func(string) ([]byte, error)
-	if document, ok := i.doc.(*editdoc.Document); ok {
-		readMember = document.ReadOriginalTextureView
-	}
+	readMember := i.originalTextureReader()
 	if b == nil || !b.fixedInputs {
 		body, err := i.cliffReadUsing(name, readMember)
 		return body, err
@@ -67,9 +63,7 @@ func (i *importer) specialRead(name string, b *terrainPreparation) ([]byte, Reso
 func (i *importer) specialReadUsing(name string, b *terrainPreparation, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, error) {
 	var readMember func(string) ([]byte, error)
 	if readSource != nil {
-		if document, ok := i.doc.(*editdoc.Document); ok {
-			readMember = document.ReadOriginalTextureView
-		}
+		readMember = i.originalTextureReader()
 	}
 	return i.specialReadMember(name, b, readSource, readMember)
 }

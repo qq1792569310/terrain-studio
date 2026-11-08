@@ -93,7 +93,7 @@ func sameUnitItems(a, b *UnitItemCatalog) bool {
 }
 
 func (i *importer) prepareUnitItems(p, previous *Prepared) error {
-	reader, ok := i.doc.(interface {
+	reader, ok := i.authorReader().(interface {
 		ReadUnitTable(string, uint64) (editdoc.UnitTable, error)
 	})
 	if !ok {
@@ -121,7 +121,9 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 			i.sources = map[string]ResourceSource{}
 		}
 		for _, source := range c.Sources {
-			i.sources[source.Path] = source
+			if _, read := i.sources[source.Path]; !read {
+				i.sources[source.Path] = source
+			}
 		}
 		for _, texture := range previous.Scene.Textures {
 			i.textures[texture.Key] = texture
