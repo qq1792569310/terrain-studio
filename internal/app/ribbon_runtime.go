@@ -534,7 +534,7 @@ type effectFrameBundle struct {
 	clock           *playbackClock
 }
 
-// lastBundle和pending只由同Doc宿主读写，后台任务不能调用此确认。
+// 后台候选只在owner决定后写lastBundle；宿主必须join后才读写pending，后台不能调用此确认。
 func (r *ProcessRuntime) modelFrameResult(ctx context.Context, d *effectDocument, input render.ModelFrameInput, prepareErr error) error {
 	if r != nil {
 		if ctx != nil {

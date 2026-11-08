@@ -62,6 +62,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			result = errors.Join(result, err)
 		default:
 		}
+		// HTTP退出可能等待FX票；必须先解除候选，不能留到后面的Controller.Close。
+		result = errors.Join(result, controller.FinishModelFrameWork(false))
 		if options.BeforeClose != nil {
 			result = errors.Join(result, options.BeforeClose())
 		}
@@ -127,6 +129,18 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		undo, redo := historyShortcuts(k)
 		pending = append(pending, input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo, remove: k.KeyPressed(hid.KeyboardKeyDelete)})
 		pickerWasOpen := ui.picker != 0
+		// 先核本轮真实窗口状态，再决定旧候选；UI泵及交换链重建均不能带着FIFO候选进入。
+		state, _, _ := ui.lifecycle()
+		drawWidth, drawHeight := host.Window.GetDrawableSize()
+		state, width, height := ownerViewport(state, drawWidth, drawHeight)
+		if err := controller.HostState(state, width, height); err != nil {
+			ui.showError(err)
+		}
+		inputPending := pickerWasOpen || ui.inputBarrier || ui.modal || ui.input.down || len(ui.input.queue) != 0 || dragging
+		for _, v := range pending {
+			inputPending = inputPending || v.pan || v.orbit || v.wheel != 0 || v.cancel || v.undo || v.redo || v.remove
+		}
+		finishErr := controller.FinishModelFrameWork(!inputPending && state == app.HostActive && !swapchain.Pending)
 		ui.pump()
 		if pickerWasOpen || ui.inputBarrier {
 			pending = pending[:0]
@@ -135,9 +149,9 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		if host.Closing {
 			return
 		}
-		state, _, _ := ui.lifecycle()
-		drawWidth, drawHeight := host.Window.GetDrawableSize()
-		state, width, height := ownerViewport(state, drawWidth, drawHeight)
+		state, _, _ = ui.lifecycle()
+		drawWidth, drawHeight = host.Window.GetDrawableSize()
+		state, width, height = ownerViewport(state, drawWidth, drawHeight)
 		if err := bootstrapOwnerSwapchain(host, state, &swapchain, time.Now()); err != nil {
 			ui.showIssue(uiSwapchainError, err)
 		} else if !swapchain.Pending {
@@ -152,7 +166,7 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			dragging = false
 		}
 		// 先交付已完成的 GPU 回执，让本次 Tick 在准备新帧前消费。
-		frameErr := host.Window.GpuInstance.PrimaryDevice().PollSceneCompletions()
+		frameErr := errors.Join(finishErr, host.Window.GpuInstance.PrimaryDevice().PollSceneCompletions())
 		tickErr := controller.Tick()
 		if frameErr == nil {
 			frameErr = tickErr
@@ -203,6 +217,11 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		}
 		pending = pending[:0]
 		ui.refresh(time.Now())
+		if state == app.HostActive && !swapchain.Pending && !dragging && ui.picker == 0 && !pickerWasOpen && !ui.inputBarrier && !ui.modal && !ui.input.down && len(ui.input.queue) == 0 {
+			if err := controller.StartModelFrameWork(); err != nil {
+				ui.showIssue(uiFrameError, err)
+			}
+		}
 		if delay := ownerIdleDelay(state, swapchain.Pending || controller.OwnerFramePending()); delay > 0 {
 			time.Sleep(delay)
 		} else {

@@ -108,6 +108,7 @@ type Controller struct {
 	playback                                 *playbackClock
 	dnc                                      *dncRuntime
 	ownerNow                                 time.Time
+	modelWork, modelPrepared                 *modelFrameWork
 	playbackMemos                            map[string]playbackMemo
 	playbackMemoOrder                        []string
 	terrainViewMemos                         map[string]terrainViewMemo
@@ -842,10 +843,24 @@ func (c *Controller) Tick() error {
 	if c.host == nil {
 		return errors.New("宿主尚未接入")
 	}
+	// 独立Controller调用者没有Finish入口时，先退候选再沿原同步合同执行。
+	if err := c.FinishModelFrameWork(false); err != nil {
+		return err
+	}
 	now := time.Now()
 	c.mu.Lock()
 	c.ownerNow = now
 	c.mu.Unlock()
+	if prepared := c.takePreparedModelFrame(); prepared != nil {
+		if err := c.tickViewAndJobs(); err != nil {
+			return err
+		}
+		// 入口之后到达的作者事件不在此吞掉；同轮已接纳的新View仍须完整准备。
+		if prepared.owner.status().View != prepared.view {
+			return c.prepareModelFrame()
+		}
+		return nil
+	}
 	if err := c.runtime.beginHostRound(c.ctx, now); err != nil {
 		return err
 	}
@@ -1591,6 +1606,9 @@ func (c *Controller) Close() error {
 	r, d := c.renderer, c.doc
 
 	c.mu.Unlock()
+	// renderer和FX退休之前，先解除候选对FIFO及冻结输入的持有。
+	_ = c.FinishModelFrameWork(false)
+	c.modelPrepared = nil
 	if c.host != nil {
 		c.host.SetSceneFrameSource(nil)
 	}

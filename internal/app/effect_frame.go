@@ -86,6 +86,11 @@ func snapshotEffectsForRender(system *mdx.PRE2System, stamp mdx.PRE2ClockStamp, 
 
 // scope只来自同owner的renderer；延期不接纳候选，也不代替第一次真实发布。
 func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, scopeReady bool, culled doodadCullSelection, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, bool, error) {
+	return r.prepareEffectsForScope(ctx, d, clock, view, now, scopeReady, culled, nil, extra...)
+}
+
+// 同步发布和后台候选共用完整准备核；decide只在最终无失败交换之前调用。
+func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, scopeReady bool, culled doodadCullSelection, decide func(render.ModelFrameInput, EffectSnapshot) bool, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, bool, error) {
 	var input render.ModelFrameInput
 	var status EffectSnapshot
 	deferred := false
@@ -105,7 +110,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
 		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision && weatherBundleCurrent(d, b.input) {
-			if !scopeReady {
+			if !scopeReady || decide != nil {
 				deferred = true
 				return nil
 			}
@@ -510,20 +515,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				}
 			}
 		}
-		// 所有候选、目录和快照完整成功后才一次接纳。
+		// 所有候选、目录和快照完整成功后，先冻结输入和私有clock。
 		scalarResults, nodeResults := freezeOrdinaryResults(scalarObjects, ribbonStamp(stamp))
-		r.system = candidate
-		r.poseSerial++
-		objectSpare = d.objects.values
-		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
-		d.attachments = attachments
-		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel
-		eventFrame.commit()
-		premFrame.commit()
-		scalarSpare = d.scalarObjects.states
-		d.scalarObjects, d.reframe = scalarObjects, false
-		d.poseSuspended = false
-		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarObservations{scalars: scalarResults, frame: ribbonStamp(stamp)}
@@ -546,6 +539,22 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			status.Weather.SampleSerial = stamp.SampleSerial
 		}
 		savedClock := *clock
+		if decide != nil && !decide(input, status) {
+			return errEffectsCandidateAborted
+		}
+		// owner已决定接纳；此后只做原无失败交换，不能再由ctx取消撤回GPU输入。
+		r.system = candidate
+		r.poseSerial++
+		objectSpare = d.objects.values
+		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
+		d.attachments = attachments
+		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel
+		eventFrame.commit()
+		premFrame.commit()
+		scalarSpare = d.scalarObjects.states
+		d.scalarObjects, d.reframe = scalarObjects, false
+		d.poseSuspended = false
+		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &savedClock}
 		return nil
 	})

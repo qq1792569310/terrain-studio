@@ -13,7 +13,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// ProcessRuntime串行接纳预览FX事件；队列事件不执行I/O或等待GPU。
+// ProcessRuntime串行接纳预览FX事件；事件本身只执行CPU，ready候选持票等待owner确认。
 // 作者worker使用独立随机流，预览的等待者只持票号。
 type ProcessRuntime struct {
 	mu                       sync.Mutex
