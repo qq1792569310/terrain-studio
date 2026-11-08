@@ -20,14 +20,15 @@ type scalarObjectAuthor struct {
 
 // 当前clock仍验证完整来源；本状态的历史锚只需保留实际播放字段。
 type ordinaryPlaybackAnchor struct {
-	sequence int32
-	frame    int32
-	timeline int64
-	hold     bool
+	sequence    int32
+	frame       int32
+	timeline    int64
+	hold        bool
+	previewLoop bool
 }
 
 func ordinaryAnchorFor(anchor playbackAnchor) ordinaryPlaybackAnchor {
-	return ordinaryPlaybackAnchor{sequence: anchor.sequence, frame: anchor.frame, timeline: anchor.timeline, hold: anchor.hold}
+	return ordinaryPlaybackAnchor{sequence: anchor.sequence, frame: anchor.frame, timeline: anchor.timeline, hold: anchor.hold, previewLoop: anchor.previewLoop}
 }
 
 // 运行正文只由逻辑候选持有；查询副本和renderer都不能推进它。

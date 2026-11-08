@@ -59,7 +59,7 @@ func (c *Controller) ReadPlayback(docID string, expectedRevision, expectedSimula
 		if err != nil {
 			return PlaybackPage{}, err
 		}
-		page.Objects = append(page.Objects, PlaybackObject{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0, UnitItem: unitItemPlayback(c.prepared, id)})
+		page.Objects = append(page.Objects, PlaybackObject{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0 && !a.previewLoop, UnitItem: unitItemPlayback(c.prepared, id)})
 		value, ok, err := clock.scalarPublished.lookup(id)
 		if err != nil {
 			return PlaybackPage{}, err
@@ -124,7 +124,7 @@ func (c *Controller) SelectedPlayback() (PlaybackObject, []mdx.ClassicSequenceIn
 	if err != nil {
 		return PlaybackObject{}, nil, err
 	}
-	value := PlaybackObject{Handle: *c.selectedObject, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0}
+	value := PlaybackObject{Handle: *c.selectedObject, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0 && !a.previewLoop}
 	observed, ok, err := clock.scalarPublished.lookup(id)
 	if err != nil {
 		return PlaybackObject{}, nil, err

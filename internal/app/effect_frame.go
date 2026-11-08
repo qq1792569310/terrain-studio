@@ -332,7 +332,7 @@ func (r *ProcessRuntime) prepareEffectsForScope(ctx context.Context, d *effectDo
 							return errors.New("普通效果与本次节点完整来源不符")
 						}
 						saved := state.anchor
-						anchor = playbackAnchor{asset: state.asset, sequence: saved.sequence, frame: saved.frame, timeline: saved.timeline, hold: saved.hold}
+						anchor = playbackAnchor{asset: state.asset, sequence: saved.sequence, frame: saved.frame, timeline: saved.timeline, hold: saved.hold, previewLoop: saved.previewLoop}
 						anchored, sharedPreview, deferPose = true, source.preview, state.deferred
 						if !deferPose {
 							modelTime = state.nodeResult.ClassicInput(state.opacity).Time

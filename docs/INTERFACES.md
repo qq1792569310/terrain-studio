@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+PlaybackObject.NonLooping表示实例当前实际预览方式；ModelSequence.Flags保原源标志。仅普通存活且无RIBB、唯一可用非循环Birth默认启用私有循环，显式Sequence/FrameMS（包括同值）退出默认循环。方式位进入既有锚点共享键/节点标量投影，不新增时钟、接口字段或保存成员。
+
 当前节点向量及共享标量Hermite叶使用Value/OutTan/InTan/Value对应h00/h10/h11/h01。此行为纠正旧Game算术合同对V3源TrackKey右端槽的错配，不增加接口或域；历史R34/R37/R38的旧裸槽要求不再约束当前视觉输出。选窗、时间、提示状态与发布来源仍沿原合同。
 
 已进入author_committed/state_accepted且有frame goal的作业，可每owner轮消费已存在的真实完成呈现回执；无实际待帧目标仍保原空闲读取节拍。消费频率不改变goal匹配、GPU完成/Present门和Receipt原时间戳，准备完成不能冒作呈现。

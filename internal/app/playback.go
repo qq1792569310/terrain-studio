@@ -157,7 +157,7 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 		if frame < s.Start || frame > s.End {
 			return patch, fmt.Errorf("动作%d seek %d不在%d..%d", sequence, frame, s.Start, s.End)
 		}
-		if sequence != a.sequence || frame != current.FrameMS {
+		if sequence != a.sequence || frame != current.FrameMS || a.previewLoop {
 			patch.anchors[id] = playbackAnchor{asset: a.asset, sequence: sequence, frame: frame, timeline: c.timelineMS()}
 			patch.changed = true
 		}

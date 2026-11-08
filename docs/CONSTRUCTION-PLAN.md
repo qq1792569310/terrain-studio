@@ -7,12 +7,12 @@
 | 字段 | 唯一当前记录（2026-11-08） |
 |---|---|
 | 轮次 | 第五十二批：用户反馈的镜头输入/端口显示及刷刷刷渲染修复。 |
-| 版本 | 当前源码0.17.56，FW7bcb102／libs14ec固定；正式0.17.54/d930c13/camera-input-v54的PE、CLI和来源门通过。 |
-| 阶段 | 镜头/端口九父通过；倾斜三纯核父及真实历史/三域恢复父通过，继续集成Hermite与单Birth修复后实图。独占profile-r48为56.222FPS。 |
+| 版本 | 当前源码0.17.57，FW7bcb102／libs14ec固定；正式0.17.54/d930c13/camera-input-v54的PE、CLI和来源门通过。 |
+| 阶段 | 镜头/端口、倾斜、Hermite和单Birth均已提交并完成定向CPU；准备最终合并版本构建、三处图像、保存与相机专项。独占profile-r48为56.222FPS。 |
 | 基线提交 | 362c436（产品fae0e38、夹具41e93f7）；正常5fbdccd/combined-r50，profile-r47源61f9773。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | 下方0.17.54宿主/相机/端口和0.17.55普通DOO倾斜白名单；根维护现行文档。节点曲线待定向确认后派工。 |
-| 下一步 | 串行集成已定向通过的0.17.56/57，构建合并版本，复拍三处实际机位；正常西方世界与相机专项后刷新profile。 |
+| 下一步 | 0.17.57组合编译与两新app父集成检查；正式原图复拍、HTTP历史/保存冷开和相机小步专项；再用新profile决定相机余下大头。 |
 | 禁做项 | 不永久省略可见对象/效果，不放松Doc/Revision/lease及GPU退休；屏外降频差异按下一具体合同说明。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 55–60FPS下额外20ms门可能错过首个可匹配回执，活跃目标逐轮消费或减少一轮等待；实际收益须看同源回执与编辑尾，不能预填一帧必省。 |
 | 最近验证 | C源311264e→主线9c15f24，三旧父CPU首次通过；正常三类编辑/历史/恢复/保存冷开及五图通过，755Present/37.721FPS，CPU43.481ms。旧正式窄对照1123Present/55.806FPS，CPU29.845ms。89个新WT已清。 |
@@ -85,9 +85,13 @@ C源7f55124完成0.17.54接线，三个包静态编译通过；根五个导航/�
 根已定位图二：D09N石柱没有PRE2，绿色效果是相邻D07Q共8个实例，来自客户端War3x.mpq的Abilities/Spells/Items/TomeOfRetraining/TomeOfRetrainingCaster.mdx。实际模型只有Birth0..1767、flags1，3个GEOS/2个PRE2；KMTA末帧均0，KP2V在1400后0。0.17.54实际HTTP八实例皆FrameMS1767、NonLooping=true，当前Scalar同样FrameMS1767、GEOS/LayerAlpha0；并非资源缺失。根已看固定机位图与显式900ms取样图，前者仍有早期残留粒子，不冒称已等待全寿命；用户长时间缺失与末帧规则相符。
 
 - 复用C model_frame_overlap在tmp/wt/birth-preview-loop实施，产品白名单app/playback_clock.go、playback.go、playback_query.go及锚点时间缓存的必要直接适配和精简测试；types.go/version.rc递增0.17.57。根按55→56→57串行集成，旧数据及原序列Flags不改。
-- 仅普通存活DOO（DoodadVisibility且非DeathAppearance）默认动作中，编译可用序列恰一条、名字大小写无关Birth、非循环且End>Start，给私有anchor设置默认预览循环位。初始帧与global时钟不变，resolveAnchor沿现循环模运算；无新时钟或事件运行时。多动作/Stand、单位物品、派生效果及死亡锁定不扩范围。
+- 仅普通存活且无RIBB的DOO（DoodadVisibility且非DeathAppearance）默认动作中，编译可用序列恰一条、名字大小写无关Birth、非循环且End>Start，给私有anchor设置默认预览循环位。初始帧与global时钟不变，resolveAnchor沿现循环模运算；无新时钟或事件运行时。RIBB走独立模型控制器，本批不扩它；多动作/Stand、单位物品、派生效果及死亡锁定保持。
 - 显式逐对象Sequence或FrameMS控制清除该默认循环位并按源Flags处理，即使指定当前同值也构成模式变化；场景暂停/倍率或global控制保留它，暖恢复同Doc保原anchor，不悄悄重启。锚点缓存键须含该位，不能与源非循环时间合并。公开PlaybackObject.NonLooping反映实际当前播放方式，不伪改源ModelSequence.Flags。
 - 根精简CPU覆盖自动Birth多周期、同资源非DOO/死亡/多动作不启用、显式同值关闭默认循环及global不变；实际原图在超过原片段/粒子寿命后仍有新同源效果帧。不加全仓或游戏触发事件模拟，不改原地图。
+
+实施源251c90c，默认位在源元数据明确排除RIBB，普通节点标量投影和effect_frame重建均携带；源Flags不改。根三旧父（flags暂停/速度/挂起、显式seek、完整暖时钟尾）首次通过；新父首轮合法源前置缺SLK shadow列，补合法0值后复跑通过（0.702s），同父真实GEOS/PRE2多周期与资格边界全部通过。修复birth-preview-fixture-final.patch并入本更新，无产品回退。93个前序新WT已清，本次完成集成后为94；原暂停WT/拒删目标仍保留。
+
+本批实际验证预算：两新app父只做一次组合检查，正式西方世界原完整正常组用于全链与性能观察，原刷刷刷图三处问题定机位检查（基地至少三个不同global时刻，训练之书超过原片段/粒子寿命）；相机专项复用原HTTP输入/真实Present，24小步平移+24小步缩放、10ms观察，明确它不是GUI物理鼠标延迟。工具为tmp/perf-20261107/camera-cost.py，无新产品探针；正常结果提交后沿现27阶段生成新overlay，新增camera采样窗口定位导航大头。tmp本批额度3GiB，新产物只在各真实版本bin，不改原图/config或重跑旧正式完整组。
 
 ## 第五十批完整资格cell批并行合同（2026-11-08）
 

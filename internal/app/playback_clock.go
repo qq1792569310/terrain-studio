@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"terrainstudiokaijuv3/internal/render"
@@ -18,6 +19,8 @@ type playbackAsset struct {
 type playbackDefinition struct {
 	sequences       []mdx.ClassicSequenceInfo
 	defaultSequence int32
+	// RIBB沿独立播放控制器推进，不使用普通Birth默认预览循环。
+	ribbon bool
 }
 type playbackAnchor struct {
 	asset    playbackAsset
@@ -26,6 +29,8 @@ type playbackAnchor struct {
 	timeline int64
 	// 预置死亡外观：锁在所选Death序列末帧，不随时间、倍率或循环标志推进，也不接受逐对象seek。
 	hold bool
+	// 仅默认单Birth普通装饰预览覆盖非循环方式；显式逐对象控制会清除此位。
+	previewLoop bool
 }
 
 // 普通对象的首个锚点：死亡外观取Death类序列末帧并锁定，其余取默认序列起点。
@@ -42,7 +47,17 @@ func initialAnchor(o render.Object, key playbackAsset, d playbackDefinition, tim
 	if err != nil {
 		return playbackAnchor{}, err
 	}
-	return playbackAnchor{asset: key, sequence: d.defaultSequence, frame: s.Start, timeline: timeline}, nil
+	previewLoop := false
+	if o.DoodadVisibility && !d.ribbon && s.Flags&1 != 0 && s.End > s.Start && strings.EqualFold(strings.TrimSpace(s.Name), "Birth") {
+		compiled := 0
+		for _, sequence := range d.sequences {
+			if sequence.Compiled {
+				compiled++
+			}
+		}
+		previewLoop = compiled == 1
+	}
+	return playbackAnchor{asset: key, sequence: d.defaultSequence, frame: s.Start, timeline: timeline, previewLoop: previewLoop}, nil
 }
 
 // 所有可变字段只在C owner改变；HTTP只在C短读锁下读取。
@@ -216,7 +231,7 @@ func resolveAnchor(anchor playbackAnchor, d playbackDefinition, timeline int64, 
 	span := int64(s.End) - int64(s.Start)
 	base := int64(anchor.frame) - int64(s.Start)
 	var frame int64
-	if s.Flags&1 != 0 || span == 0 {
+	if s.Flags&1 != 0 && !anchor.previewLoop || span == 0 {
 		if elapsed > int64(s.End)-int64(anchor.frame) {
 			frame = int64(s.End)
 		} else {
