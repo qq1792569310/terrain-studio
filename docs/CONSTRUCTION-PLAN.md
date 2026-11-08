@@ -54,6 +54,10 @@ C已合入主线218bbb3，新C WT标准Git移除，累计77；本批产品完整
 
 正常组首次失败（2026-11-08）：正式构建b9e4b0c、产品218bbb3，build-r42 ready/exit0/source preserved。combined-r42完成稳态计时、三类编辑与历史、保存及审计、暖恢复和wide.png；在xfsj-cost-ribbon.py:192把广角返回初始Camera时，Client.settled等待180s后失败。原等待器仅保留不满足谓词时的null，没有现场详细状态，故目前不能断言RIBB或相机产品原因。result.json的ok=false与console原件冻结，不列完整正常通过，也不将未跑的RIBB聚焦/新PID冷开回填为通过。下一次仅复现开图/暖恢复/广角返回并记录各谓词与实际错误；先定位再修，不原样重跑完整计时组。
 
+返回机位已定位：同正式源return-camera-r0仅开图→广角→返回即失败，实际TerrainScope.ScopePending=false/Desired=Accepted，但LastPresented停在Camera2而当前3；model-sample返回共享ErrTerrainScopePending使TerrainView持续Pending。旧正式65d40d2的return-camera-baseline-r1通过普通/暖恢复/矩形编辑再恢复三组往返。根仅在ribbonInput的相机拒绝处加诊断文字的两处构建输入映射（实际一源替换）后，return-camera-diag-r0记录model1398/gen1、LastPoseCamera2/current3、culled=true。原因是工作列表仍完整收集屏外RIBB，读其相机依赖；降频候选已成功逻辑发布而renderer拒绝，后续按原失败重送保同旧姿态，故不能等节拍自然恢复。不是地形维护未完成，也不能放松renderer身份门或反复推进失败候选。
+
+C修复合同：复用pre2_preview_app，新`tmp/wt/perf-ribbon-preview-camera`；仅`internal/app/{effect_frame.go,ribbon_preview_test.go}`。合格普通RIBB的延期增加已有publication最后实际姿态CameraRevision等于当前View.Revision的条件，相机变更时先真实Publish再允许同机位节拍延期；同一正式View身份保证相机正文相同，不加冗余矩阵比较。保屏外完整收集、全部renderer来源/相机/代次门与失败重送语义，不扩大成删收集或改统计。新增断言放已有精简父：隐藏同桶改相机也更新两实例、LastPoseStamp与实际Camera为当前、下一同相机短步再次延期；原165ms入镜带相机变更时按新规则两个实例实际更新。根只复验该新父、普通预览父及原render RIBB身份父；修后同一最短往返三组及完整正常组/RIBB聚焦闭合，成功提交后profile-r40。诊断EXE不作性能来源。
+
 ## 第四十二批作者阶段不变根复用合同（2026-11-08）
 
 根沿profile-r38先处理编辑作者大段：矩形planTerrain0.24CPU秒、prepareTopologyWithSealNative0.23秒（含维护，不能相加）；其中两次资格Query采样0.03秒、mergeQualification0.02秒、末尾GroundCell/Point逐格比较约0.04秒。拖动16stamp115.876ms，计划采样0.05秒。此处不继续修改此前已经优化的Query算法/范围，而是取消根已证明相同的重复整段执行。源码prepareAuthor明确清DirtyRebuildChunks/HeightChunks并延后几何；现updateChunks即使ids空也生成新依赖头，阻碍同根判定。已调度GroundCell只读groundPublications，Point只读points，二者实际根相同时整段地表比较结果必为空。
