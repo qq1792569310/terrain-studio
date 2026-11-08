@@ -440,6 +440,20 @@ func (u *windowUI) command(id int) {
 			u.options.GameDir = dir
 		}
 	case menuOpen:
+		if u.c.State().Document.Dirty {
+			answer, _, _ := messageBox.Call(u.hwnd, uintptr(unsafe.Pointer(wide("当前地图有未保存修改。确认打开另一地图并放弃这些修改？"))), uintptr(unsafe.Pointer(wide("打开地图"))), 0x24)
+			if answer != 6 {
+				return
+			}
+		}
+		path, err := chooseMap(u.hwnd, false, u.options.ProjectDir)
+		if err != nil {
+			u.showError(err)
+			return
+		}
+		if path == "" {
+			return
+		}
 		if u.options.GameDir == "" {
 			dir, err := chooseClient(u.hwnd)
 			if err != nil {
@@ -451,19 +465,8 @@ func (u *windowUI) command(id int) {
 			}
 			u.options.GameDir = dir
 		}
-		if u.c.State().Document.Dirty {
-			answer, _, _ := messageBox.Call(u.hwnd, uintptr(unsafe.Pointer(wide("当前地图有未保存修改。确认打开另一地图并放弃这些修改？"))), uintptr(unsafe.Pointer(wide("打开地图"))), 0x24)
-			if answer != 6 {
-				return
-			}
-		}
-		path, err := chooseMap(u.hwnd, false, u.options.ProjectDir)
-		if err != nil {
+		if _, err = u.c.MenuAction("open", path, u.options.GameDir); err != nil {
 			u.showError(err)
-		} else if path != "" {
-			if _, err = u.c.MenuAction("open", path, u.options.GameDir); err != nil {
-				u.showError(err)
-			}
 		}
 	case menuSave:
 		path, err := chooseMap(u.hwnd, true, u.options.ProjectDir)

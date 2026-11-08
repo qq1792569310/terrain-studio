@@ -129,8 +129,8 @@ func (c *Controller) Navigate(dx, dy, wheel float64, orbit bool) error {
 		}
 	}
 	if orbit {
-		yaw := math.Atan2(offset[1], offset[0]) + dx*.006
-		pitch := math.Asin(offset[2]/distance) + dy*.004
+		yaw := math.Atan2(offset[1], offset[0]) - dx*.006
+		pitch := math.Asin(offset[2]/distance) - dy*.004
 		pitch = math.Max(.08, math.Min(1.48, pitch))
 		camera.Eye = [3]float64{camera.Target[0] + distance*math.Cos(pitch)*math.Cos(yaw), camera.Target[1] + distance*math.Cos(pitch)*math.Sin(yaw), camera.Target[2] + distance*math.Sin(pitch)}
 	} else if dx != 0 || dy != 0 {
